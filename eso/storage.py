@@ -185,7 +185,7 @@ class SandStoreSpec:
 
 def size_sand_store(
     required_thermal_kwh: float,
-    specific_heat_kj_per_kg_k = 0.84,
+    specific_heat_kj_per_kg_k: float = 0.84,
     usable_delta_temperature_k: float = 500.0,
     usable_fraction: float = 1.0,
 ) -> float:

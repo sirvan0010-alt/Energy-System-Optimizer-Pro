@@ -30,3 +30,11 @@ def test_grid_search_and_automation():
     result=optimize_storage_sizes([4,0],[1,2],[0,1],battery_capacities_kwh=[2,4],sand_capacities_kwh_th=[0,2],hydrogen_capacities_kg=[0])
     assert result[0]["objective_score_eur"]<=result[-1]["objective_score_eur"]
     assert "BMS protections remain autonomous and certified" in automation_concept()["interlocks"]
+
+
+def test_chemistry_factory_and_life_estimate():
+    from eso.advanced_storage import battery_spec_for_chemistry, estimate_battery_life_years
+    spec = battery_spec_for_chemistry(10, 5, 5, "LFP")
+    assert spec.chemistry == "LFP"
+    assert spec.min_soc == pytest.approx(.10)
+    assert estimate_battery_life_years(1000, 10, "LFP") <= 15

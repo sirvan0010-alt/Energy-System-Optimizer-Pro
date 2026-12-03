@@ -51,14 +51,16 @@ class HybridSimulation:
     renewable_used_kwh: float
     renewable_curtailed_kwh: float
 
-def simulate_hybrid(pv_kwh: Sequence[float], electric_load_kwh: Sequence[float], heat_load_kwh_th: Sequence[float], spec: HybridSystemSpec, *, timestep_hours=1):
+def simulate_hybrid(pv_kwh: Sequence[float], electric_load_kwh: Sequence[float], heat_load_kwh_th: Sequence[float], spec: HybridSystemSpec, *, timestep_hours=1, grid_available: Sequence[bool] | None = None):
     """PV-first dispatch; heat pump and direct thermal generator are not yet included."""
     spec.validate(); n=len(pv_kwh)
     if len(electric_load_kwh)!=n or len(heat_load_kwh_th)!=n or timestep_hours<=0: raise ValueError("Series lengths/timestep invalid")
+    if grid_available is None: grid_available=[spec.grid_available]*n
+    if len(grid_available)!=n: raise ValueError("grid_available must match the time series length")
     b=spec.battery; be=b.capacity_kwh*b.initial_soc; bmin=b.capacity_kwh*b.min_soc; bmax=b.capacity_kwh*b.max_soc
     sand=0.; h2=spec.hydrogen.initial_kg if spec.hydrogen else 0.; rows=[]
     imp=exp=ue=uh=used=curtailed=0.
-    for i,(pv,load,heat) in enumerate(zip(pv_kwh,electric_load_kwh,heat_load_kwh_th)):
+    for i,(pv,load,heat,grid) in enumerate(zip(pv_kwh,electric_load_kwh,heat_load_kwh_th,grid_available)):
         pv,load,heat=float(pv),float(load),float(heat)
         if min(pv,load,heat)<0: raise ValueError(f"Negative input at {i}")
         surplus=max(0,pv-load); deficit=max(0,load-pv)
@@ -81,7 +83,7 @@ def simulate_hybrid(pv_kwh: Sequence[float], electric_load_kwh: Sequence[float],
         # Heat charged in this interval is available in this interval, but cannot exceed discharge rating.
         extra=min(heat_left,spec.sand_discharge_kw_th*timestep_hours,thermal_charge)
         sand-=extra; heat_delivered=from_sand+extra; heat_unmet=heat-heat_delivered
-        if spec.grid_available:
+        if grid:
             grid_import=deficit if spec.grid_import_limit_kw is None else min(deficit,spec.grid_import_limit_kw*timestep_hours)
             unserved=max(0,deficit-grid_import); grid_export=surplus
         else:

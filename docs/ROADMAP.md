@@ -7,8 +7,16 @@
 - [x] Transparent annual screening calculation
 - [x] Basic unit tests and safety limitations
 
-## Phase 1 — Reliable project data model
-- [ ] Location, weather source and time zone
+## Phase 1 — Reliable project data model and location
+- [ ] Address / map-pin / coordinate input with user confirmation
+- [ ] Geocoding, timezone and elevation metadata
+- [ ] Location privacy controls; no silent device GPS
+- [ ] Weather/resource provider abstraction and provenance metadata
+- [ ] PVGIS solar and temperature adapter proof-of-concept
+- [ ] Historical weather chronology and user-uploaded CSV/EPW
+- [ ] Roof planes, shading, terrain, land and plant-room constraints
+- [ ] Wind screening data and explicit on-site measurement workflow
+- [ ] Hydrology inputs: measured flow, head, seasonal variation and ecological flow
 - [ ] Measured load profiles and import formats (CSV)
 - [ ] Building heat-loss input separated from annual heat demand
 - [ ] Tariffs, grid limits, export limits and connection phase/current
@@ -22,13 +30,19 @@
 - [ ] Battery charge/discharge efficiency, power limits and degradation
 - [ ] EV connection windows and charging schedule
 - [ ] Grid import/export, curtailment and outage scenarios
+- [ ] Multi-year correlated weather and load chronology
 
-## Phase 3 — Optimization
+## Phase 3 — Optimization and off-grid engine
 - [ ] Candidate capacity ranges per enabled technology
 - [ ] Cost, self-sufficiency, resilience and emissions objectives
 - [ ] Pareto-front comparison instead of one opaque score
 - [ ] Sensitivity analysis and uncertainty bands
 - [ ] PyPSA integration proof-of-concept
+- [ ] Dedicated off-grid / 100% renewable design mode
+- [ ] Seasonal storage: thermal, hydrogen and other validated options
+- [ ] 3/7/14/30-day and custom outage stress tests
+- [ ] Explicit annual, hourly, critical-load and fuel-independence metrics
+- [ ] Explain infeasibility and unmet-load periods
 
 ## Phase 4 — Equipment catalog
 - [ ] Vendor-neutral technology archetypes
@@ -57,3 +71,4 @@
 - Automatic deployment of PLC safety logic.
 - Claiming guaranteed savings or payback from generic defaults.
 - Recommending wind turbines without site wind evidence.
+- Claiming off-grid autonomy from annual net-energy balance alone.

@@ -1,0 +1,35 @@
+{
+  "schema_version": "0.1",
+  "project": {
+    "name": "Example detached house",
+    "country": "CZ",
+    "building_type": "detached_house",
+    "grid_available": true,
+    "annual_electricity_kwh": 5000,
+    "annual_heating_demand_kwh": 10000,
+    "annual_dhw_kwh": 2500,
+    "ev_annual_km": 12000,
+    "ev_consumption_kwh_per_100km": 18,
+    "roof_pv_area_m2": 60,
+    "target_self_sufficiency_pct": 60,
+    "objective": "balanced"
+  },
+  "technology_selection": {
+    "pv": "auto",
+    "wind": "disabled",
+    "heat_pump": "auto",
+    "electric_battery": "auto",
+    "hot_water_storage": "auto",
+    "sand_storage": "disabled",
+    "ev_smart_charging": "auto",
+    "v2h": "disabled",
+    "biomass_backup": "disabled",
+    "micro_hydro": "disabled",
+    "hydrogen": "disabled"
+  },
+  "automation": {
+    "platform": "recommend",
+    "protocols": ["Modbus TCP", "MQTT"]
+  },
+  "notes": "Illustrative example only; replace all assumptions with measured/site-specific data."
+}

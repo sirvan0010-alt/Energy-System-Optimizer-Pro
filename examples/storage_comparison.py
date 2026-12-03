@@ -5,7 +5,7 @@ Run from the repository root with: python examples/storage_comparison.py
 from eso.advanced_storage import HydrogenDispatchSpec, size_sand_geometry, battery_spec_for_chemistry
 from eso.system import HybridSystemSpec, simulate_hybrid, optimize_storage_sizes
 
-# Two days represented by eight 6-hour steps. Replace these with real profiles.
+# Eight consecutive hourly steps. Replace these with real profiles.
 pv_kwh = [0, 4, 12, 8, 0, 0, 0, 0]
 electric_load_kwh = [2, 2, 2, 2, 3, 3, 3, 3]
 heat_load_kwh_th = [3, 2, 1, 0, 3, 3, 2, 2]

@@ -25,6 +25,8 @@ def test_hybrid_dispatch():
     result=simulate_hybrid([4,0],[1,3],[0,1],spec)
     assert result.unmet_electricity_kwh>=0 and result.unmet_heat_kwh_th>=0
     assert len(result.hours)==2
+    mixed=simulate_hybrid([4,0],[1,3],[0,1],spec,grid_available=[True,False])
+    assert mixed.unmet_electricity_kwh>0
 
 def test_grid_search_and_automation():
     result=optimize_storage_sizes([4,0],[1,2],[0,1],battery_capacities_kwh=[2,4],sand_capacities_kwh_th=[0,2],hydrogen_capacities_kg=[0])

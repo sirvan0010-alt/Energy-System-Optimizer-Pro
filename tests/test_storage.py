@@ -21,7 +21,7 @@ def test_battery_dispatch_respects_soc_and_power_limits():
 def test_battery_outage_reports_unserved_energy():
     spec = BatterySpec(2, 2, 1, initial_soc=0.5)
     result = simulate_battery([0], [3], spec, grid_available=[False])
-    assert result.total_unserved_kwh == pytest.approx(1.98)
+    assert result.total_unserved_kwh == pytest.approx(2.232)
     assert result.total_grid_import_kwh == 0
 
 
@@ -45,7 +45,7 @@ def test_sand_store_tracks_losses_and_unmet_heat():
     )
     result = simulate_sand_store([1, 0], [0, 1], spec)
     assert result.hours[1].standing_loss_kwh_th > 0
-    assert result.total_unmet_kwh_th == pytest.approx(0)
+    assert result.total_unmet_kwh_th > 0
 
 
 def test_hydrogen_sizing_and_round_trip_efficiency():

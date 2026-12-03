@@ -2,7 +2,6 @@
 
 Run from the repository root with: python examples/storage_comparison.py
 """
-from eso.storage import BatterySpec
 from eso.advanced_storage import HydrogenDispatchSpec, size_sand_geometry, battery_spec_for_chemistry
 from eso.system import HybridSystemSpec, simulate_hybrid, optimize_storage_sizes
 

@@ -264,7 +264,7 @@ class HydrogenSpec:
     """Simplified electricity-to-hydrogen-to-electricity chain."""
 
     electrolyzer_efficiency_lhv: float = 0.70
-    fuel_cell_efficiency_lhv: float = 0._unset
+    fuel_cell_efficiency_lhv: float = 0.55
     hydrogen_lhv_kwh_per_kg: float = 33.33
     electrolyzer_max_kw: float = 5.0
     fuel_cell_max_kw: float = 3.0

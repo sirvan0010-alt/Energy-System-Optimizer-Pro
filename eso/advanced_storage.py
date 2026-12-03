@@ -117,3 +117,45 @@ def simulate_hydrogen(surplus_electricity_kwh: Sequence[float], electric_demand_
         output=consumed*spec.lhv_kwh_per_kg*spec.fuel_cell_efficiency_lhv; stored-=consumed
         rows.append(HydrogenHour(stored,input_used,produced,output,consumed,leak,max(0,demand-output)))
     return HydrogenSimulation(tuple(rows),stored,sum(x.hydrogen_produced_kg for x in rows),sum(x.hydrogen_consumed_kg for x in rows),sum(x.fuel_cell_output_kwh for x in rows),sum(x.unmet_electricity_kwh for x in rows))
+
+
+def battery_spec_for_chemistry(capacity_kwh: float, max_charge_kw: float,
+                               max_discharge_kw: float, chemistry: str,
+                               *, initial_soc: float = 0.5):
+    """Build the common dispatch spec from an explicitly illustrative chemistry preset."""
+    from math import sqrt
+    from .storage import BatterySpec
+    preset = chemistry_preset(chemistry)
+    one_way = sqrt(preset.round_trip_efficiency)
+    return BatterySpec(
+        capacity_kwh=capacity_kwh,
+        max_charge_kw=max_charge_kw,
+        max_discharge_kw=max_discharge_kw,
+        charge_efficiency=one_way,
+        discharge_efficiency=one_way,
+        min_soc=preset.min_soc,
+        max_soc=preset.max_soc,
+        initial_soc=initial_soc,
+        chemistry=preset.name,
+    )
+
+
+def estimate_battery_life_years(annual_discharge_kwh: float,
+                                nominal_capacity_kwh: float,
+                                chemistry: str) -> float:
+    """Screening life estimate from equivalent full cycles and calendar-life cap.
+
+    Assumes annual discharged energy is measured at the battery DC side and
+    ignores temperature, C-rate, depth-of-discharge distribution and ageing
+    acceleration. It is not a warranty prediction.
+    """
+    if not isfinite(annual_discharge_kwh) or annual_discharge_kwh < 0:
+        raise ValueError("annual_discharge_kwh must be finite and >= 0")
+    if not isfinite(nominal_capacity_kwh) or nominal_capacity_kwh <= 0:
+        raise ValueError("nominal_capacity_kwh must be finite and > 0")
+    preset = chemistry_preset(chemistry)
+    if annual_discharge_kwh == 0:
+        return preset.indicative_calendar_life_years
+    equivalent_full_cycles_per_year = annual_discharge_kwh / nominal_capacity_kwh
+    cycle_life_years = preset.indicative_cycle_life / equivalent_full_cycles_per_year
+    return min(cycle_life_years, preset.indicative_calendar_life_years)

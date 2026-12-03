@@ -4,17 +4,30 @@
 
 The project helps each user configure a home, cottage, workshop, small business or off-grid site, select which technologies should be considered, and compare technically feasible energy-system designs.
 
-It is not a sales configurator for one manufacturer and it does not force a fixed technology stack. Users can:
+The user chooses the technologies and constraints for each property. The software does not force a fixed package or manufacturer. Users can:
 - let the optimizer consider all enabled technology families;
-- explicitly include, exclude or constrain individual technologies;
+- include, prefer, constrain, mark as existing or exclude individual technologies;
 - choose preferred manufacturers or remain vendor-neutral;
 - set investment, operating-cost, resilience and self-sufficiency objectives;
+- choose grid-connected, backup-capable, islandable or fully off-grid operation;
 - choose an automation ecosystem (Loxone, Siemens LOGO!/PLC, Home Assistant, other PLC/EMS, or none);
 - compare alternatives and inspect the assumptions behind every result.
 
+## Location-aware by design
+
+The user enters an address, selects a map point or enters coordinates. The application displays the candidate location and asks the user to confirm or adjust the pin before retrieving local resource data. It does **not** silently use device GPS.
+
+Confirmed location drives the climate/resource assessment: solar irradiation, temperature, wind screening, time zone and elevation. Hydropower is considered only when actual flow, head, seasonal availability and environmental/legal constraints are supplied or supported by authoritative data. Roof orientation, tilt, shading, terrain and turbine hub height remain separate inputs; an address alone cannot determine installable potential.
+
+## 100% renewable and off-grid design
+
+A dedicated mode will evaluate fully off-grid and 100% renewable operational-energy scenarios. The user chooses whether the optimizer may consider PV, solar thermal, wind, micro-hydro, sustainable biomass/biogas, LFP/Li-ion and other batteries, hot-water tanks, sand/high-temperature storage, hydrogen, heat pumps, EV flexibility and other validated technologies.
+
+The engine must size the combination and test chronological multi-year weather, winter low-resource periods, storage limits, equipment outages and user-selected resilience periods. It must distinguish annual renewable share, annual self-sufficiency, hourly autonomy, critical-load autonomy, outage endurance and dependence on delivered fuels. Annual exports cannot be treated as if they were physically stored for winter.
+
 ## Project status
 
-**Early development / foundation stage.** A first runnable Streamlit configurator and transparent annual screening engine are available. This is not yet a full chronological optimizer or a certified engineering design tool. Read the limitations displayed by the application and in the documentation.
+**Early development / foundation stage.** A first runnable Streamlit configurator and transparent annual screening engine are available. Location-aware resource assessment, chronological simulation and the full off-grid optimizer are planned; they are not yet implemented. This is not a certified engineering design tool.
 
 ## Core principles
 
@@ -23,14 +36,16 @@ It is not a sales configurator for one manufacturer and it does not force a fixe
 3. **Explainability:** expose assumptions, constraints, energy balances and reasons for rejecting options.
 4. **Physics before marketing:** model seasonal performance, losses, degradation, temperature dependence and equipment limits.
 5. **Whole-system thinking:** electricity, heat, mobility, storage, grid connection and controls are evaluated together.
-6. **Safety by design:** optimization is supervisory; protective functions and equipment interlocks remain in certified local controllers.
-7. **Open and reproducible:** documented inputs, versioned scenarios, tests and reproducible results.
+6. **Location-aware evidence:** resource datasets include source, coverage, resolution, date, units and uncertainty.
+7. **Safety by design:** optimization is supervisory; protective functions and equipment interlocks remain in certified local controllers.
+8. **Open and reproducible:** documented inputs, versioned scenarios, tests and reproducible results.
 
 ## Planned technology coverage
 
-- Generation: PV, small wind, micro-hydro where a real resource exists, CHP and grid import/export.
+- Generation: PV, solar thermal, small wind, micro-hydro where a real resource exists, sustainable biomass/biogas CHP and grid import/export.
 - Electrical storage: LFP/Li-ion, sodium-ion and other technologies when validated data is available.
 - Thermal storage: hot-water tanks, building thermal mass, phase-change storage and high-temperature/sand storage.
+- Long-duration storage: hydrogen and other validated options with all conversion losses represented.
 - Heating/cooling: air-, ground- and water-source heat pumps, boilers, direct electric heating, biomass and hybrid systems.
 - Mobility: EV charging, flexible charging and V2H/V2G where the vehicle, charger and local rules support it.
 - Automation: Loxone, Siemens LOGO!/S7 and other PLCs, Home Assistant, Modbus, MQTT and vendor APIs.
@@ -40,6 +55,7 @@ A technology being listed does not mean it is automatically suitable or commerci
 ## Architecture
 
 - **Configurator/UI:** guided project setup; every technology family can be enabled, disabled, constrained or left to automatic selection.
+- **Location/resource layer:** confirmed user location, climate and resource adapters, site constraints and provenance.
 - **Domain models:** technology-specific performance, costs, operating limits and degradation.
 - **Time-series engine:** weather, load, generation, storage and dispatch simulation.
 - **Optimizer:** multi-objective sizing and operation; compare cost, autonomy, resilience and emissions.
@@ -48,6 +64,17 @@ A technology being listed does not mean it is automatically suitable or commerci
 - **Reports:** comparison of scenarios, bills of materials, assumptions, energy balances and limitations.
 
 The first prototype uses Python and deliberately transparent calculations. PyPSA, pvlib and other specialist libraries can be integrated behind stable interfaces after their suitability and licensing are verified.
+
+## Documentation
+
+- [Product vision and user experience](docs/PRODUCT_VISION.md)
+- [Location-based resource assessment](docs/LOCATION_RESOURCE_ASSESSMENT.md)
+- [Off-grid and 100% renewable independence](docs/OFFGRID_INDEPENDENCE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Technology catalog data policy](docs/TECHNOLOGY_CATALOG.md)
+- [Automation planner](docs/AUTOMATION_PLANNER.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Getting started](docs/GETTING_STARTED.md)
 
 ## Quick start
 
@@ -59,11 +86,11 @@ See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md). In brief:
 
 ## Current prototype limitations
 
-The current calculation is an annual screening balance, not an hourly simulation. It does not yet optimize equipment sizes, calculate battery dispatch, model wind generation, size heat pumps from design heat loss, calculate outage autonomy or produce deployable automation logic. Generic defaults are illustrative only.
+The current calculation is an annual screening balance, not an hourly simulation. It does not yet retrieve location-based climate data, optimize equipment sizes, calculate battery dispatch, model wind generation, size heat pumps from design heat loss, calculate outage autonomy or produce deployable automation logic. Generic defaults are illustrative only.
 
 ## Disclaimer
 
-This software is for preliminary analysis and education. It does not replace a building heat-loss calculation, electrical design, fire-safety assessment, grid-connection approval, structural assessment, certified protection design or commissioning by qualified professionals. Never use an optimizer output as the sole basis for electrical protection settings or safety-critical control.
+This software is for preliminary analysis and education. It does not replace a building heat-loss calculation, electrical design, fire-safety assessment, grid-connection approval, structural assessment, hydrological survey, planning permission, certified protection design or commissioning by qualified professionals. Never use an optimizer output as the sole basis for electrical protection settings or safety-critical control.
 
 ## License
 

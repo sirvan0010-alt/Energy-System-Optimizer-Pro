@@ -15,7 +15,7 @@ def test_sand_geometry():
     assert geom.estimated_standing_loss_kw>0
 
 def test_hydrogen_chronological():
-    result=simulate_hydrogen([5,0],[0,2],HydrogenDispatchSpec(5,2,5))
+    result=simulate_hydrogen([10,0],[0,2],HydrogenDispatchSpec(10,2,5))
     assert result.total_produced_kg>0
     assert result.total_fuel_cell_output_kwh==pytest.approx(2)
     assert result.final_kg<result.total_produced_kg

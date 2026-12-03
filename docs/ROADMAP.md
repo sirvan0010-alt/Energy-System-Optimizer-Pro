@@ -1,0 +1,59 @@
+# Roadmap
+
+## Phase 0 — Repository foundation (current)
+- [x] Public project scope and vendor-neutral principles
+- [x] Per-project technology selection states
+- [x] Initial Python package and Streamlit configurator
+- [x] Transparent annual screening calculation
+- [x] Basic unit tests and safety limitations
+
+## Phase 1 — Reliable project data model
+- [ ] Location, weather source and time zone
+- [ ] Measured load profiles and import formats (CSV)
+- [ ] Building heat-loss input separated from annual heat demand
+- [ ] Tariffs, grid limits, export limits and connection phase/current
+- [ ] Versioned project JSON schema and validation
+
+## Phase 2 — Chronological simulation
+- [ ] Hourly PV generation with orientation, tilt and shading
+- [ ] Wind power curve and site wind data
+- [ ] Heat-pump temperature-dependent COP and capacity maps
+- [ ] Hot-water tank thermal state and losses
+- [ ] Battery charge/discharge efficiency, power limits and degradation
+- [ ] EV connection windows and charging schedule
+- [ ] Grid import/export, curtailment and outage scenarios
+
+## Phase 3 — Optimization
+- [ ] Candidate capacity ranges per enabled technology
+- [ ] Cost, self-sufficiency, resilience and emissions objectives
+- [ ] Pareto-front comparison instead of one opaque score
+- [ ] Sensitivity analysis and uncertainty bands
+- [ ] PyPSA integration proof-of-concept
+
+## Phase 4 — Equipment catalog
+- [ ] Vendor-neutral technology archetypes
+- [ ] Manufacturer/product records with provenance
+- [ ] Compatibility and interface constraints
+- [ ] User-defined custom equipment
+
+## Phase 5 — Automation planner
+- [ ] Loxone architecture and interface matrix
+- [ ] Siemens LOGO!/S7 architecture and I/O sizing
+- [ ] Home Assistant / MQTT / Modbus architecture
+- [ ] Generic PLC/EMS and no-automation options
+- [ ] Control modes, priorities, fallback and fail-safe matrix
+- [ ] Exportable I/O list and point schedule
+
+## Phase 6 — Reports and release quality
+- [ ] Scenario comparison and printable report
+- [ ] Localization and units
+- [ ] CI, coverage and static analysis
+- [ ] Documentation, examples and contribution guide
+- [ ] Beta release only after validation against reference cases
+
+## Non-goals for early versions
+
+- Replacing certified electrical/building design.
+- Automatic deployment of PLC safety logic.
+- Claiming guaranteed savings or payback from generic defaults.
+- Recommending wind turbines without site wind evidence.

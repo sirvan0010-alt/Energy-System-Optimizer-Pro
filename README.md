@@ -74,7 +74,8 @@ The first prototype uses Python and deliberately transparent calculations. PyPSA
 - [Technology catalog data policy](docs/TECHNOLOGY_CATALOG.md)
 - [Automation planner](docs/AUTOMATION_PLANNER.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Getting started](docs/GETTING_STARTED.md)
+- [Getting started (developer prototype)](docs/GETTING_STARTED.md)
+- [Desktop distribution and dependency-free release strategy](docs/DISTRIBUTION.md)
 
 ## Quick start
 

@@ -115,6 +115,7 @@ def simulate_hydrogen(surplus_electricity_kwh: Sequence[float], electric_demand_
         kg_need=demand/(spec.lhv_kwh_per_kg*spec.fuel_cell_efficiency_lhv)
         consumed=min(stored,kg_need,spec.fuel_cell_kw*timestep_hours/(spec.lhv_kwh_per_kg*spec.fuel_cell_efficiency_lhv))
         output=consumed*spec.lhv_kwh_per_kg*spec.fuel_cell_efficiency_lhv; stored-=consumed
+        stored+=produced  # Produced hydrogen enters inventory after this timestep's dispatch.
         rows.append(HydrogenHour(stored,input_used,produced,output,consumed,leak,max(0,demand-output)))
     return HydrogenSimulation(tuple(rows),stored,sum(x.hydrogen_produced_kg for x in rows),sum(x.hydrogen_consumed_kg for x in rows),sum(x.fuel_cell_output_kwh for x in rows),sum(x.unmet_electricity_kwh for x in rows))
 

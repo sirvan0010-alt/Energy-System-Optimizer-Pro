@@ -27,7 +27,7 @@ The engine must size the combination and test chronological multi-year weather, 
 
 ## Project status
 
-**Early development / foundation stage.** A first runnable Streamlit configurator and transparent annual screening engine are available. Location-aware resource assessment, chronological simulation and the full off-grid optimizer are planned; they are not yet implemented. This is not a certified engineering design tool.
+**Early development / experimental simulation stage.** The Streamlit configurator and annual screening engine remain the current UI. An experimental Python library now contains hourly battery dispatch, chemistry screening presets, sand thermal-mass sizing and first-order heat-loss estimates, chronological hydrogen conversion, an integrated PV/battery/sand/hydrogen dispatch prototype, a finite candidate-size search and a vendor-neutral automation I/O concept. These simulation APIs are not yet wired into the Streamlit UI and have not yet passed a verified CI run. This is not a certified engineering design tool.
 
 ## Core principles
 
@@ -87,7 +87,7 @@ See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md). In brief:
 
 ## Current prototype limitations
 
-The current calculation is an annual screening balance, not an hourly simulation. It does not yet retrieve location-based climate data, optimize equipment sizes, calculate battery dispatch, model wind generation, size heat pumps from design heat loss, calculate outage autonomy or produce deployable automation logic. Generic defaults are illustrative only.
+The Streamlit screen still reports an annual screening balance. The new chronological storage modules are experimental library APIs and are not yet connected to the UI. The finite size search is a transparent candidate grid search, not a global optimizer or lifecycle financial model. Location-based weather ingestion, PV generation modelling, heat-pump sizing, multi-year off-grid validation, manufacturer-specific battery ageing, detailed sand thermal gradients, pressure-vessel engineering and deployable automation remain unimplemented. Generic defaults are illustrative only.
 
 ## Disclaimer
 

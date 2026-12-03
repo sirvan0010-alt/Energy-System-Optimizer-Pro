@@ -14,7 +14,7 @@ It is not a sales configurator for one manufacturer and it does not force a fixe
 
 ## Project status
 
-**Early development / foundation stage.** The repository currently establishes the product scope, architecture, data contracts and a first transparent sizing/dispatch prototype. It is not yet a certified engineering design tool. Results must be validated against site measurements, manufacturer data and applicable local regulations before installation.
+**Early development / foundation stage.** A first runnable Streamlit configurator and transparent annual screening engine are available. This is not yet a full chronological optimizer or a certified engineering design tool. Read the limitations displayed by the application and in the documentation.
 
 ## Core principles
 
@@ -51,15 +51,15 @@ The first prototype uses Python and deliberately transparent calculations. PyPSA
 
 ## Quick start
 
-The first runnable prototype is being added in the next development commits. See docs/GETTING_STARTED.md and docs/ROADMAP.md.
+See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md). In brief:
 
-## Development
+- Install: `pip install -e ".[dev]"`
+- Test: `pytest`
+- Run UI: `streamlit run app/Home.py`
 
-Create a virtual environment, install the package with development dependencies, run pytest, then launch the Streamlit app:
+## Current prototype limitations
 
-- pip install -e ".[dev]"
-- pytest
-- streamlit run app/Home.py
+The current calculation is an annual screening balance, not an hourly simulation. It does not yet optimize equipment sizes, calculate battery dispatch, model wind generation, size heat pumps from design heat loss, calculate outage autonomy or produce deployable automation logic. Generic defaults are illustrative only.
 
 ## Disclaimer
 
@@ -67,4 +67,4 @@ This software is for preliminary analysis and education. It does not replace a b
 
 ## License
 
-MIT. See LICENSE.
+MIT. See [LICENSE](LICENSE).

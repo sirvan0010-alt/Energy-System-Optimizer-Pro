@@ -32,8 +32,9 @@ Create and activate a virtual environment, then install:
 3. Independently set each technology to Auto, Include or Exclude.
 4. Select an automation platform and communication protocols.
 5. Run the screening analysis and inspect the warnings.
+6. Open **Laboratoř akumulace energie** in the Streamlit page navigation to size a water tank or sand store and run the experimental hourly tank-temperature simulation.
 
-The current prototype estimates PV capacity from roof area and uses a generic seasonal COP for heat-pump electricity. It does not size heat pumps from annual demand, simulate storage, or calculate hourly self-consumption. Do not use it as an installation design.
+The main project screen estimates PV capacity from roof area and uses a generic seasonal COP for heat-pump electricity. It does not yet calculate a complete hourly system balance. The separate Storage Laboratory provides experimental tank and sand sizing tools, but does not yet replace a complete project-level simulation. Do not use either screen as an installation design.
 
 ## End-user installation
 

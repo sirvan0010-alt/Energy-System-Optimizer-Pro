@@ -1,0 +1,49 @@
+# SAM / PySAM proof of concept
+
+This folder contains the first optional-engine execution proof-of-concept.
+
+## Scope
+
+- Uses the NLR PySAM package, pinned to `NLR-PySAM==8.0.0`.
+- Runs SSC's detailed `Battery` compute module using the upstream
+  `CustomGenerationBatterySingleOwner` default configuration.
+- Supplies deterministic 8,760-step generation and custom-dispatch profiles.
+- Checks that the native SSC engine executes and returns finite, complete SOC
+  and round-trip-efficiency outputs.
+- Runs on Windows in a separate GitHub Actions workflow. PySAM is **not** a
+  mandatory ESO dependency.
+
+## Run locally
+
+Use a clean 64-bit CPython environment. PySAM 8.0.0 upstream metadata documents
+Python 3.9–3.14 and Windows 10 x64 support.
+
+```powershell
+py -3.11 -m venv .venv-sam
+.\.venv-sam\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r integrations/sam/requirements.txt
+python integrations/sam/battery_smoke.py
+```
+
+The smoke test prints a JSON result. It does not use a network weather service.
+
+## Important limitations
+
+This is an engine-execution smoke test, **not** a physical accuracy benchmark.
+It does not yet align SAM's battery capacity, power limits, AC/DC boundary,
+efficiencies, SOC bounds and initial SOC with ESO's `BatterySpec`. Those
+parameters must be extracted from the instantiated SAM configuration and
+mapped explicitly before comparing numerical trajectories.
+
+The deterministic profile follows the upstream PySAM custom-dispatch example.
+SAM's dispatch sign convention is negative for charging and positive for
+discharging. Do not treat the profile as a recommended real operating schedule.
+
+Next steps:
+1. Run this workflow on Windows and capture the exact package/SSC versions.
+2. Export all relevant SAM battery inputs and outputs into a machine-readable
+   fixture.
+3. Build an ESO comparison using matched nominal/usable capacity, power limits,
+   efficiencies, SOC bounds, initial SOC and timestep.
+4. Only then add a normalized ESO adapter; keep PySAM optional.

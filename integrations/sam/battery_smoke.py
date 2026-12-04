@@ -17,12 +17,12 @@ def build_daily_profile() -> tuple[list[float], list[float]]:
     # Deterministic 24-hour generation and manual battery power profile.
     # Negative dispatch means charge; positive means discharge (SAM convention).
     generation = [
-        0, 0, 0, 0, 0, 0, 0, 200, 400, 600, 800, 1000,
-        1000, 1000, 1000, 800, 600, 400, 200, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0.2, 0.4, 0.6, 0.8, 1.0,
+        1.0, 1.0, 1.0, 0.8, 0.6, 0.4, 0.2, 0, 0, 0, 0, 0,
     ]
     dispatch = [
-        0, 0, 0, 0, 0, 0, 0, -200, -400, -600, -800, -1000,
-        -1000, 0, 0, 200, 400, 600, 800, 1000, 1000, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, -0.2, -0.4, -0.6, -0.8, -1.0,
+        -1.0, 0, 0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.0, 0, 0, 0,
     ]
     return generation, dispatch
 
@@ -33,7 +33,7 @@ def main() -> None:
     generation = generation_day * 365
     dispatch = dispatch_day * 365
 
-    model = Battery.default("CustomGenerationBatterySingleOwner")
+    model = Battery.default("CustomGenerationBatteryResidential")
     model.BatteryCell.batt_room_temperature_celsius = [20.0] * steps
     model.SystemOutput.gen = generation
     model.Lifetime.system_use_lifetime_output = 1
@@ -70,10 +70,10 @@ def main() -> None:
         "chemistry_code": battery_cell.get("batt_chem"),
     }
 
-    result = {
+    capacity_kwh = selected_parameters["nominal_bank_capacity_kwh"]\n    charge_kw = selected_parameters["max_charge_power_kw_ac"]\n    discharge_kw = selected_parameters["max_discharge_power_kw_ac"]\n    if capacity_kwh is None or capacity_kwh > 100.0:\n        raise RuntimeError(f"Residential configuration has unexpected capacity: {capacity_kwh} kWh")\n    if charge_kw is None or discharge_kw is None or charge_kw > 50.0 or discharge_kw > 50.0:\n        raise RuntimeError("Residential configuration has unexpected battery power limits")\n\n    result = {
         "engine": "NLR PySAM / SSC Battery",
         "pysam_version": version("NLR-PySAM"),
-        "configuration": "CustomGenerationBatterySingleOwner",
+        "configuration": "CustomGenerationBatteryResidential",
         "timestep_hours": 1,
         "steps": steps,
         "sam_battery_parameters": selected_parameters,

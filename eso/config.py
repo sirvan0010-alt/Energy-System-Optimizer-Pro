@@ -22,7 +22,6 @@ class TechnologySelection:
     v2h: TechnologyMode = "disabled"
     biomass_backup: TechnologyMode = "disabled"
     micro_hydro: TechnologyMode = "disabled"
-    hydrogen: TechnologyMode = "disabled"
 
 
 @dataclass

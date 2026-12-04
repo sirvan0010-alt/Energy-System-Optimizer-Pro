@@ -636,3 +636,21 @@ Added `integrations/sam/pvwatts_smoke.py` and wired it into the optional Windows
 This is strictly an execution/API plumbing test. The synthetic weather profile is not a real meteorological record and must not be used for a PV yield estimate or accuracy claim. The actual PV benchmark must use a pinned TMY/EPW or measured weather time series supplied identically to SAM and ESO.
 
 The Windows workflow run for the new PVWatts test is pending at the time of this update. If it passes, TI-01 will have both battery and PV execution POCs; numerical PV comparison remains outstanding.
+
+
+### 13.9 PVWatts V8 Windows smoke test passed
+
+The optional Windows workflow succeeded with the new PVWatts V8 step:
+- Run: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47449950924
+- Job ID: `145448883580`
+- NLR-PySAM 8.0.0, Windows Server 2025 x64, CPython 3.11.9
+- `PVWattsNone`, 5 kW DC fixed-roof system, 35° tilt, 180° azimuth, 14% losses
+- 8,760 hourly AC/DC values returned and finite
+- Annual AC output 4,369.3914 kWh; sum of hourly AC values 4,369.3914 kWh; integration difference 0.0000 kWh
+- Peak AC 3,701.195 W; peak DC 3,857.707 W
+
+Weather input was a deterministic synthetic in-memory 8,760-hour profile at metadata 49.5°N, 17.1°E, UTC+1, 250 m elevation. It is not real climate data and its energy result must not be used for any yield estimate.
+
+This proves that PySAM PVWatts V8 can consume an in-memory hourly weather dictionary and return consistent hourly/annual outputs on the tested Windows runner. The next PV gate is a real pinned TMY/EPW or measured weather series, identical input mapping to SAM and ESO, and an hourly/annual comparison.
+
+Detailed result: [PVWATTS_POC_RESULTS.md](../integrations/sam/PVWATTS_POC_RESULTS.md).

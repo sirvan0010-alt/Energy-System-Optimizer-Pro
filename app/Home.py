@@ -1,4 +1,5 @@
 import streamlit as st
+
 from eso.analysis import analyze_project
 from eso.config import AutomationSelection, ProjectConfig, TechnologySelection
 

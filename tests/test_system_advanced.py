@@ -56,3 +56,27 @@ def test_size_search_and_automation():
         water_capacities_kwh_th=[0, 2])
     assert result[0]["objective_score_eur"] <= result[-1]["objective_score_eur"]
     assert "water_heater_power_setpoint_kW" in automation_concept()["outputs"]
+
+
+def test_water_tank_rejects_non_finite_inputs():
+    tank = WaterTank(200, standing_loss_w_per_k=float("inf"))
+    with pytest.raises(ValueError):
+        simulate_water_tank([0], [0], tank)
+    with pytest.raises(ValueError):
+        simulate_water_tank([0], [0], WaterTank(200), timestep_hours=float("nan"))
+
+
+def test_sand_geometry_rejects_non_finite_loss_parameters():
+    geometry = SandGeometry(
+        1000, 1600, 0.84, 500, 1.0, 2.0, float("nan"), 20, 400,
+    )
+    with pytest.raises(ValueError):
+        geometry.validate()
+
+
+def test_hybrid_simulation_rejects_non_finite_values():
+    battery = BatterySpec(4, 2, 2)
+    with pytest.raises(ValueError):
+        HybridSystemSpec(battery, sand_capacity_kwh_th=float("nan")).validate()
+    with pytest.raises(ValueError):
+        simulate_hybrid([float("nan")], [0], [0], HybridSystemSpec(battery))

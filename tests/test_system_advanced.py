@@ -1,10 +1,11 @@
 import pytest
+
 from eso.advanced_storage import (
     SandGeometry,
     WaterTank,
     chemistry_preset,
-    simulate_water_tank,
     size_sand_geometry,
+    simulate_water_tank,
     size_water_tank,
 )
 from eso.storage import BatterySpec

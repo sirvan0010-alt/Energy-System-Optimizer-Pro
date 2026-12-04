@@ -1,5 +1,22 @@
 # Roadmap
 
+## Phase 0A — Specialist engine audit and integration (new priority)
+- [ ] Audit SAM / SSC / PySAM for PV and battery simulation, licensing, Windows runtime and offline operation
+- [ ] Audit BREOS for PV/battery models, module boundaries, dependencies and Python >=3.11.5 requirement
+- [ ] Audit EnergyPlus stratified hot-water tank model and headless Windows execution
+- [ ] Audit Modelica Buildings stratified tank models and FMU export/runtime
+- [ ] Audit Modelica Sand package and compatibility with current Buildings Library
+- [ ] Resolve OpenTerrace license conflict between GPL-3.0 LICENSE.txt and MIT package metadata before any integration
+- [ ] Freeze identical benchmark inputs for PV/battery, water tank and packed-bed sand
+- [ ] Compare existing ESO models with analytical baselines and selected reference engines
+- [ ] Define normalized, unit-safe adapter request/result contract
+- [ ] Record ADOPT / ADAPT / REFERENCE_ONLY / REJECT decision for each candidate
+- [ ] Implement optional adapters only after technical, license, benchmark and Windows packaging gates pass
+- [ ] Build ESO optimizer and UI above adapters; do not bind UI directly to external engines
+
+See [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md) for audit criteria, benchmark cases, initial findings and work packages.
+
+
 ## Phase 0 — Repository foundation (current)
 - [x] Public project scope and vendor-neutral principles
 - [x] Per-project technology selection states

@@ -533,3 +533,20 @@ The successful initial execution revealed that `CustomGenerationBatterySingleOwn
 The POC now uses `CustomGenerationBatteryResidential`, kW-scale generation/dispatch profiles and explicit guardrails (capacity <=100 kWh and charge/discharge power <=50 kW). The follow-up workflow must pass and its actual exported parameters must be inspected before we proceed to the ESO numerical comparison.
 
 This correction is an example of why we inspect model inputs rather than trust the configuration name or a green smoke test.
+
+
+### 13.3 Residential PySAM execution succeeded
+
+The corrected residential configuration passed on Windows:
+- Run: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47449235918
+- Job ID: `145446461519`
+- NLR-PySAM 8.0.0, Windows Server 2025 x64, CPython 3.11.9
+- Configuration: `CustomGenerationBatteryResidential`
+- Capacity 12.4564 kWh; maximum AC charge 5.19017 kW; maximum AC discharge 4.78326 kW
+- AC-connected (PySAM `batt_ac_or_dc=1)); Li-ion chemistry code 1
+- Initial SOC 50%; min/max SOC 30%/95%
+- Observed SOC range 30.0013–73.9581%; average round-trip efficiency 93.1349%; 8,760 SOC samples.
+
+This is now a valid household-scale engine execution baseline. The earlier `CustomGenerationBatterySingleOwner` run was utility scale (240 MWh) and is superseded; it is not used as a household reference.
+
+Next work package is a controlled comparison with ESO `simulate_battery` using identical one-hour PV/load data and the exported SAM parameters. Since ESO currently uses constant efficiencies, any conversion from SAM's average round-trip efficiency to separate charge/discharge efficiencies must be labelled as an approximation. This comparison is diagnostic, not independent validation of the SAM model.

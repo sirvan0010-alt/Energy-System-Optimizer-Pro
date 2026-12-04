@@ -467,3 +467,46 @@ The pinned `openterrace.py` source appears to contain a defect in `Phase.select_
 This is a **static-source suspicion**, not yet a reproduced runtime bug. If the license is clarified and the project remains a candidate, add a minimal regression test calling `select_h_coeff(h_exp="constant", value=...)` before any integration decision.
 
 Source: https://github.com/OpenTerrace/openterrace-python/blob/236ea5dde7e30db85367849f92645760823485b3/openterrace/openterrace.py
+
+
+## 13. First executable integration proof-of-concept — NLR PySAM battery (2026-12-05)
+
+A separate optional integration folder has been added:
+
+- `integrations/sam/battery_smoke.py`
+- `integrations/sam/requirements.txt`
+- `integrations/sam/README.md`
+- `.github/workflows/sam-poc.yml`
+
+The POC pins `NLR-PySAM==8.0.0`, instantiates the SSC `Battery` model using `CustomGenerationBatterySingleOwner`, supplies deterministic hourly generation and manual-dispatch arrays for 8,760 timesteps, executes the native engine, and validates SOC output length and finite values.
+
+A dedicated Windows GitHub Actions workflow installs the optional package in 64-bit CPython 3.11 and runs the POC. The package is not added to ESO's core dependencies. This isolates native binaries and optional runtime dependencies.
+
+### Important updated PySAM compatibility finding
+
+The current NLR PySAM repository metadata documents:
+- PySAM version 8.0.0 (release notes dated 2026-07-22);
+- CPython 3.9–3.14, 64-bit;
+- Windows 10 x64 support;
+- PyPI install name `NLR-PySAM`, import namespace `PySAM`.
+
+Therefore, unlike BREOS, PySAM does **not** force ESO to raise its current Python minimum of >=3.10. A separate optional environment remains preferable for dependency isolation, but a Python-version mismatch is not the reason.
+
+Sources:
+- https://github.com/NatLabRockies/pysam
+- https://github.com/NatLabRockies/pysam/blob/main/RELEASE.md
+- https://nrel-pysam.readthedocs.io/en/main/overview.html
+- https://nrel-pysam.readthedocs.io/en/main/modules/Battery.html
+
+### POC status and limitations
+
+At the time of writing, files and a Windows workflow have been committed, but the workflow result has not yet been observed. Do not describe the POC as passed until its Actions run succeeds.
+
+Even after a successful smoke test, this is only proof that the native SSC battery module can be installed and executed on Windows. It is not yet a numerical validation. The next step is to export and pin the instantiated SAM battery parameters and outputs, align them with ESO `BatterySpec` (capacity, power limits, AC/DC boundary, charge/discharge efficiency, SOC limits and initial SOC), and run the same prescribed time-series case through both models.
+
+The current script follows the upstream PySAM custom-dispatch example. The exact dispatch semantics and output units must be checked against the pinned PySAM 8.0.0 docs and runtime output before building an ESO adapter.
+
+### Work package update
+
+- TI-01 (SAM/PySAM): **execution POC committed; waiting for Windows workflow result; numerical benchmark not started.**
+- TI-02 through TI-06: static source audit only; no external runtime has yet been executed.

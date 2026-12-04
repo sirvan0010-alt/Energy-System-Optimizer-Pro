@@ -70,7 +70,22 @@ def main() -> None:
         "chemistry_code": battery_cell.get("batt_chem"),
     }
 
-    capacity_kwh = selected_parameters["nominal_bank_capacity_kwh"]\n    charge_kw = selected_parameters["max_charge_power_kw_ac"]\n    discharge_kw = selected_parameters["max_discharge_power_kw_ac"]\n    if capacity_kwh is None or capacity_kwh > 100.0:\n        raise RuntimeError(f"Residential configuration has unexpected capacity: {capacity_kwh} kWh")\n    if charge_kw is None or discharge_kw is None or charge_kw > 50.0 or discharge_kw > 50.0:\n        raise RuntimeError("Residential configuration has unexpected battery power limits")\n\n    result = {
+    capacity_kwh = selected_parameters["nominal_bank_capacity_kwh"]
+    charge_kw = selected_parameters["max_charge_power_kw_ac"]
+    discharge_kw = selected_parameters["max_discharge_power_kw_ac"]
+    if capacity_kwh is None or capacity_kwh > 100.0:
+        raise RuntimeError(
+            f"Residential configuration has unexpected capacity: {capacity_kwh} kWh"
+        )
+    if (
+        charge_kw is None
+        or discharge_kw is None
+        or charge_kw > 50.0
+        or discharge_kw > 50.0
+    ):
+        raise RuntimeError("Residential configuration has unexpected battery power limits")
+
+    result = {
         "engine": "NLR PySAM / SSC Battery",
         "pysam_version": version("NLR-PySAM"),
         "configuration": "CustomGenerationBatteryResidential",

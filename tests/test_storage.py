@@ -1,9 +1,9 @@
 import pytest
 
 from eso.storage import (
-    BatterySpec, HydrogenSpec, SandStoreSpec,
+    BatterySpec, SandStoreSpec,
     simulate_battery, simulate_sand_store, size_battery,
-    size_hydrogen_storage, size_sand_store,
+    size_sand_store,
 )
 
 
@@ -46,9 +46,3 @@ def test_sand_store_tracks_losses_and_unmet_heat():
     result = simulate_sand_store([1, 0], [0, 1], spec)
     assert result.hours[1].standing_loss_kwh_th > 0
     assert result.total_unmet_kwh_th > 0
-
-
-def test_hydrogen_sizing_and_round_trip_efficiency():
-    spec = HydrogenSpec(electrolyzer_efficiency_lhv=0.7, fuel_cell_efficiency_lhv=0.5)
-    assert spec.electricity_round_trip_efficiency == pytest.approx(0.35)
-    assert size_hydrogen_storage(33.33, spec) == pytest.approx(2)

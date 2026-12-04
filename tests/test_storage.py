@@ -1,8 +1,11 @@
 import pytest
 
 from eso.storage import (
-    BatterySpec, SandStoreSpec,
-    simulate_battery, simulate_sand_store, size_battery,
+    BatterySpec,
+    SandStoreSpec,
+    simulate_battery,
+    simulate_sand_store,
+    size_battery,
     size_sand_store,
 )
 

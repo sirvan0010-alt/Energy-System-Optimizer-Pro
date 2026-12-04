@@ -606,3 +606,17 @@ Canonical details and sources: [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRA
 
 
 External independent review briefs for Grok and Claude are now available in [EXTERNAL_AI_REVIEW_TASKS.md](EXTERNAL_AI_REVIEW_TASKS.md). Grok is assigned the PV/battery SAM-PySAM/BREOS audit; Claude is assigned the thermal-engine, architecture and licensing audit. These are optional independent reviews and do not block implementation.
+
+
+### 14.4 First PySAM Windows smoke test passed (2026-12-05)
+
+Initial workflow run succeeded: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47448895847
+- Windows Server 2025 x64, CPython 3.11.9
+- NLR-PySAM 8.0.0 installed and SSC Battery executed.
+- 8,760 SOC samples returned; SOC 15.0567–55.0172%; average round-trip efficiency 94.5673%; maximum reported cycles 364.
+
+Caveat: the first script output labels mistakenly used `_fraction`; official PySAM docs specify SOC and round-trip efficiency in percent. The follow-up script corrects field names and captures model parameters. Its workflow is separate and must pass before the parameter export is relied upon.
+
+Detailed report: [integrations/sam/POC_RESULTS.md](../integrations/sam/POC_RESULTS.md).
+
+This proves optional native PySAM execution on a Windows runner only. It is not a numerical benchmark against ESO and does not establish a general battery efficiency. Next gate: align SAM battery capacity, AC/DC coupling, power limits, efficiencies, SOC bounds, initial SOC and timestep with ESO BatterySpec and compare identical time-series cases.

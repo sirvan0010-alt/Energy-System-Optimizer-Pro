@@ -569,3 +569,18 @@ It:
 The current diagnostic has no universal pass/fail accuracy threshold. It reports deviations for engineering review; a later acceptance benchmark must define thresholds in advance and use independent product/measurement data or independently specified model parameters.
 
 The workflow now runs both the native engine smoke test and the diagnostic comparison. The first run of this new comparison is pending at the time of this document update.
+
+
+### 13.5 PySAM custom-dispatch mode correction
+
+The first diagnostic run returned a very large SOC deviation (MAE 42.02 percentage points), but source inspection identified a test-harness error before treating it as a physical model difference:
+
+- Current PySAM 8.0.0 docs say `batt_custom_dispatch` is required with `batt_dispatch_choice=2` (InputBatteryPower).
+- `batt_dispatch_choice=3` is ManualDispatch and requires the separate `dispatch_manual_*` schedule fields.
+- The initial scripts used choice 3 while assigning `batt_custom_dispatch`; therefore SAM was not demonstrably following the same prescribed schedule as ESO.
+
+**The 42.02 pp comparison is invalid and must not be used as evidence of ESO model error.** The initial engine execution and extracted residential default parameters remain useful smoke-test evidence, but the prior RTE/SOC values are not accepted as results for the intended dispatch fixture.
+
+Both scripts have been corrected to choice 2. The smoke test now asserts that SOC moves both above and below its 50% initial value, providing a basic check that the custom schedule causes both charge and discharge. The corrected Windows run is the next gate.
+
+Primary reference: https://nrel-pysam.readthedocs.io/en/main/modules/Battery.html

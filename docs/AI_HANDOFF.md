@@ -628,3 +628,6 @@ Important PySAM POC correction: the first successful smoke run used `CustomGener
 Residential PySAM run now passed on Windows Server 2025 x64 / CPython 3.11.9 with NLR-PySAM 8.0.0: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47449235918. The selected `CustomGenerationBatteryResidential` default reports 12.4564 kWh, 5.19017 kW AC charge, 4.78326 kW AC discharge, AC-connected Li-ion, SOC 30–95%, initial SOC 50%, average RTE 93.1349%, and 8,760 SOC samples. This is an execution baseline, not yet a comparison with ESO. See [POC_RESULTS.md](../integrations/sam/POC_RESULTS.md).
 
 Next: build an identical hourly PV/load fixture for SAM and ESO, explicitly map AC coupling and parameters, compute SOC/energy deviations, and label any use of symmetric efficiency derived from average RTE as an approximation rather than independent validation.
+
+
+A first SAM-vs-ESO battery trajectory diagnostic is now implemented in `integrations/sam/compare_eso_battery.py` and wired into the Windows optional-engine workflow. It uses identical hourly PV/load inputs and maps SAM's average RTE to a symmetric one-way ESO efficiency. This is intentionally a calibrated diagnostic, not independent validation or a pass/fail engine-selection gate. The first run of this comparison is pending; see [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md).

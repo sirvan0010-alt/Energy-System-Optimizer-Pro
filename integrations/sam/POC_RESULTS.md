@@ -80,3 +80,18 @@ Before making an engine-selection decision:
 3. Compare energy flows and energy-balance residuals, not only SOC.
 4. Freeze acceptance thresholds before running the expanded cases.
 5. Keep SAM optional and preserve ESO's lightweight core.
+
+
+## Additional SAM energy-flow diagnostics
+
+A subsequent successful workflow run with the expanded diagnostic output recorded:
+- SAM annual charge energy: 1,457.7505 kWh
+- SAM annual discharge energy: 1,338.2048 kWh
+- SAM annual battery energy loss: 119.5457 kWh
+- SAM AC battery power range: −0.99904 to +1.00000 kW
+- Mean AC power during charge-command intervals: −0.66564 kW
+- Mean AC power during discharge-command intervals: +0.61105 kW
+
+This confirms the negative=charge / positive=discharge sign convention for this test run and that the prescribed schedule is actually moving energy in both directions. The SAM and ESO energy totals are close but not identical: ESO charge 1,460.0 kWh and discharge 1,342.6568 kWh. This difference is consistent with the models' different time-step/state/efficiency treatment and should be investigated in the expanded benchmark.
+
+The output's `average_battery_conversion_efficiency_percent` was 91.7993% for this case, equal to the reported average round-trip efficiency. Do not interpret that field as a separate one-way efficiency.

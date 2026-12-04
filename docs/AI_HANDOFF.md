@@ -634,3 +634,8 @@ A first SAM-vs-ESO battery trajectory diagnostic is now implemented in `integrat
 
 
 Important PySAM 8.0.0 dispatch-mode correction: `batt_custom_dispatch` requires `batt_dispatch_choice=2` (InputBatteryPower), while choice 3 is ManualDispatch and uses `dispatch_manual_*` fields. Earlier POC scripts set choice 3, so their SOC/RTE results are not valid for the intended prescribed custom dispatch. The first large SOC deviation (42.02 percentage points) is invalid as a model comparison and must not be interpreted as ESO model error. Both scripts are corrected to choice 2; smoke test now asserts both charge and discharge SOC movement. Await the corrected Windows workflow before using any SOC/RTE diagnostic results. See [POC_RESULTS.md](../integrations/sam/POC_RESULTS.md).
+
+
+Corrected PySAM 8.0.0 custom-dispatch workflow passed: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47449579586. It now uses `batt_dispatch_choice=2` (InputBatteryPower), which is required for `batt_custom_dispatch`. On the 12.4564 kWh residential case, diagnostic SAM-vs-ESO SOC metrics were MAE 0.69193 pp, RMSE 1.06269 pp, max deviation 3.27052 pp. This is calibrated only: ESO's one-way efficiency was derived from SAM's own average RTE (91.7993%), so it is not independent validation. The earlier 42.02 pp comparison using choice 3 was invalid and withdrawn. Full details: [POC_RESULTS.md](../integrations/sam/POC_RESULTS.md).
+
+Next: independent battery efficiency inputs/product data, multiple C-rates/SOC windows/temperatures and energy-flow balance checks before any engine selection.

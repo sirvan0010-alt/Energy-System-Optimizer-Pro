@@ -6,7 +6,7 @@ This folder contains the first optional-engine execution proof-of-concept.
 
 - Uses the NLR PySAM package, pinned to `NLR-PySAM==8.0.0`.
 - Runs SSC's detailed `Battery` compute module using the upstream
-  `CustomGenerationBatterySingleOwner` default configuration.
+  `CustomGenerationBatteryResidential` default configuration.
 - Supplies deterministic 8,760-step generation and custom-dispatch profiles.
 - Checks that the native SSC engine executes and returns finite, complete SOC
   and round-trip-efficiency outputs.

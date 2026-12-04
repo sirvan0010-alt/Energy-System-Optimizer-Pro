@@ -84,6 +84,12 @@ def main() -> None:
 
     sam_soc = [float(value) for value in sam_output["batt_SOC"]]
     eso_soc = [float(row.soc) * 100.0 for row in eso_result.hours]
+    sam_battery_power_ac = [
+        float(value) for value in sam_output.get("batt_power", ())
+    ]
+    sam_conversion_efficiency = sam_output.get(
+        "average_battery_conversion_efficiency"
+    )
     if len(sam_soc) != steps or len(eso_soc) != steps:
         raise RuntimeError("SAM and ESO must both return 8,760 SOC samples")
     if not all(math.isfinite(value) for value in sam_soc + eso_soc):
@@ -123,6 +129,37 @@ def main() -> None:
             "mean_signed_eso_minus_sam": mean(errors),
         },
         "sam_soc_range_percent": [min(sam_soc), max(sam_soc)],
+        "sam_battery_flow_diagnostics": {
+            "average_battery_conversion_efficiency_percent": (
+                float(sam_conversion_efficiency)
+                if sam_conversion_efficiency is not None
+                else None
+            ),
+            "batt_power_ac_min_kw": (
+                min(sam_battery_power_ac) if sam_battery_power_ac else None
+            ),
+            "batt_power_ac_max_kw": (
+                max(sam_battery_power_ac) if sam_battery_power_ac else None
+            ),
+            "mean_batt_power_ac_during_charge_command_kw": (
+                mean(
+                    power for power, command in zip(sam_battery_power_ac, dispatch)
+                    if command < 0
+                )
+                if sam_battery_power_ac else None
+            ),
+            "mean_batt_power_ac_during_discharge_command_kw": (
+                mean(
+                    power for power, command in zip(sam_battery_power_ac, dispatch)
+                    if command > 0
+                )
+                if sam_battery_power_ac else None
+            ),
+            "annual_charge_energy_kwh": sam_output.get("batt_annual_charge_energy"),
+            "annual_discharge_energy_kwh": sam_output.get("batt_annual_discharge_energy"),
+            "annual_energy_loss_kwh": sam_output.get("batt_annual_energy_loss"),
+            "annual_system_energy_loss_kwh": sam_output.get("batt_annual_energy_system_loss"),
+        },
         "eso_soc_range_percent": [min(eso_soc), max(eso_soc)],
         "energy_profile_kwh": {
             "pv_generation": sum(generation),

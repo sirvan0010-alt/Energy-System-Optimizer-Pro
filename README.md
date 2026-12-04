@@ -88,7 +88,7 @@ See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md). In brief:
 
 ## Current prototype limitations
 
-The Streamlit screen still reports an annual screening balance. The new chronological storage modules are experimental library APIs and are not yet connected to the UI. The finite size search is a transparent candidate grid search, not a global optimizer or lifecycle financial model. Location-based weather ingestion, PV generation modelling, heat-pump sizing, multi-year off-grid validation, manufacturer-specific battery ageing, detailed sand thermal gradients, detailed tank stratification and hydraulic engineering and deployable automation remain unimplemented. Generic defaults are illustrative only.
+The main Streamlit project screen still reports an annual screening balance. The separate Storage Laboratory connects selected tank-sizing, single-node water-temperature simulation, sand-sizing and battery-preset functions to a basic UI; it is not yet a full project-level chronological simulator. The integrated dispatch remains an experimental library API. The finite size search is a transparent candidate grid search, not a global optimizer or lifecycle financial model. Location-based weather ingestion, PV generation modelling, heat-pump sizing, multi-year off-grid validation, manufacturer-specific battery ageing, detailed sand thermal gradients, detailed tank stratification and hydraulic engineering and deployable automation remain unimplemented. Generic defaults are illustrative only.
 
 ## Disclaimer
 

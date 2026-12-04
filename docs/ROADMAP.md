@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Phase 0A — Specialist engine audit and integration (new priority)
-- [ ] Audit SAM / SSC / PySAM for PV and battery simulation, licensing, Windows runtime and offline operation
+- [x] Initial SAM / SSC / PySAM source and license audit; optional PySAM 8.0.0 Windows battery execution POC passed\n- [ ] Audit SAM PV production model and weather input mapping; create controlled PVWatts POC\n- [ ] Numerically compare SAM residential battery SOC against ESO on identical hourly profiles (diagnostic POC added; results pending)
 - [ ] Audit BREOS for PV/battery models, module boundaries, dependencies and Python >=3.11.5 requirement
 - [ ] Audit EnergyPlus stratified hot-water tank model and headless Windows execution
 - [ ] Audit Modelica Buildings stratified tank models and FMU export/runtime

@@ -1,0 +1,308 @@
+# Technical Integration Plan
+
+**Status:** Approved direction; audit in progress  
+**Created:** 2026-12-05  
+**Target branch:** `feat/multi-technology-storage-core`  
+**Related project context:** [AI_HANDOFF.md](AI_HANDOFF.md), [ARCHITECTURE.md](ARCHITECTURE.md), [STORAGE_MODELS.md](STORAGE_MODELS.md)
+
+## 1. Decision and scope
+
+The project will not independently reimplement every specialist physics model before evaluating mature open-source engines. The order is:
+
+1. Audit SAM and BREOS for photovoltaic generation and batteries.
+2. Audit EnergyPlus and Modelica Buildings Library for hot-water thermal storage.
+3. Audit Modelica Sand and OpenTerrace for sand/packed-bed thermal storage.
+4. Benchmark current ESO models against the selected reference engines on identical, explicitly documented inputs.
+5. Select components and normalize their inputs, outputs, units, time bases, state handling and diagnostics behind ESO-owned adapters.
+6. Build ESO's own system-level optimizer, scenario comparison and user interface above those adapters.
+
+**No external engine is approved for production integration yet.** The current ESO models remain the baseline and fallback until the audit, license review, benchmark and packaging proof-of-concept have passed.
+
+Hydrogen remains explicitly out of project scope.
+
+## 2. Current repository constraints discovered
+
+The repository currently declares:
+- project license: MIT (`LICENSE`, `pyproject.toml`);
+- Python requirement: `>=3.10`;
+- core runtime dependency: Streamlit only;
+- current battery, sand and water models are ESO-owned screening models.
+
+This matters for integration:
+- BSD-3-Clause components are generally compatible with an MIT-licensed project when notices and license conditions are preserved; still inspect every dependency and bundled asset.
+- A GPL component must not be copied into or linked into a distributed combined application without a deliberate licensing decision. Process isolation does not automatically settle every derivative-work question; obtain a legal review where needed.
+- BREOS currently requires Python `>=3.11.5`, whereas ESO declares `>=3.10`. Do not silently raise the whole project's minimum Python version. First test an optional adapter environment or isolated worker and measure packaging complexity.
+- Heavy scientific runtimes should not become mandatory dependencies of the lightweight core before a working proof-of-concept.
+
+## 3. Candidate audit matrix
+
+| Domain | Candidate | Initial evidence | First technical question | Initial status |
+|---|---|---|---|---|
+| PV | NREL SAM / SSC / PySAM | BSD-3-Clause; detailed PV, PVWatts and hybrid/battery models; Python wrapper around SSC | Which model and API give reproducible hourly AC output and can run in a packaged Windows app? | High-priority candidate |
+| PV + battery | BREOS | BSD-3-Clause; Python library; pvlib-based PV pipeline, hourly energy balance, battery ageing, economics and optional NSGA-II | Can its PV/battery model be used independently of its assumptions, weather fetch and economic layer? | High-priority candidate |
+| Water tank | EnergyPlus | BSD-like license; stratified hot-water tank with multiple nodes, conduction, inter-node flow and inversion mixing | Can we invoke the model reliably as a headless engine and extract per-node state and heat flows? | High-priority candidate |
+| Water tank | Modelica Buildings Library | 3-Clause BSD; stratified and enhanced stratified tanks, validation models and examples | Can a small tank model be exported as an FMU and run reproducibly on Windows? | High-priority candidate |
+| Sand | Modelica Sand Heating Package | BSD-3-Clause; silica-sand TES models, subsystems and controls; depends on Buildings Library 9.0.0 according to its README | Does the package represent the desired geometry, heat transfer and operating temperatures, and can it be maintained with a current Buildings Library? | High-priority candidate |
+| Sand | OpenTerrace | FVM packed-bed thermal storage framework; upstream licensing metadata conflict discovered | Which license is actually authorized for the exact release/source revision, and can the model represent our sand vessel and heat-transfer circuit? | **Blocked pending license clarification** |
+
+### 3.1 Preliminary findings and primary references
+
+**SAM**
+- SAM's source is licensed BSD-3-Clause and NLR says modified versions may be redistributed subject to the license.
+- PySAM is a Python wrapper around the SAM Simulation Core (SSC) API.
+- SAM has detailed PV-battery and simplified PVWatts-battery models; its battery model includes lithium-ion, lead-acid and flow batteries, dispatch options, and detailed voltage, temperature and degradation modelling.
+- The battery documentation describes both behind-the-meter and front-of-meter configurations. Some automatic sizing/dispatch workflows use a remote REopt API; the ESO core must not depend on remote services for local/offline operation.
+- Sources: https://sam.nlr.gov/sam-open-source.html ; https://sam.nlr.gov/battery-storage/ ; https://samrepo.nlr.gov/help/technology_options.html ; https://nrel-pysam.readthedocs.io/en/latest/
+
+**BREOS**
+- Current upstream `develop` metadata inspected during this audit declares version 0.8.1, BSD-3-Clause and Python `>=3.11.5`. Recheck the stable release tag before pinning.
+- BREOS describes an hourly pipeline for rooftop PV, battery, ageing, economics and emissions. It uses pvlib for PV physics, BLAST-Lite-derived battery-life models, and optional pymoo NSGA-II optimization.
+- BREOS explicitly notes that its own model choices, defaults and composition errors are its responsibility, not pvlib's.
+- Treat BREOS as a candidate reference engine, not as ground truth. Its bundled H0 load profiles, weather defaults, economics and PV assumptions must be disabled or replaced for fair comparisons.
+- Sources: https://github.com/Str4vinci/breos ; https://breos.readthedocs.io/en/latest/ ; https://pypi.org/project/breos/
+
+**EnergyPlus**
+- EnergyPlus stratified hot-water tanks divide the tank into multiple equal-volume nodes. Nodes interact through vertical conduction, inter-node fluid flow and temperature-inversion mixing; the model solves node energy balances with substeps.
+- This is a more suitable physical reference than ESO's current one-node tank for stratification and outlet-temperature comparisons.
+- Sources: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/1.24-group-water-heaters.html ; https://energyplus.net/
+
+**Modelica Buildings Library**
+- Current official documentation reports version 14.0.0, 3-Clause BSD and more than 3,000 tested models/functions.
+- Storage package includes `Stratified`, `StratifiedEnhanced`, `StratifiedEnhancedInternalHex`, ice storage, examples and validation models.
+- Enhanced stratification requires at least four fluid segments.
+- Sources: https://simulationresearch.lbl.gov/modelica/ ; https://build.openmodelica.org/Documentation/Buildings.Fluid.Storage.html ; https://build.openmodelica.org/Documentation/Buildings.Fluid.Storage.StratifiedEnhanced.html
+
+**Modelica Sand**
+- Upstream repository contains a BSD-3-Clause license and a Modelica package for silica-sand thermal energy storage in building and district heating systems.
+- Its README references Modelica Buildings Library 9.0.0. Compatibility with current Buildings Library v14.0.0 must be checked rather than assumed.
+- Sources: https://github.com/sbslab/modelica-sand ; https://github.com/sbslab/modelica-sand/blob/master/LICENSE
+
+**OpenTerrace — license discrepancy**
+- GitHub `main/LICENSE.txt` contains the GNU GPL version 3 license text.
+- The same branch's `pyproject.toml` declares `license = "MIT"`; PyPI metadata also reports MIT.
+- These statements conflict. Neither package metadata nor a repository badge alone resolves the rights-holder's intended license. Do not vendor, bundle, link into the distributed application, or ship OpenTerrace until maintainers clarify the authoritative license for a pinned commit/release in writing and the repository is corrected.
+- Even if MIT is confirmed, audit its dependencies and attribution. If GPL-3.0 is confirmed, evaluate whether a separately installed/user-managed executable is legally and operationally acceptable; do not assume process separation is a legal workaround.
+- Sources: https://github.com/OpenTerrace/openterrace-python ; https://raw.githubusercontent.com/OpenTerrace/openterrace-python/main/LICENSE.txt ; https://raw.githubusercontent.com/OpenTerrace/openterrace-python/main/pyproject.toml ; https://pypi.org/project/openterrace/
+
+## 4. Audit procedure — same inputs, no hidden defaults
+
+Every candidate is evaluated using version-pinned software, a frozen input file, a fixed timestep and explicit units. Record:
+- repository URL, release/tag and immutable commit SHA;
+- runtime and operating-system version;
+- license files and all direct/transitive runtime dependencies;
+- complete input file and any generated weather/load data;
+- model configuration and all default values that remain active;
+- output variables, units, missing values and numerical solver settings;
+- wall-clock runtime, peak memory and failure behavior;
+- exact commands and scripts required to reproduce the run.
+
+Never compare results if one engine silently fetches weather, applies a different load profile, uses a different timestep, or has a different inverter/battery boundary.
+
+### 4.1 Benchmark PV and battery
+
+Run the following staged cases:
+
+**PV-A — controlled PV physics**
+- Fixed site latitude/longitude and timezone.
+- Same timestamped plane-of-array irradiance, ambient temperature and wind series.
+- Same module nameplate, temperature coefficients, tilt, azimuth, DC wiring losses, soiling/shading assumptions and inverter efficiency/limits.
+- Compare DC power, AC power, clipping, temperature and integrated AC energy.
+- First use a deterministic short profile; then a full 8,760-hour weather year.
+
+**PV-B — multi-plane roof**
+- At least two arrays with different azimuth/tilt.
+- Same irradiance series per plane and same module/inverter assumptions.
+- Compare per-array and total production.
+
+**BAT-A — battery energy balance**
+- Disable PV and use a prescribed AC-side charge/discharge schedule.
+- Match nominal/usable energy, charge/discharge power, SOC bounds, initial SOC, charge/discharge efficiencies and timestep.
+- Compare SOC trajectory, AC charge/discharge energy, losses and unmet energy.
+- Explicitly map AC-coupled vs DC-coupled topology; do not compare unlike boundaries.
+
+**BAT-B — PV self-consumption**
+- Reuse the exact PV and load time series.
+- Compare self-consumption, grid import/export, curtailment, battery throughput and SOC.
+- First use a prescribed dispatch schedule; only afterwards compare native dispatch strategies.
+
+**BAT-C — ageing**
+- Same temperature, C-rate, depth-of-discharge distribution, SOC dwell, calendar duration and throughput.
+- Compare capacity fade and replacement threshold only where models expose equivalent definitions.
+- Do not compare a cycle-count heuristic with a voltage/temperature electrochemical model as if they were the same model.
+
+### 4.2 Benchmark hot-water tank
+
+**WATER-A — no-flow thermal loss**
+- Same geometry, volume, water properties, insulation, ambient temperature and initial uniform temperature.
+- No charge/discharge flow.
+- Compare stored energy and heat loss over time.
+
+**WATER-B — stratification**
+- Same tank geometry and node count where possible; use at least four nodes for the enhanced Modelica model.
+- Same initial temperature profile.
+- Same source-side and use-side mass-flow schedules, inlet temperatures and port heights.
+- Compare temperature at every node, top/bottom outlet temperature, useful delivered heat, return temperature and energy closure.
+
+**WATER-C — inversion and mixing**
+- Prescribe a temperature inversion event and compare mixing/redistribution behavior.
+- Record whether each model mixes instantaneously, numerically or with a calibrated mixing coefficient.
+
+**WATER-D — heat exchanger**
+- Same primary/secondary flow, inlet temperatures, heat-exchanger UA or equivalent effectiveness data.
+- Do not equate ideal heater power with useful heat delivered to the load.
+
+The current ESO one-node model cannot reproduce stratification. The expected difference is a model-scope difference, not automatically a software defect. Keep its one-node analytical result as a limiting/reference case and compare multi-node outputs only after defining a consistent aggregated output (total stored energy and outlet temperatures).
+
+### 4.3 Benchmark sand / packed bed
+
+**SAND-A — static heat capacity**
+- Same sand mass, bulk density, specific heat, temperature interval and reference temperature.
+- Compare ideal stored sensible heat using an independent analytical calculation.
+
+**SAND-B — lumped standing loss**
+- Use a geometry and boundary condition that can be reduced to the same lumped (U A Delta T) model.
+- Compare the current ESO first-order standing-loss estimate against the reference model under the same mean temperature and ambient conditions.
+
+**SAND-C — transient packed bed**
+- Same vessel dimensions, void fraction, sand properties, heat-transfer medium properties, flow rate, inlet temperature profile, wall insulation and initial temperature field.
+- Compare spatial/axial temperature profiles, outlet temperature, stored energy, delivered heat, pressure drop if available, and total energy closure.
+- ESO's current lumped model is not expected to match spatial temperature gradients. This case determines whether a specialist engine should replace it.
+
+### 4.4 Metrics and acceptance
+
+Report at minimum:
+- MAE, RMSE and maximum absolute error for comparable time-series variables;
+- relative error for integrated energy (only when the reference denominator is not near zero);
+- energy-balance residual per step and over the full run;
+- peak and average output differences;
+- runtime and peak memory;
+- robustness under boundary and invalid-input cases.
+
+Do not choose a universal accuracy threshold before the benchmark definition is frozen. For each case, write a pre-run acceptance criterion based on physical scope, solver tolerance and measurement uncertainty. The minimum invariant is that energy balance residuals must be explainable and bounded by the documented numerical tolerances. All thresholds and failed tests must be reported, not tuned after seeing the results.
+
+## 5. ESO-owned normalized adapter contract
+
+The optimizer and UI must never import SAM, BREOS, EnergyPlus, Modelica or OpenTerrace directly. They call ESO-owned adapters.
+
+Suggested conceptual interface:
+
+```python
+class SimulationAdapter(Protocol):
+    engine_id: str
+    engine_version: str
+
+    def capabilities(self) -> ModelCapabilities: ...
+    def validate(self, request: SimulationRequest) -> ValidationReport: ...
+    def simulate(self, request: SimulationRequest) -> SimulationResult: ...
+```
+
+The concrete types are to be designed in a separate implementation PR after the audit, not prematurely frozen in this planning document.
+
+### 5.1 Common request fields
+
+- `schema_version`;
+- `scenario_id`;
+- `timestamps` (timezone-aware chronology, canonical internal time base UTC);
+- `timestep_seconds`;
+- `initial_state`;
+- `boundary_conditions`;
+- `parameters` with explicit units;
+- `control_schedule`;
+- `data_provenance` and uncertainty/confidence metadata;
+- `requested_outputs`.
+
+### 5.2 Common result fields
+
+- engine name, version, commit and model identifier;
+- timestamps and timestep;
+- state trajectories;
+- per-step electrical energy/power (kWh_e/kW_e);
+- per-step useful thermal energy/power (kWh_th/kW_th);
+- heat losses and conversion losses separately;
+- SOC or thermal state;
+- grid import/export, curtailment and unmet load where applicable;
+- energy-balance residuals;
+- warnings, assumptions, unsupported features and solver diagnostics;
+- runtime and reproducibility metadata.
+
+Do not merge electrical and thermal energy into an untyped generic `energy` field. Do not assume that a thermal store can return electricity. Keep SI quantities internally where appropriate and convert to display units at the boundary.
+
+### 5.3 Time and state rules
+
+- Every series must have the same explicit timestamps or a documented resampling policy.
+- Define whether each value is instantaneous, interval-average power or interval energy.
+- Define whether a timestep's energy is attributed to the start or end of the interval.
+- Define initial/final state and cyclic-boundary assumptions explicitly.
+- Reject duplicate timestamps, gaps not covered by policy, NaN/Inf, negative physical quantities where invalid, and inconsistent series lengths.
+- Never hide resampling or interpolation; record it in result metadata.
+
+## 6. Integration and distribution strategy
+
+Prefer a modular monolith with engine adapters. Use an out-of-process worker for an engine when its native dependencies, runtime, license or Python version would contaminate the core application. A worker may use JSON/CSV/Parquet or FMU interfaces, but the boundary must be versioned and tested.
+
+Candidate integration paths:
+- **SAM:** PySAM/SSC Python API proof-of-concept first; also test Windows wheel/native runtime and offline execution. Do not depend on REopt cloud dispatch for local operation.
+- **BREOS:** optional adapter in a Python `>=3.11.5` environment; test if its PV and battery modules can be called independently and whether ESO's supported runtime should move from Python `>=3.10`.
+- **EnergyPlus:** headless executable or supported API; compare subprocess execution and extraction of node outputs. Package size and native runtime must be measured.
+- **Modelica Buildings / Sand:** create a minimal validated tank/sand model and export an FMU if the toolchain supports the needed Modelica features. Test the chosen FMI runtime and Windows packaging.
+- **OpenTerrace:** blocked until licensing conflict is resolved. If cleared, test direct Python adapter and dependency footprint.
+
+The base application must remain usable without optional specialist engines. An engine that is unavailable must produce an explicit capability warning, not silently fall back to a different physical model.
+
+## 7. Selection gates
+
+A candidate may be selected only after passing all applicable gates:
+
+1. **Technical scope:** its model covers the physical phenomena needed by the product use case.
+2. **Reproducibility:** pinned version, deterministic input and reproducible output.
+3. **Validation:** official validation examples/tests and independent benchmark results are reviewed.
+4. **License:** exact source revision and all dependencies are compatible with distribution plans; notices are preserved.
+5. **Integration:** adapter proof-of-concept passes on supported Windows environment.
+6. **Performance:** runtime and memory fit the intended scenario/optimization loop.
+7. **Maintenance:** project activity, release cadence, issue response and dependency health are acceptable.
+8. **User transparency:** outputs can expose assumptions, limitations, engine version and diagnostics.
+
+The outcome for each candidate must be one of:
+- `ADOPT` — use as the production reference engine behind an adapter;
+- `ADAPT` — reuse selected modules or methods after license review;
+- `REFERENCE_ONLY` — use for benchmark/validation but not ship;
+- `REJECT` — inadequate scope, license, reliability or packaging.
+
+## 8. Work packages
+
+| ID | Work package | Deliverable | Exit condition |
+|---|---|---|---|
+| TI-01 | Pin and audit SAM/PySAM | License/dependency report, PV and battery capability matrix, Windows POC | Reproducible offline PV and battery run |
+| TI-02 | Pin and audit BREOS | Versioned module map, input/output map, dependency and license report | Reproducible run on frozen input; Python runtime decision |
+| TI-03 | Audit EnergyPlus water tank | Model mapping, input deck, node output extraction, Windows POC | Reproducible no-flow and stratified-flow runs |
+| TI-04 | Audit Modelica water tank | Modelica example, validation review, FMU and runtime POC | Reproducible FMU simulation with node outputs |
+| TI-05 | Audit Modelica Sand | Compatibility and model-scope report, reproducible example | Verified current toolchain and comparable transient case |
+| TI-06 | Resolve OpenTerrace licensing and audit | Written upstream clarification, pinned source/license, model POC if cleared | License ambiguity resolved before integration |
+| TI-07 | Build common benchmark fixtures | Frozen JSON/CSV inputs, scripts, checksums, metric reports | All selected engines consume same boundary data |
+| TI-08 | Decide normalized API | Typed request/result schema, units and capability model | Contract review and adapter tests |
+| TI-09 | Select engines and architecture | ADR per technology and updated roadmap | Explicit ADOPT/ADAPT/REFERENCE_ONLY/REJECT decision |
+| TI-10 | Implement adapters | Isolated adapter packages/workers | Integration tests and Windows smoke test |
+| TI-11 | Build system optimizer | Optimization over normalized simulation interface | Deterministic scenarios and explainable Pareto results |
+| TI-12 | Build user interface | User-friendly Windows application | Works without Python installation or manual toolchain setup |
+
+## 9. Immediate next actions
+
+1. Pin exact candidate versions and commit SHAs (SAM, BREOS, EnergyPlus, Buildings Library, Modelica Sand and OpenTerrace).
+2. Inspect full dependency/license trees and record SPDX identifiers; resolve OpenTerrace license conflict with maintainers.
+3. Build the first minimal controlled fixtures:
+   - one-day PV/battery dispatch;
+   - one-day water tank no-flow and stratified draw;
+   - one-day packed-bed heating/cooling cycle.
+4. Run the existing ESO models against analytical baselines first, then against specialist engines.
+5. Publish benchmark scripts, raw outputs and comparison report in the repository.
+6. Only then make an architecture decision and add optional dependencies/adapters.
+
+## 10. Explicit non-goals during this audit
+
+- Do not rewrite the ESO physics models just to imitate a candidate engine.
+- Do not add all candidate libraries as mandatory dependencies.
+- Do not select an engine based only on stars, claims, a paper abstract or a successful demo.
+- Do not silently change the project's MIT license or Python minimum version.
+- Do not make the user install a complex Modelica/EnergyPlus development toolchain.
+- Do not merge the draft PR or modify `main` without explicit user approval.
+- Do not add hydrogen or hydrogen storage.

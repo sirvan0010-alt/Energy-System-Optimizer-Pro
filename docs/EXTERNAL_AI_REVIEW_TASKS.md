@@ -111,3 +111,10 @@ A calibrated diagnostic comparison against ESO reports SOC MAE 0.69193 percentag
 A previous comparison using `batt_dispatch_choice=3` was invalid because current PySAM docs require `batt_custom_dispatch` with choice 2; choice 3 uses separate manual-dispatch schedule fields. The earlier 42.02 pp deviation was withdrawn. Independent reviewers should verify this correction and critically assess the current calibrated methodology rather than repeat the invalid result.
 
 Full report: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/blob/feat/multi-technology-storage-core/integrations/sam/POC_RESULTS.md
+
+
+Additional PV execution evidence:
+- PySAM PVWatts V8 now passes on Windows Server 2025 x64 / CPython 3.11.9 using an in-memory synthetic 8,760-hour weather dictionary.
+- Hourly AC output integrates exactly to the module's annual AC output (4,369.3914 kWh for the synthetic case).
+- This is only an API/native-engine smoke test; the weather is not a real TMY/EPW record and no PV yield comparison with ESO has been performed.
+- Full result: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/blob/feat/multi-technology-storage-core/integrations/sam/PVWATTS_POC_RESULTS.md

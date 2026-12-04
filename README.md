@@ -27,7 +27,7 @@ The engine must size the combination and test chronological multi-year weather, 
 
 ## Project status
 
-**Early development / experimental simulation stage.** The Streamlit configurator and annual screening engine remain the current UI. An experimental Python library now contains hourly battery dispatch, chemistry screening presets, sand thermal-mass sizing and first-order heat-loss estimates, hot-water tank sizing and temperature simulation, an integrated PV/battery/sand/water-tank dispatch prototype, a finite candidate-size search and a vendor-neutral automation I/O concept. These simulation APIs are not yet wired into the Streamlit UI and have not yet passed a verified CI run. This is not a certified engineering design tool.
+**Early development / experimental simulation stage.** The Streamlit configurator and annual screening engine remain the main project workflow. A separate **Storage Laboratory** page now exposes water-tank sizing and a single-node hourly temperature simulation, sand thermal-capacity sizing and illustrative battery-chemistry presets. The Python library also contains experimental hourly battery dispatch, integrated PV/battery/sand/water-tank dispatch, a finite candidate-size search and a vendor-neutral automation I/O concept. The new laboratory is an initial UI connection, not yet a complete system optimizer. A fresh CI run for the latest branch head is still unverified. This is not a certified engineering design tool.
 
 ## Core principles
 
@@ -75,6 +75,7 @@ The first prototype uses Python and deliberately transparent calculations. PyPSA
 - [Automation planner](docs/AUTOMATION_PLANNER.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Getting started (developer prototype)](docs/GETTING_STARTED.md)
+- Storage Laboratory: open the **Laboratoř akumulace energie** page in the Streamlit navigation.
 - [Desktop distribution and dependency-free release strategy](docs/DISTRIBUTION.md)
 
 ## Quick start

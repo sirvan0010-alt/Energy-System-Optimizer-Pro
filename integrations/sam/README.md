@@ -49,3 +49,18 @@ Next steps:
 3. Build an ESO comparison using matched nominal/usable capacity, power limits,
    efficiencies, SOC bounds, initial SOC and timestep.
 4. Only then add a normalized ESO adapter; keep PySAM optional.
+
+
+## Diagnostic comparison with ESO
+
+The Windows workflow also runs `compare_eso_battery.py`. It supplies the same
+hourly PV and load profiles to ESO and SAM, matches the AC-connected capacity,
+power limits, SOC window and initial SOC, then reports MAE, RMSE and maximum SOC
+deviation.
+
+Important: ESO's one-way charge/discharge efficiencies are temporarily mapped
+as the square root of the SAM run's average round-trip efficiency. This is a
+calibrated first-order approximation. The comparison is **diagnostic only**,
+not independent validation and not a pass/fail accuracy gate. It helps expose
+how far ESO's constant-efficiency SOC model differs from SAM's richer battery
+model under a fixed profile.

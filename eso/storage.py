@@ -6,9 +6,9 @@ approximations; they are not substitutes for certified product data.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from math import isfinite
-from typing import Sequence
 
 
 def _positive(name: str, value: float, *, allow_zero: bool = False) -> None:

@@ -1,0 +1,526 @@
+# AI HANDOFF — Energy-System-Optimizer-Pro
+
+> Tento dokument je trvalý kontextový předávací záznam pro další AI asistenty, vývojáře a přispěvatele. Obsahuje projektový záměr, závazná rozhodnutí, stav implementace, známá omezení, konkurenční průzkum a doporučené další kroky. Při pokračování práce jej nejprve celý načtěte. Nezaměňujte plánované funkce za hotové a neprezentujte neověřené výpočty jako validované.
+
+**Repozitář:** https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro  
+**Vlastník:** `sirvan0010-alt`  
+**Záznam aktualizován:** 2026-12-04  
+**Aktuální vývojová větev:** `feat/multi-technology-storage-core`  
+**Pull Request:** https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/pull/1  
+**Stav PR při poslední kontrole:** open, draft, nemerged, mergeable  
+**Head SHA při poslední kontrole:** `2c142a8f1db5ea6d069b302413a5dc105340c4d0`  
+**Base:** `main`  
+**DŮLEŽITÉ:** PR není sloučen do main. Neměnit main ani neslučovat PR bez výslovného souhlasu vlastníka.
+
+---
+
+## 1. Produktový záměr
+
+Energy-System-Optimizer-Pro má být bezplatný, vendor-neutral open-source energetický návrhový a optimalizační software pro rodinné domy, chaty, malé provozy, pozemky/ostrovy a off-grid systémy.
+
+Cílem je hotová samostatně instalovatelná Windows aplikace, aby uživatel nemusel instalovat Python ani vývojářské nástroje.
+
+Uživatel chce, aby:
+- si uživatel sám vybral technologie;
+- program navrhl výkony, kapacity a počty zařízení;
+- porovnal ekonomiku a technické varianty;
+- navrhl automatizaci;
+- šel použít bez programování;
+- měl lokální/offline režim;
+- zůstal bezplatný a open-source;
+- případně projekt vydělával přes dobrovolné příspěvky, sponzoring, placenou podporu, zakázkové úpravy a integrace.
+
+### 1.1 Technologie v rozsahu
+
+**Výroba:**
+- FVE;
+- solární termika;
+- vítr;
+- mikrohydro;
+- biomasa/bioplyn (pouze s řádným modelováním paliva).
+
+**Elektrická a tepelná akumulace:**
+- LFP/Li-ion;
+- NMC;
+- Li-pol;
+- sodium-ion;
+- olověné baterie;
+- průtokové baterie;
+- tepelná akumulace vody;
+- písek;
+- PCM;
+- sezónní akumulace.
+- EV/V2H/V2G pouze při ověřené kompatibilitě.
+
+**Vytápění/chlazení:**
+- tepelná čerpadla;
+- dřevo;
+- pelety;
+- elektřina;
+- hybridní systémy.
+
+**Automatizace:**
+- Home Assistant;
+- Loxone;
+- Siemens LOGO!/S7;
+- Modbus;
+- MQTT;
+- další PLC/EMS;
+- případně žádná automatizace.
+
+Technologie se mají vybírat režimy **Auto / Prefer / Required / Existing / Exclude**.
+
+Poloha se zadává adresou, mapovým bodem nebo souřadnicemi; uživatel potvrzuje mapový pin. Nesmí se automaticky používat GPS bez vědomí uživatele.
+
+Samostatný režim off-grid / 100% obnovitelný systém.
+
+Ekonomika: CAPEX, OPEX, návratnost, LCOE, citlivost.
+
+Výstupy: srozumitelné varianty, výpočty, grafy, technický report a návrh automatizace.
+
+### 1.2 Závazné rozhodnutí: vodík je z projektu odstraněn
+
+Uživatel požaduje **vodík úplně odstranit** z vlastního projektu, protože jej považuje za výbušný. V žádné podobě vodíkovou akumulaci v našem programu nenabízet ani nepřidávat, pokud výslovně nezmění rozhodnutí.
+
+Místo vodíku má být vodní tepelná akumulační nádrž, dimenzování objemu, výkonu ohřevu, tepelných ztrát a simulace teploty.
+
+Při úpravách dokumentace, UI, modelů, testů a roadmapy kontrolovat, že se vodík znovu neobjevil jako doporučená nebo volitelná technologie. Pokud se v historickém kontextu zmiňuje, musí být jasně uvedeno, že je z rozsahu projektu vyloučen.
+
+---
+
+## 2. Fyzikální a technická pravidla — nepřekračovat
+
+1. Rozlišovat roční podíl OZE, roční soběstačnost, hodinovou/chronologickou autonomii, autonomii kritických zátěží, dobu výdrže při výpadku a závislost na dováženém palivu.
+2. Roční bilance není skutečná autonomie; letní přebytky nelze virtuálně přenést do zimy.
+3. Tepelné úložiště není elektrická baterie. Písek a voda ukládají teplo, nikoli přímo elektřinu. Výroba elektřiny z tepla musí modelovat konverzní technologii a její ztráty.
+4. LFP je podskupina Li-ion; konkrétní chemie a zařízení vyžadují konkrétní parametry a certifikaci.
+5. Li-pol popisuje konstrukci článku a neidentifikuje jednoznačně katodovou chemii.
+6. Vítr nelze doporučovat jen podle regionálního průměru; mikro-lokalita, výška a překážky jsou zásadní.
+7. Hydro nelze doporučovat jen z mapy/přítomnosti potoka; nutný průtok, spád, sezónnost, ekologický průtok a povolení.
+8. Off-grid model musí počítat hodinové/multi-year profily, SOC, výkony, ztráty, degradaci, extrémy, výpadky 3/7/14/30 dní a load shedding.
+9. Nepředstírat absolutní neomezenou nezávislost při libovolném počasí bez paliva či jiných zdrojů.
+10. Každý výsledek označit podle úrovně jistoty: orientační screening, simulační odhad, návrhový výpočet nebo validovaný model. Nikdy nezaměňovat zjednodušený model za certifikovaný návrh.
+11. Výpočty musí být chronologické, pokud výsledek závisí na časovém průběhu výroby a spotřeby. Roční součty nestačí pro baterii, autonomii ani řízení.
+12. Všechny modely musí mít explicitní jednotky, validaci rozsahů, dokumentované předpoklady a testy hraničních vstupů.
+
+---
+
+## 3. Původní stav repozitáře před aktuální implementací
+
+Před implementací:
+- Python package `eso`;
+- Streamlit aplikace;
+- základní roční screening;
+- jednoduché dataclasses;
+- 5 jednotkových testů;
+- GitHub Actions s testy a Ruff lintem;
+- geolokace, hodinová simulace, optimalizační solver a off-grid simulace nebyly implementovány.
+
+Známé problémy původního stavu:
+- Výpočet „direct screening“ soběstačnosti používal `min(roční výroba FVE, roční spotřeba)`, ignoroval časový souběh výroby a spotřeby.
+- FVE používala pevné předpoklady 950 kWh/kWp/rok a 0,20 kWp/m².
+- Tepelné čerpadlo mělo konstantní COP 3.
+- Automatizace byla pouze základní konfigurační výstup.
+
+Tyto zjednodušení nesmí být prezentovány jako skutečný návrh systému.
+
+---
+
+## 4. Aktuální vývojová větev a PR
+
+Větev: `feat/multi-technology-storage-core`
+
+Pull Request #1:
+https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/pull/1
+
+PR je otevřený jako draft a není sloučen do `main`.
+
+### 4.1 Implementované části
+
+#### `eso/advanced_storage.py`
+- chemické předvolby LFP, NMC, Li-polymer;
+- písek: tepelná kapacita, geometrie válce, hmotnost, objem, plocha a orientační tepelné ztráty;
+- voda: `WaterTankSizing`, `size_water_tank`, `WaterTank`, `WaterTankHour`, `WaterTankSimulation`, `simulate_water_tank`;
+- vodní nádrž počítá hmotnost a objem podle užitečné tepelné kapacity a teplotního rozdílu, průběh teploty, ohřevný výkon, výkon výměníku a ztráty přes jednoduchý jednouzlový model.
+
+#### `eso/system.py`
+- integrovaný hodinový dispatch FVE, elektrické spotřeby, baterie, písku, vodní nádrže, tepelné spotřeby a sítě;
+- časově proměnlivá dostupnost sítě;
+- konečné prohledávání kombinací kapacit baterie, písku a vody;
+- návrhová koncepce automatizace, vstupní/výstupní body a bezpečnostní interlocky (např. nezávislé ochrany přehřátí, hygiena/Legionella, anti-islanding).
+
+#### Testy a příklad
+- `tests/test_system_advanced.py`;
+- `examples/storage_comparison.py`.
+
+#### Dokumentace
+- `docs/STORAGE_MODELS.md` popisuje zjednodušené modely a omezení.
+
+### 4.2 Streamlit stránka Storage Laboratory
+
+Přidán soubor `app/pages/1_Storage_Laboratory.py`:
+- vodní nádrž: objem, teplotní rozsah, okolní teplota, výkon ohřevu a výměníku, ztráty, počáteční teplota, hodinové profily nabíjení/odběru, simulace výsledné teploty a ztrát;
+- písková akumulace: hmotnost, objem, průměr válce;
+- baterie: tabulka chemických předvoleb.
+
+Opraven parser profilů, aby akceptoval čárky/středníky.
+
+README a GETTING_STARTED aktualizovány, aby popsaly novou laboratoř a její omezení.
+
+Validace v `advanced_storage.py` a `system.py` zpřísněna pro nefinite hodnoty.
+
+Testy přidány na non-finite vstupy.
+
+### 4.3 Co implementováno není
+
+V `app/Home.py` se původní konfigurátor stále opírá o annual screening. Nová Storage Laboratory je oddělená stránka, nikoliv kompletně integrovaný projektový workflow.
+
+PR file list při poslední kontrole:
+- `README.md`
+- `app/Home.py`
+- `app/pages/1_Storage_Laboratory.py`
+- `docs/DISTRIBUTION.md`
+- `docs/GETTING_STARTED.md`
+- `docs/OFFGRID_INDEPENDENCE.md`
+- `docs/PRODUCT_VISION.md`
+- `docs/ROADMAP.md`
+- `docs/STORAGE_MODELS.md`
+- `eso/advanced_storage.py`
+- `eso/analysis.py`
+- `eso/config.py`
+- `eso/storage.py`
+- `eso/system.py`
+- `examples/storage_comparison.py`
+- `tests/test_storage.py`
+- `tests/test_system_advanced.py`
+
+---
+
+## 5. CI a stav ověření — velmi důležité
+
+Původní CI běh pro commit `5b7980436513e64dcedbca6f558011d8cd3f4693`, run ID `47315626297`, job ID `144981795368`:
+- testy prošly (15 passed);
+- Ruff lint selhal kvůli pěti chybám import ordering/style.
+
+Provedeny opravy v:
+- `app/Home.py`;
+- `eso/advanced_storage.py`;
+- `eso/analysis.py`;
+- `eso/system.py`;
+- `tests/test_system_advanced.py`.
+
+Další testy pro non-finite inputs byly přidány.
+
+Nový commit head PR po pozdějších změnách: `2c142a8f1db5ea6d069b302413a5dc105340c4d0`.
+
+GitHub při kontrole nového head SHA vrátil prázdné `workflow_runs` a žádný stav checků. **Nové CI není ověřeno.** Předchozí chyba lint opravená v pěti souborech, ale testy/lint pro současný commit nejsou potvrzeny. Nesmí se tvrdit, že aktuální commit CI prošel.
+
+PR popis rovněž uvádí:
+- jde o experimentální screeningové modely, nikoli certifikované návrhové výpočty;
+- Streamlit UI zatím není propojeno s novými API;
+- bateriové předvolby jsou ilustrativní, nikoli garance výrobce;
+- písek je lumped thermal model;
+- nádrž zatím nemodeluje stratifikaci, potrubní ztráty, průtok a hydraulický návrh;
+- kandidátní search není globální optimalizátor ani lifecycle cost model;
+- location/weather/PV, integrace TČ, kalibrace stárnutí, multi-year off-grid validace a nasazená PLC logika jsou budoucí práce.
+
+---
+
+## 6. Známá technická omezení aktuálních modelů
+
+### 6.1 Vodní nádrž
+- Model v `advanced_storage.py` je jednouzlový, neřeší stratifikaci, míchání, potrubní ztráty, recirkulaci, průtoky, výměník/teplotní spád, tlak, expanzní nádobu, hygienu vody, Legionellu ani ochranu proti opaření.
+- Integrovaný model v `system.py` reprezentuje vodu pomocí kWh_th, charge/discharge kW_th a denní frakční ztráty; detailní model teploty nádrže je samostatná API.
+- Ohřev elektřinou je zjednodušeně přes `electric_heater_efficiency`; je třeba v budoucnu oddělit odporové topné těleso od TČ a dalších zdrojů tepla.
+- Bezpečnostní ochrany musí být nezávislé na softwarové automatizaci. Model nesmí vytvářet dojem, že simulace nahrazuje projekt, tlakové zkoušky, revizi nebo hygienické posouzení.
+
+### 6.2 Písková akumulace
+- Písek je zjednodušený lumped model bez teplotních gradientů, tepelných mostů a konstrukčního návrhu.
+- Budoucí model má zohlednit packed-bed geometrii, rozložení teplot, přenos tepla, médium pro přenos tepla, izolaci, tepelné mosty, cyklování a bezpečnost konstrukce.
+
+### 6.3 Optimalizace a systém
+- Optimalizace je konečné prohledávání kandidátů, nikoli globální solver ani lifecycle ekonomický model.
+- UI není propojené s hlavním konfigurátorem.
+- Geolokace/PVGIS/pvlib, detailní TČ, multi-year off-grid validace a PLC deployment nejsou hotové.
+- Výsledný Windows instalátor ještě neexistuje.
+
+---
+
+## 7. Celosvětový konkurenční průzkum
+
+Byl proveden rozsáhlý webový průzkum relevantních programů. Závěr: konkurence existuje a některá řešení jsou velmi vyspělá; náš projekt nemá být prezentován jako „první takový program“.
+
+Nejbližší konkurenti jsou PEGE Energy Sim a BREOS. Pro specifickou akumulaci existují specializované open-source modely pískových a vodních zásobníků. Potenciální diferenciace je integrovat elektrickou a tepelnou akumulaci do uživatelsky jednoduchého, bezplatného Windows návrháře pro domácnosti a malé objekty, s reálnou hodinovou a víceletou simulací.
+
+### 7.1 Přímí konkurenti
+
+#### 1. PEGE Energy Sim
+- Open-source multi-platform software.
+- Od domácností po energeticky náročný průmysl.
+- PVGIS, BESS baterie, spotové ceny, EMS, tepelné čerpadlo, topení/chlazení/TUV, EV, off-grid a weak-grid s generátorem.
+- Stránka uváděla v0.3 (104 MB), nová Python verze zahájena 2026-09-28, instalace pro Linux, macOS, Windows, Android.
+- Velmi přímý konkurent celkovým rozsahem.
+- Zdroj z průzkumu: `turn692127search0`.
+- Odkazy:
+  - https://www.pege.org/energy-sim/
+  - https://github.com/pegefounder/energy-sim
+
+#### 2. BREOS (Building Renewable Energy Optimization Software)
+- Open-source BSD-3-Clause, Python ≥3.11, stránka uváděla v0.7.0.
+- FVE + baterie, PVGIS weather, hourly/15-minute profiles, pvlib model, multi-array roofs, battery aging, NPV, LCOE, Monte Carlo, NSGA-II multi-objective sizing, emissions.
+- Velmi přímý konkurent pro FVE/baterie a ekonomiku, ale nezahrnuje komplexní více-technologickou tepelnou akumulaci.
+- Zdroje z průzkumu: `turn692127search2`, `turn692127search3`.
+- Odkazy:
+  - https://www.verlantis.com/breos
+  - https://github.com/Str4vinci/breos
+
+#### 3. NREL System Advisor Model (SAM)
+- Bezplatný desktopový program, open-source BSD-3-Clause.
+- FVE od domácností po utility, baterie Li-ion, olověné, flow batteries, CSP, industrial process heat, wind, marine, solar water heating, fuel cells, geothermal, biomass.
+- Detailní bateriové modely napětí, teploty a degradace; finanční modely pro residential/commercial.
+- Zdrojový kód lze podle licence použít pro komerční i nekomerční deriváty.
+- Zdroje z průzkumu: `turn331426search14`, `turn331426search2`, `turn637305search0`, `turn637305search1`.
+- Odkazy:
+  - https://sam.nlr.gov/
+  - https://github.com/NatLabRockies/SAM
+
+#### 4. HOMER Pro
+- Placený komerční nástroj UL Solutions.
+- Simuluje hybridní microgrid celý rok s timestep 1 min–1 h, kombinuje stovky/tisíce konfigurací, optimalizuje ekonomiku, sensitivities, outage resilience.
+- Některé funkce přes placené add-on moduly.
+- Silný vzor pro optimalizaci a ostrovní provoz.
+- Zdroje z průzkumu: `turn246689view5`, `turn637305search4`.
+- Odkaz: https://homerenergy.com/homer-pro
+
+#### 5. PV*SOL Premium
+- Komerční software, německý výrobce.
+- 3D střechy, stínění, baterie, EV, vlastní load profiles, worldwide climate data, hodinová/minutová simulace, off-grid.
+- Zdroje z průzkumu: `turn536819search8`, `turn536819search20`.
+- Odkaz: https://pvsol.software/
+
+#### 6. PVsyst
+- Komerční software, PV design, standalone/off-grid, battery storage, weather profiles, komponenty a měření.
+- Zdroje z průzkumu: `turn637305search9`, `turn637305search11`.
+- Odkaz: https://www.pvsyst.com/
+
+### 7.2 Další open-source a výzkumné frameworky
+
+- **PyPSA** — open-source Python framework pro optimalizaci a simulaci moderních elektrických a propojených energetických systémů, storage, větru, FVE, hydro, sektory. Zdroje `turn274801search5`, `turn692127search6`. https://github.com/PyPSA/PyPSA
+- **Calliope** — open-source Apache 2.0, optimalizace energetických systémů od městských čtvrtí po kontinenty, časové a prostorové rozlišení, generic tech models, YAML/CSV. Zdroje `turn637305search5`, `turn692127search5`. https://github.com/calliope-project/calliope
+- **oemof** — modulární Python framework pro energetické modelování a optimalizaci, elektřina/teplo/mobilita. Zdroje `turn274801search8`, `turn274801search4`. https://oemof.org/
+- **EnergyPLAN** — freeware od Aalborg University, hourly modelování národních/regionálních energetických systémů, elektřina/teplo/chlazení/průmysl/doprava. Zdroje `turn637305search3`, `turn637305search6`. https://energyplan.eu/
+- **REopt (National Laboratory of the Rockies / dříve NREL)** — optimalizace mixu FVE, větru, CHP, chilled-water storage, generátorů, geothermal heat pumps, baterií, dispatch a resilience při výpadku. Web tool, API, open-source code. Zdroje `turn536819search1`, `turn536819search2`, `turn536819search4`. https://www.nlr.gov/reopt/
+- **QuESt (Sandia National Laboratories)** — open-source Python platforma pro storage analytics; technologie, výkon, behind-the-meter, microgrid, valuation, app hub/workspace; průzkum vyhledávání uváděl QuESt 3.0, otevřená cached stránka měla QuESt 2.0, proto při budoucích aktuálních tvrzeních ověřit verzi. Zdroje `turn637305search12`, `turn246689view2`. https://www.sandia.gov/ess/tools-resources/quest
+- **resLoadSIM (European Commission JRC)** — open-source rezidenční load profile simulator, až minutové rozlišení, model domácích spotřebičů, heat demand/TČ, EV, PV, baterie a low-voltage grid. Zdroje `turn274801search6`, `turn692127search4`. https://ses.jrc.ec.europa.eu/resloadsim-about
+- **OpenStudio / EnergyPlus** — bezplatný open-source building energy modeling; EnergyPlus a OpenStudio pro model budov, spotřeby, TUV, HVAC, vody. Zdroje `turn274801search2`, `turn331426search7`, `turn331426search41`. https://www.nlr.gov/buildings/openstudio ; https://energyplus.net/
+- **Modelica Buildings Library** — open-source library s 3,000+ modely/funkcemi, dynamic models HVAC, TČ, water/ice tanks, boreholes, PCM, batteries, controls, electrical systems. Zdroje `turn274801search0`, `turn246689view3`. https://simulationresearch.lbl.gov/modelica/
+- **OpenModelica** — open-source Modelica simulation environment, Windows/Linux/Mac, rovnice, GUI a solver. Zdroje `turn536819search0`, `turn536819search9`. https://openmodelica.org/
+- **TRNSYS** — komerční transient system simulation tool, solar, building, HVAC, renewable, cogeneration; extensive component library. Zdroje `turn536819search3`, `turn536819search17`. https://trnsys.org/
+- **PV_LIB / pvlib-python** — open-source PV simulation library. Zdroj `turn274801search15`.
+
+### 7.3 Písková a vodní akumulace — důležité specializované projekty
+
+#### Modelica Sand Heating Package
+- Open-source Modelica package pro silica sand thermal energy storage v building/district heating.
+- Zahrnuje komponenty, subsystems, controls a simulační skripty.
+- BSD-3-Clause.
+- Zdroje `turn331426search5`, `turn331426search8`, `turn331426search9`.
+- GitHub: https://github.com/sbslab/modelica-sand
+
+#### OpenTerrace
+- Open-source Python framework pro packed-bed thermal storage simulation.
+- Finite Volume Method, transient temperature response, supports varied bed/tank shapes, materials, phase change.
+- Zdroje `turn331426search1`, `turn331426search4`.
+- Docs: https://openterrace.github.io/openterrace-python/
+- GitHub: https://github.com/OpenTerrace/openterrace-python
+
+#### EnergyPlus stratified water tanks
+- Multi-node stratified water tank models with vertical conduction, inter-node fluid flow, temperature inversion mixing, detailed energy balance, substeps.
+- Zdroje `turn331426search7`, `turn331426search41`.
+- https://energyplus.net/
+
+#### Modelica Buildings Library
+- Water and ice tanks, boreholes/borefields, PCM, battery models.
+- Zdroje `turn274801search0`, `turn246689view3`.
+
+#### GitHub `tomdacu/thermal_battery_simulator`
+- Vyhledávací výsledek popisoval 3D sand-battery thermal storage simulator s packed bed, vessel, gas circuit, GUI.
+- Nízká evidence vyspělosti; nebyl dosud vyhodnocen.
+- Zdroje `turn331426search11`, `turn331426search13`.
+- https://github.com/tomdacu/thermal_battery_simulator
+
+### 7.4 Shrnutí konkurenční pozice
+
+- PEGE: velmi přímý konkurent celkovým rozsahem.
+- BREOS: velmi přímý konkurent FVE/baterie/ekonomika.
+- SAM: důležitý open-source výpočtový základ.
+- HOMER: benchmark pro optimalizaci microgridů.
+- PV*SOL/PVsyst: specialisté na PV návrh.
+- EnergyPlus/Modelica/OpenTerrace/Modelica Sand: fyzikální knihovny pro tepelnou akumulaci.
+- Nebyl nalezen přesně totožný hotový, uživatelsky jednoduchý, otevřený a snadno instalovatelný desktopový program, který by v jednom workflow pro domácnosti komplexně integroval elektrické baterie, vodní tepelnou akumulaci, pískovou akumulaci, TČ, FVE, autonomii a ekonomickou optimalizaci. Toto je pouze závěr z provedeného průzkumu, ne důkaz absolutní neexistence.
+- Důležitá pozice: „nezávislý otevřený energetický návrhář, který porovnává elektrickou a tepelnou akumulaci v jednom uživatelsky přístupném programu.“
+- Nesmí se tvrdit, že projekt je první nebo že nemá konkurenci.
+
+**Poznámka k citacím:** Výše uvedené identifikátory `turn...` jsou interní reference původního webového průzkumu, nikoli trvalé veřejné URL. Další AI má ověřit aktuální stav, verze, licence a funkce přímo u primárních zdrojů před tím, než podle nich učiní rozhodnutí.
+
+---
+
+## 8. Doporučený technický audit open-source základů
+
+Další doporučený krok po konkurenčním průzkumu:
+
+**Technický audit pěti open-source základů: SAM, BREOS, EnergyPlus, Modelica Sand a OpenTerrace.**
+
+Audit má porovnat:
+- licence a kompatibilitu s plánovaným open-source projektem;
+- skutečné výpočtové modely, vstupní a výstupní parametry;
+- přesnost, validační data a limity;
+- možnosti integrace do Python backendu;
+- možnosti Windows distribuce bez Pythonu;
+- zda integrovat knihovnu, převzít pouze metodiku, nebo vyvinout vlastní model;
+- doporučit konkrétní architekturu a promítnout ji do GitHub roadmapy.
+
+Nepřepisovat či neintegrovat bez kontroly kompatibility licencí. Zvláštní pozornost věnovat GPL-3.0 OpenTerrace a BSD-3-Clause u SAM/Modelica Sand/BREOS; licence a závislosti ověřit v aktuálním zdrojovém kódu a release.
+
+---
+
+## 9. Doporučené další kroky — prioritizovaný backlog
+
+1. Pollnout CI pro PR #1 na aktuálním head SHA `2c142a8f1db5ea6d069b302413a5dc105340c4d0`, protože aktuální status není znám.
+2. Projít celý repo tree a odstranit případné zbylé zmínky o vodíku.
+3. Důkladně zkontrolovat `eso/advanced_storage.py`, `eso/system.py`, tests a API kompatibilitu. Ověřit, že `BatterySpec.validate()` existuje a že parametry sedí na původní dataclass.
+4. Provést audit SAM/BREOS/EnergyPlus/Modelica Sand/OpenTerrace.
+5. Zlepšit model vodní nádrže na víceuzlový stratifikovaný.
+6. Zlepšit model písku z lumped modelu na prostorový/packed-bed model s teplotními gradienty a tepelnými ztrátami.
+7. Doplnit real-world load/weather profiles, pvlib/PVGIS, bateriové aging, multi-year off-grid.
+8. Propojit Storage Laboratory s hlavním projektovým workflow.
+9. Pak vytvořit PySide6 desktop GUI a Windows installer.
+10. Až po stabilní verzi 1.0 řešit marketing a monetizaci.
+
+### 9.1 Detailnější doporučení pro modely
+
+**Vodní nádrž:**
+- víceuzlová stratifikovaná nádrž;
+- vertikální vedení tepla;
+- vstupní/výstupní průtoky;
+- míchání při teplotní inverzi;
+- výměník a teplotní spád;
+- potrubní a cirkulační ztráty;
+- různé zdroje tepla (odporové topné těleso, TČ, solární termika, kotel);
+- sanitární TUV odlišit od topné akumulační vody;
+- hygienická ochrana a bezpečnostní limity jako samostatná vrstva.
+
+**Písek:**
+- packed-bed nebo jiná explicitní geometrie;
+- více prostorových uzlů / finite-volume;
+- teplotní gradienty;
+- tepelné ztráty přes plášť, dno, víko a tepelné mosty;
+- přenos tepla mezi médiem a zásobníkem;
+- nabíjecí/vybíjecí výkon a účinnost;
+- životnost a tepelné cyklování;
+- jasné rozlišení mezi uloženým teplem a případnou konverzí zpět na elektřinu.
+
+**Baterie:**
+- jasně definovat chemii, kapacitu, výkon, účinnost, SOC limity;
+- degradace cyklická a kalendářní;
+- teplota a výkonové limity;
+- konkrétní modely zařízení až při dostupných datech výrobce;
+- nepovažovat obecnou chemickou předvolbu za garanci reálného produktu.
+
+**Off-grid:**
+- hodinová nebo jemnější chronologie;
+- víceleté počasí a zatížení;
+- sezónnost;
+- kritické a nekritické zátěže;
+- load shedding;
+- výpadky sítě 3/7/14/30 dní;
+- palivové zásoby a spotřeba, pokud je zdroj na palivo;
+- SOC a výkonové limity;
+- extrémní scénáře a citlivost;
+- výsledky včetně neuspokojené energie a doby autonomie.
+
+---
+
+## 10. Architektura a produktové směřování
+
+Dlouhodobý cíl je oddělit výpočtové jádro od GUI:
+- výpočtové jádro v Pythonu s jasným API a jednotkovými testy;
+- vstupní model projektu jako verzovatelná datová struktura;
+- oddělené modely výroby, elektrických úložišť, tepelných úložišť, spotřeb, počasí, sítí a automatizace;
+- časový dispatch/optimalizace nad společnou časovou osou;
+- výsledková vrstva pro ekonomiku, technické metriky a report;
+- desktopové GUI (zvažováno PySide6);
+- samostatná distribuce pro Windows bez nutnosti instalovat Python;
+- možnost lokálního/offline běhu.
+
+Nedělat z UI místo, kde jsou ukryté fyzikální výpočty. Výpočtové modely mají být testovatelné samostatně a GUI má být klientem API.
+
+Udržovat transparentnost: uživatel musí vidět, jaké předpoklady, profily, zdroje dat, účinnosti, limity a ceny vedly k výsledku. Umožnit ruční přepsání automaticky navržených parametrů.
+
+---
+
+## 11. Distribuce a případná monetizace
+
+Produkt má zůstat bezplatný a open-source. Možné doplňkové příjmy:
+- dobrovolné příspěvky;
+- sponzoring;
+- placená podpora;
+- zakázkové úpravy;
+- integrace a školení.
+
+Monetizace nesmí vést k tomu, že základní funkce nebo možnost použití programu budou uměle uzamčeny. Nejprve dosáhnout stabilní verze 1.0, až poté řešit marketing a monetizaci.
+
+Windows instalátor zatím neexistuje. Cílem je hotová samostatná aplikace bez instalace Pythonu a složitých závislostí.
+
+---
+
+## 12. Pravidla pro další AI asistenty a přispěvatele
+
+1. Před zahájením práce si načti tento soubor a související dokumentaci v `docs/`.
+2. Rozlišuj fakta o aktuálním kódu, záměr produktu, plán a hypotézu. Neříkej, že je funkce hotová, dokud ji neověříš v repozitáři a testech.
+3. Neprováděj změny na `main`. Pracuj na existující vývojové větvi nebo na nové větvi od aktuálního head podle konkrétního zadání.
+4. Neprováděj merge PR bez výslovného souhlasu uživatele.
+5. Nikdy znovu nepřidávej vodík do rozsahu projektu, dokud uživatel výslovně nezmění toto rozhodnutí.
+6. Nezaměňuj roční bilanci za hodinovou autonomii.
+7. Nevydávej zjednodušené screeningové modely za certifikovaný návrh nebo validovaný fyzikální model.
+8. U každé nové fyzikální funkce přidej jednotky, dokumentované předpoklady, validaci vstupů a testy.
+9. U každé externí knihovny ověř aktuální licenci, závislosti, aktivitu projektu, kompatibilitu s Windows a možnosti redistribuce. Nepředpokládej kompatibilitu jen podle názvu licence.
+10. U každého CI tvrzení zkontroluj běh vztahující se přesně k aktuálnímu commit SHA.
+11. Při změnách aktualizuj README, relevantní docs a roadmapu.
+12. Výstupní aplikace má být použitelná běžným uživatelem bez programování a bez ruční instalace Pythonu.
+13. Preferuj ověřené primární zdroje a u nejistých údajů jasně uveď nejistotu.
+14. Nepoužívej falešná data o počasí, cenách, účinnostech ani dostupnosti zařízení. Pokud nejsou k dispozici, označ vstup jako uživatelský předpoklad.
+15. Před větší změnou nejprve zkontroluj existující implementaci a testy, abys neduplikoval již hotovou práci.
+
+---
+
+## 13. Rychlý stavový přehled k 2026-12-04
+
+| Oblast | Stav |
+|---|---|
+| Python package `eso` | Existuje |
+| Streamlit aplikace | Existuje |
+| Základní roční screening | Existuje, zjednodušený |
+| Chemické předvolby baterií | Implementovány screeningově |
+| Písková tepelná akumulace | Implementována zjednodušeně |
+| Vodní tepelná nádrž | Implementována jednouzlově |
+| Integrovaný hodinový dispatch | Implementován v základní experimentální podobě |
+| Časová dostupnost sítě | Implementována |
+| Kandidátní prohledávání kapacit | Implementováno, není globální solver |
+| Storage Laboratory UI | Samostatná Streamlit stránka |
+| Integrace do hlavního workflow | Nedokončena |
+| Stratifikovaná vodní nádrž | Není hotová |
+| Prostorový packed-bed model písku | Není hotový |
+| PVGIS/pvlib a lokální počasí | Není hotové |
+| Multi-year off-grid validace | Není hotová |
+| Plnohodnotná ekonomická optimalizace | Není hotová |
+| PLC deployment | Není hotový |
+| PySide6 desktop GUI | Není hotové |
+| Samostatný Windows instalátor | Není hotový |
+| CI pro head SHA `2c142a8f1db5ea6d069b302413a5dc105340c4d0` | Při poslední kontrole neověřeno |
+| PR #1 | Open, draft, nemerged |
+| Vodík | Výslovně vyloučen |
+
+---
+
+**Konec předávacího dokumentu.** Tento soubor je živý projektový kontext. Při zásadní změně architektury, stavu implementace, CI nebo rozhodnutí vlastníka jej aktualizujte a uveďte datum a commit.

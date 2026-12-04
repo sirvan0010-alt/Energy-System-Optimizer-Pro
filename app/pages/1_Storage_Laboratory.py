@@ -5,7 +5,6 @@ import streamlit as st
 from eso.advanced_storage import (
     CHEMISTRY_PRESETS,
     WaterTank,
-    chemistry_preset,
     simulate_water_tank,
     size_sand_geometry,
     size_water_tank,
@@ -93,10 +92,6 @@ with tab_water:
             "Tepelný odběr (kWh_th za hodinu)",
             value=default_demand, height=90,
         )
-
-        def parse_profile(raw: str) -> list[float]:
-            return [float(part.strip().replace(",", "."))
-                    for part in raw.replace(";", " ").split()]
 
         # Accept comma-separated decimal values while also allowing semicolon separators.
         def parse_values(raw: str) -> list[float]:

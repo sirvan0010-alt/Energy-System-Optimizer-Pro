@@ -2,6 +2,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import product
+from math import isfinite
 
 from .storage import BatterySpec
 
@@ -23,17 +24,27 @@ class HybridSystemSpec:
 
     def validate(self):
         self.battery.validate()
-        for name in ("sand_capacity_kwh_th", "sand_charge_kw_th", "sand_discharge_kw_th",
-                     "water_capacity_kwh_th", "water_charge_kw_th", "water_discharge_kw_th"):
-            if getattr(self, name) < 0:
-                raise ValueError(f"{name} must be >= 0")
+        nonnegative = (
+            "sand_capacity_kwh_th", "sand_charge_kw_th", "sand_discharge_kw_th",
+            "water_capacity_kwh_th", "water_charge_kw_th", "water_discharge_kw_th",
+        )
+        for name in nonnegative:
+            value = getattr(self, name)
+            if not isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be finite and >= 0")
         for name in ("sand_loss_fraction_per_day", "water_loss_fraction_per_day"):
-            if not 0 <= getattr(self, name) < 1:
-                raise ValueError(f"{name} must be in [0, 1)")
-        if not 0 < self.electric_heater_efficiency <= 1:
-            raise ValueError("electric_heater_efficiency must be in (0, 1]")
-        if self.grid_import_limit_kw is not None and self.grid_import_limit_kw < 0:
-            raise ValueError("grid_import_limit_kw must be >= 0")
+            value = getattr(self, name)
+            if not isfinite(value) or not 0 <= value < 1:
+                raise ValueError(f"{name} must be finite and in [0, 1)")
+        if (
+            not isfinite(self.electric_heater_efficiency)
+            or not 0 < self.electric_heater_efficiency <= 1
+        ):
+            raise ValueError("electric_heater_efficiency must be finite and in (0, 1]")
+        if self.grid_import_limit_kw is not None and (
+            not isfinite(self.grid_import_limit_kw) or self.grid_import_limit_kw < 0
+        ):
+            raise ValueError("grid_import_limit_kw must be finite and >= 0")
 
 
 @dataclass(frozen=True)
@@ -92,8 +103,8 @@ def simulate_hybrid(pv_kwh: Sequence[float], electric_load_kwh: Sequence[float],
     for i, (pv0, load0, heat0, grid) in enumerate(zip(
             pv_kwh, electric_load_kwh, heat_load_kwh_th, grid_available)):
         pv, load, heat = float(pv0), float(load0), float(heat0)
-        if min(pv, load, heat) < 0:
-            raise ValueError(f"Negative input at timestep {i}")
+        if not all(isfinite(value) and value >= 0 for value in (pv, load, heat)):
+            raise ValueError(f"Inputs must be finite and >= 0 at timestep {i}")
         surplus = max(0.0, pv - load)
         deficit = max(0.0, load - pv)
 

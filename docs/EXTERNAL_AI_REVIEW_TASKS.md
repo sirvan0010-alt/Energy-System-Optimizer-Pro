@@ -100,3 +100,14 @@ Critically review EnergyPlus, Modelica Buildings, Modelica Sand and OpenTerrace 
 - A clear decision for each candidate, including why it is or is not suitable for ESO's intended domestic use case.
 
 Do not claim that a model has been run or validated unless it was actually executed. Distinguish source inspection, published validation and your own numerical tests.
+
+
+## Current execution evidence to account for (2026-12-05)
+
+A Windows x64 / CPython 3.11.9 run of NLR-PySAM 8.0.0 now succeeds with `CustomGenerationBatteryResidential` and `batt_dispatch_choice=2` (InputBatteryPower). It returns 12.4564 kWh, 5.19017 kW AC charge, 4.78326 kW AC discharge, AC-connected Li-ion, SOC limits 30–95%, initial SOC 50%.
+
+A calibrated diagnostic comparison against ESO reports SOC MAE 0.69193 percentage points, RMSE 1.06269 pp and maximum deviation 3.27052 pp. ESO's one-way efficiency was derived from the SAM run's average RTE (91.7993%) using a symmetric square-root mapping. This is **not independent validation**.
+
+A previous comparison using `batt_dispatch_choice=3` was invalid because current PySAM docs require `batt_custom_dispatch` with choice 2; choice 3 uses separate manual-dispatch schedule fields. The earlier 42.02 pp deviation was withdrawn. Independent reviewers should verify this correction and critically assess the current calibrated methodology rather than repeat the invalid result.
+
+Full report: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/blob/feat/multi-technology-storage-core/integrations/sam/POC_RESULTS.md

@@ -603,3 +603,6 @@ Updated compatibility fact: PySAM 8.0.0 documents CPython 3.9–3.14 and Windows
 **Status:** POC files are committed, but do not claim the Windows workflow passed until Actions reports success. Even a successful smoke test only proves execution/packaging; it is not yet a numerical comparison against ESO. Next: capture SAM's actual battery parameters/outputs, match them to ESO BatterySpec and run identical time-series tests.
 
 Canonical details and sources: [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md).
+
+
+External independent review briefs for Grok and Claude are now available in [EXTERNAL_AI_REVIEW_TASKS.md](EXTERNAL_AI_REVIEW_TASKS.md). Grok is assigned the PV/battery SAM-PySAM/BREOS audit; Claude is assigned the thermal-engine, architecture and licensing audit. These are optional independent reviews and do not block implementation.

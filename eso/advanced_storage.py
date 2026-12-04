@@ -1,4 +1,4 @@
-"""Extended storage models: chemistry presets, sand geometry and H2 dispatch."""
+"""Extended storage models: battery chemistry, sand and hot-water thermal storage."""
 from dataclasses import dataclass
 from math import isfinite, pi
 from typing import Sequence
@@ -67,58 +67,6 @@ def size_sand_geometry(required_kwh_th: float, *, density_kg_m3=1600, specific_h
     diameter=(4*volume/(pi*cylinder_height_m))**.5 if volume else 0
     return SandSizingResult(mass,volume,diameter,cylinder_height_m,required_kwh_th)
 
-@dataclass(frozen=True)
-class HydrogenDispatchSpec:
-    electrolyzer_kw: float
-    fuel_cell_kw: float
-    tank_capacity_kg: float
-    electrolyzer_efficiency_lhv: float=.68
-    fuel_cell_efficiency_lhv: float=.52
-    lhv_kwh_per_kg: float=33.33
-    compression_kwh_per_kg: float=1.5
-    leakage_fraction_per_day: float=.0005
-    initial_kg: float=0
-    def validate(self):
-        for n in ("electrolyzer_kw","fuel_cell_kw","tank_capacity_kg","compression_kwh_per_kg","initial_kg"):
-            if not isfinite(getattr(self,n)) or getattr(self,n)<0: raise ValueError(f"Invalid {n}")
-        if self.lhv_kwh_per_kg<=0 or not 0<self.electrolyzer_efficiency_lhv<=1 or not 0<self.fuel_cell_efficiency_lhv<=1: raise ValueError("Invalid H2 efficiency/LHV")
-        if not 0<=self.leakage_fraction_per_day<1 or self.initial_kg>self.tank_capacity_kg: raise ValueError("Invalid H2 leakage or initial mass")
-
-@dataclass(frozen=True)
-class HydrogenHour:
-    stored_kg: float
-    electrolyzer_input_kwh: float
-    hydrogen_produced_kg: float
-    fuel_cell_output_kwh: float
-    hydrogen_consumed_kg: float
-    leakage_kg: float
-    unmet_electricity_kwh: float
-@dataclass(frozen=True)
-class HydrogenSimulation:
-    hours: tuple[HydrogenHour,...]
-    final_kg: float
-    total_produced_kg: float
-    total_consumed_kg: float
-    total_fuel_cell_output_kwh: float
-    total_unmet_electricity_kwh: float
-
-def simulate_hydrogen(surplus_electricity_kwh: Sequence[float], electric_demand_kwh: Sequence[float], spec: HydrogenDispatchSpec, *, timestep_hours=1):
-    spec.validate()
-    if len(surplus_electricity_kwh)!=len(electric_demand_kwh) or timestep_hours<=0: raise ValueError("Invalid series or timestep")
-    stored=spec.initial_kg; rows=[]
-    for i,(surplus,demand) in enumerate(zip(surplus_electricity_kwh,electric_demand_kwh)):
-        if not isfinite(surplus) or not isfinite(demand) or min(surplus,demand)<0: raise ValueError(f"Invalid input at {i}")
-        leak=stored*(1-(1-spec.leakage_fraction_per_day)**(timestep_hours/24)); stored-=leak
-        kg_per_kwh=spec.electrolyzer_efficiency_lhv/(spec.lhv_kwh_per_kg+spec.compression_kwh_per_kg)
-        produced=min(min(surplus,spec.electrolyzer_kw*timestep_hours)*kg_per_kwh,spec.tank_capacity_kg-stored)
-        input_used=produced/kg_per_kwh if kg_per_kwh else 0
-        kg_need=demand/(spec.lhv_kwh_per_kg*spec.fuel_cell_efficiency_lhv)
-        consumed=min(stored,kg_need,spec.fuel_cell_kw*timestep_hours/(spec.lhv_kwh_per_kg*spec.fuel_cell_efficiency_lhv))
-        output=consumed*spec.lhv_kwh_per_kg*spec.fuel_cell_efficiency_lhv; stored-=consumed
-        stored+=produced  # Produced hydrogen enters inventory after this timestep's dispatch.
-        rows.append(HydrogenHour(stored,input_used,produced,output,consumed,leak,max(0,demand-output)))
-    return HydrogenSimulation(tuple(rows),stored,sum(x.hydrogen_produced_kg for x in rows),sum(x.hydrogen_consumed_kg for x in rows),sum(x.fuel_cell_output_kwh for x in rows),sum(x.unmet_electricity_kwh for x in rows))
-
 
 def battery_spec_for_chemistry(capacity_kwh: float, max_charge_kw: float,
                                max_discharge_kw: float, chemistry: str,
@@ -160,3 +108,109 @@ def estimate_battery_life_years(annual_discharge_kwh: float,
     equivalent_full_cycles_per_year = annual_discharge_kwh / nominal_capacity_kwh
     cycle_life_years = preset.indicative_cycle_life / equivalent_full_cycles_per_year
     return min(cycle_life_years, preset.indicative_calendar_life_years)
+
+
+@dataclass(frozen=True)
+class WaterTankSizing:
+    volume_litres: float
+    usable_delta_temperature_k: float
+    capacity_kwh_th: float
+    water_mass_kg: float
+
+
+def size_water_tank(required_kwh_th: float, *, usable_delta_temperature_k: float = 40.0,
+                    water_density_kg_m3: float = 1000.0,
+                    specific_heat_kj_kg_k: float = 4.186) -> WaterTankSizing:
+    """Size usable hot-water volume from sensible heat capacity."""
+    vals=(required_kwh_th,usable_delta_temperature_k,water_density_kg_m3,specific_heat_kj_kg_k)
+    if any(not isfinite(x) or x < 0 for x in vals) or any(x == 0 for x in vals[1:]):
+        raise ValueError("Invalid water tank sizing input")
+    mass=required_kwh_th*3600/(specific_heat_kj_kg_k*usable_delta_temperature_k)
+    return WaterTankSizing(mass/water_density_kg_m3*1000,usable_delta_temperature_k,required_kwh_th,mass)
+
+
+@dataclass(frozen=True)
+class WaterTank:
+    volume_litres: float
+    minimum_temperature_c: float = 35.0
+    maximum_temperature_c: float = 75.0
+    ambient_temperature_c: float = 20.0
+    standing_loss_w_per_k: float = 2.0
+    heater_power_kw: float = 6.0
+    heat_exchanger_power_kw: float = 6.0
+    initial_temperature_c: float = 35.0
+    water_density_kg_m3: float = 1000.0
+    specific_heat_kj_kg_k: float = 4.186
+
+    def validate(self):
+        for name in ("volume_litres","standing_loss_w_per_k","heater_power_kw",
+                     "heat_exchanger_power_kw","water_density_kg_m3","specific_heat_kj_kg_k"):
+            value=getattr(self,name)
+            if not isfinite(value) or value < 0 or (name in ("volume_litres","water_density_kg_m3","specific_heat_kj_kg_k") and value == 0):
+                raise ValueError(f"Invalid water tank parameter: {name}")
+        if not self.minimum_temperature_c < self.maximum_temperature_c:
+            raise ValueError("minimum_temperature_c must be below maximum_temperature_c")
+        if not self.minimum_temperature_c <= self.initial_temperature_c <= self.maximum_temperature_c:
+            raise ValueError("initial_temperature_c must be within operating range")
+
+    @property
+    def water_mass_kg(self):
+        return self.volume_litres/1000*self.water_density_kg_m3
+
+    @property
+    def usable_capacity_kwh_th(self):
+        return self.water_mass_kg*self.specific_heat_kj_kg_k*(self.maximum_temperature_c-self.minimum_temperature_c)/3600
+
+    @property
+    def heat_loss_kw_at_max_temperature(self):
+        return self.standing_loss_w_per_k*max(0,self.maximum_temperature_c-self.ambient_temperature_c)/1000
+
+
+@dataclass(frozen=True)
+class WaterTankHour:
+    temperature_c: float
+    stored_energy_kwh_th: float
+    charged_kwh_th: float
+    delivered_kwh_th: float
+    standing_loss_kwh_th: float
+    unmet_heat_kwh_th: float
+
+
+@dataclass(frozen=True)
+class WaterTankSimulation:
+    hours: tuple[WaterTankHour,...]
+    final_temperature_c: float
+    total_charged_kwh_th: float
+    total_delivered_kwh_th: float
+    total_losses_kwh_th: float
+    total_unmet_heat_kwh_th: float
+
+
+def simulate_water_tank(charge_power_kw: Sequence[float], heat_demand_kwh_th: Sequence[float],
+                        tank: WaterTank, *, timestep_hours: float = 1.0) -> WaterTankSimulation:
+    """Chronological single-node tank model; charge_power_kw is thermal input power."""
+    tank.validate()
+    if len(charge_power_kw) != len(heat_demand_kwh_th) or timestep_hours <= 0:
+        raise ValueError("Series lengths must match and timestep must be positive")
+    mass=tank.water_mass_kg
+    capacity_kj_k=mass*tank.specific_heat_kj_kg_k
+    stored=(tank.initial_temperature_c-tank.minimum_temperature_c)*capacity_kj_k/3600
+    max_energy=tank.usable_capacity_kwh_th
+    rows=[]
+    for i,(power,demand) in enumerate(zip(charge_power_kw,heat_demand_kwh_th)):
+        if not isfinite(power) or not isfinite(demand) or power < 0 or demand < 0:
+            raise ValueError(f"Invalid tank input at timestep {i}")
+        temperature=tank.minimum_temperature_c+stored*3600/capacity_kj_k
+        loss=tank.standing_loss_w_per_k*max(0,temperature-tank.ambient_temperature_c)*timestep_hours/1000
+        stored=max(0,stored-loss)
+        charged=min(power,tank.heater_power_kw)*timestep_hours
+        charged=min(charged,max(0,max_energy-stored))
+        stored+=charged
+        delivered=min(demand,tank.heat_exchanger_power_kw*timestep_hours,stored)
+        stored-=delivered
+        unmet=demand-delivered
+        temperature=tank.minimum_temperature_c+stored*3600/capacity_kj_k
+        rows.append(WaterTankHour(temperature,stored,charged,delivered,loss,unmet))
+    return WaterTankSimulation(tuple(rows),rows[-1].temperature_c if rows else tank.initial_temperature_c,
+        sum(x.charged_kwh_th for x in rows),sum(x.delivered_kwh_th for x in rows),
+        sum(x.standing_loss_kwh_th for x in rows),sum(x.unmet_heat_kwh_th for x in rows))

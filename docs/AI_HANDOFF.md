@@ -553,3 +553,25 @@ Initial findings recorded in the plan:
 - Never add hydrogen to the project.
 
 At the time of this update, this is a documented strategy and initial source audit only. No engine has yet been installed, run, numerically benchmarked or integrated. Do not claim otherwise.
+
+
+### 14.1 Technical integration audit progress (2026-12-05)
+
+The owner approved a specialist-engine-first integration plan. The canonical and detailed plan is [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md). It contains:
+- immutable audit snapshot SHAs for SAM, BREOS, EnergyPlus, Modelica Buildings, Modelica Sand and OpenTerrace;
+- license/runtime constraints;
+- detailed benchmark cases for PV, battery, hot-water tanks and sand packed beds;
+- normalized adapter contract proposal;
+- work packages and acceptance gates;
+- deeper source inspection findings.
+
+Additional source-level conclusions:
+- BREOS has public Python exports for PV, battery, degradation, economics and optimization, but its `App` facade expects location/PV/load configuration and may invoke its own weather/load/economic assumptions. Prove an in-memory fixed-series path before selecting it.
+- SAM supports detailed PV-battery, simplified PVWatts-battery, custom-generation-profile battery and standalone battery modes. Explicitly match AC/DC topology and energy measurement boundary. Do not use remote REopt dispatch for offline operation.
+- Modelica Sand is a high-temperature particle-storage plant package (nominal example sand temperature around 1,200 °C) with conveyors, heater controls, heat exchangers and a stratified tank. It is not automatically a model of a low-temperature stationary sand tank.
+- OpenTerrace uses finite-volume transient packed-bed modelling, including 1-D cylindrical domains and user-defined bed material properties. It may be physically relevant to a packed-bed sand store, but it remains blocked by the GPL-3.0 LICENSE.txt versus MIT pyproject conflict.
+- EnergyPlus and Modelica Buildings are both strong candidates for a stratified hot-water tank reference. The first implementation comparison should include headless EnergyPlus vs a Modelica FMU workflow.
+
+Tracking issue: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/issues/2
+
+**Progress truth:** source metadata and source files have been inspected and audit commits pinned. No external candidate has yet been installed, executed, benchmarked numerically or integrated. Do not claim that a benchmark or Windows packaging test has passed.

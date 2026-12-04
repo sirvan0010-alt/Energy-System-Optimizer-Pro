@@ -623,3 +623,16 @@ The expanded diagnostic run also exported SAM flow data:
 This confirms the sign convention and that the prescribed input schedule actually caused both charge and discharge. ESO's corresponding totals were 1,460.0 kWh charged and 1,342.6568 kWh discharged. The difference is small in this calibrated case but still needs to be explained with a detailed per-step energy balance.
 
 The reported `average_battery_conversion_efficiency_percent` equalled the average round-trip efficiency (91.7993%) in this run. Do not treat it as a separate one-way or cell-only efficiency without verifying the exact SSC definition and calculation path.
+
+
+### 13.8 PVWatts V8 execution POC added
+
+Added `integrations/sam/pvwatts_smoke.py` and wired it into the optional Windows workflow. It:
+- instantiates `PySAM.Pvwattsv8.default("PVWattsNone")`;
+- supplies an in-memory 8,760-hour synthetic weather dictionary with timestamps, DNI, DHI, GHI, dry-bulb temperature, wind speed and location metadata;
+- sets an explicit 5 kW DC fixed-roof system, tilt, azimuth, losses and inverter parameters;
+- checks finite hourly AC/DC outputs and positive annual AC energy.
+
+This is strictly an execution/API plumbing test. The synthetic weather profile is not a real meteorological record and must not be used for a PV yield estimate or accuracy claim. The actual PV benchmark must use a pinned TMY/EPW or measured weather time series supplied identically to SAM and ESO.
+
+The Windows workflow run for the new PVWatts test is pending at the time of this update. If it passes, TI-01 will have both battery and PV execution POCs; numerical PV comparison remains outstanding.

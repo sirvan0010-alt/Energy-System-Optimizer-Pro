@@ -45,15 +45,30 @@ def main() -> None:
     output = model.Outputs.export()
 
     soc = tuple(float(value) for value in output["batt_SOC"])
-    round_trip_efficiency = float(output["average_battery_roundtrip_efficiency"])
+    round_trip_efficiency_percent = float(output["average_battery_roundtrip_efficiency"])
     cycles = tuple(float(value) for value in output["batt_cycles"])
 
     if len(soc) != steps:
         raise RuntimeError(f"Expected {steps} SOC values, received {len(soc)}")
     if not all(math.isfinite(value) for value in soc):
         raise RuntimeError("SAM returned a non-finite battery SOC value")
-    if not math.isfinite(round_trip_efficiency):
+    if not math.isfinite(round_trip_efficiency_percent):
         raise RuntimeError("SAM returned a non-finite round-trip efficiency")
+
+    battery_system = model.BatterySystem.export()
+    battery_cell = model.BatteryCell.export()
+    selected_parameters = {
+        "nominal_bank_capacity_kwh": battery_system.get("batt_computed_bank_capacity"),
+        "max_charge_power_kw_ac": battery_system.get("batt_power_charge_max_kwac"),
+        "max_discharge_power_kw_ac": battery_system.get("batt_power_discharge_max_kwac"),
+        "battery_ac_or_dc_mode": battery_system.get("batt_ac_or_dc"),
+        "ac_to_dc_efficiency_percent": battery_system.get("batt_ac_dc_efficiency"),
+        "dc_to_ac_efficiency_percent": battery_system.get("batt_dc_ac_efficiency"),
+        "initial_soc_percent": battery_cell.get("batt_initial_SOC"),
+        "minimum_soc_percent": battery_cell.get("batt_minimum_SOC"),
+        "maximum_soc_percent": battery_cell.get("batt_maximum_SOC"),
+        "chemistry_code": battery_cell.get("batt_chem"),
+    }
 
     result = {
         "engine": "NLR PySAM / SSC Battery",
@@ -61,10 +76,11 @@ def main() -> None:
         "configuration": "CustomGenerationBatterySingleOwner",
         "timestep_hours": 1,
         "steps": steps,
+        "sam_battery_parameters": selected_parameters,
         "soc_samples": len(soc),
-        "soc_min_fraction": min(soc),
-        "soc_max_fraction": max(soc),
-        "round_trip_efficiency_fraction": round_trip_efficiency,
+        "soc_min_percent": min(soc),
+        "soc_max_percent": max(soc),
+        "round_trip_efficiency_percent": round_trip_efficiency_percent,
         "maximum_reported_cycles": max(cycles) if cycles else None,
         "status": "SMOKE_TEST_PASSED",
         "validation_status": "NOT_YET_BENCHMARKED_AGAINST_ESO",

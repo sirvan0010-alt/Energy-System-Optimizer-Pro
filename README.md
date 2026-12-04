@@ -21,13 +21,13 @@ Confirmed location drives the climate/resource assessment: solar irradiation, te
 
 ## 100% renewable and off-grid design
 
-A dedicated mode will evaluate fully off-grid and 100% renewable operational-energy scenarios. The user chooses whether the optimizer may consider PV, solar thermal, wind, micro-hydro, sustainable biomass/biogas, LFP/Li-ion and other batteries, hot-water tanks, sand/high-temperature storage, hydrogen, heat pumps, EV flexibility and other validated technologies.
+A dedicated mode will evaluate fully off-grid and 100% renewable operational-energy scenarios. The user chooses whether the optimizer may consider PV, solar thermal, wind, micro-hydro, sustainable biomass/biogas, LFP/Li-ion and other batteries, hot-water tanks, sand/high-temperature storage, heat pumps, EV flexibility and other validated technologies.
 
 The engine must size the combination and test chronological multi-year weather, winter low-resource periods, storage limits, equipment outages and user-selected resilience periods. It must distinguish annual renewable share, annual self-sufficiency, hourly autonomy, critical-load autonomy, outage endurance and dependence on delivered fuels. Annual exports cannot be treated as if they were physically stored for winter.
 
 ## Project status
 
-**Early development / experimental simulation stage.** The Streamlit configurator and annual screening engine remain the current UI. An experimental Python library now contains hourly battery dispatch, chemistry screening presets, sand thermal-mass sizing and first-order heat-loss estimates, chronological hydrogen conversion, an integrated PV/battery/sand/hydrogen dispatch prototype, a finite candidate-size search and a vendor-neutral automation I/O concept. These simulation APIs are not yet wired into the Streamlit UI and have not yet passed a verified CI run. This is not a certified engineering design tool.
+**Early development / experimental simulation stage.** The Streamlit configurator and annual screening engine remain the current UI. An experimental Python library now contains hourly battery dispatch, chemistry screening presets, sand thermal-mass sizing and first-order heat-loss estimates, hot-water tank sizing and temperature simulation, an integrated PV/battery/sand/water-tank dispatch prototype, a finite candidate-size search and a vendor-neutral automation I/O concept. These simulation APIs are not yet wired into the Streamlit UI and have not yet passed a verified CI run. This is not a certified engineering design tool.
 
 ## Core principles
 
@@ -45,7 +45,7 @@ The engine must size the combination and test chronological multi-year weather, 
 - Generation: PV, solar thermal, small wind, micro-hydro where a real resource exists, sustainable biomass/biogas CHP and grid import/export.
 - Electrical storage: LFP/Li-ion, sodium-ion and other technologies when validated data is available.
 - Thermal storage: hot-water tanks, building thermal mass, phase-change storage and high-temperature/sand storage.
-- Long-duration storage: hydrogen and other validated options with all conversion losses represented.
+- Long-duration storage: seasonal thermal storage and other validated options with all conversion losses represented.
 - Heating/cooling: air-, ground- and water-source heat pumps, boilers, direct electric heating, biomass and hybrid systems.
 - Mobility: EV charging, flexible charging and V2H/V2G where the vehicle, charger and local rules support it.
 - Automation: Loxone, Siemens LOGO!/S7 and other PLCs, Home Assistant, Modbus, MQTT and vendor APIs.
@@ -87,7 +87,7 @@ See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md). In brief:
 
 ## Current prototype limitations
 
-The Streamlit screen still reports an annual screening balance. The new chronological storage modules are experimental library APIs and are not yet connected to the UI. The finite size search is a transparent candidate grid search, not a global optimizer or lifecycle financial model. Location-based weather ingestion, PV generation modelling, heat-pump sizing, multi-year off-grid validation, manufacturer-specific battery ageing, detailed sand thermal gradients, pressure-vessel engineering and deployable automation remain unimplemented. Generic defaults are illustrative only.
+The Streamlit screen still reports an annual screening balance. The new chronological storage modules are experimental library APIs and are not yet connected to the UI. The finite size search is a transparent candidate grid search, not a global optimizer or lifecycle financial model. Location-based weather ingestion, PV generation modelling, heat-pump sizing, multi-year off-grid validation, manufacturer-specific battery ageing, detailed sand thermal gradients, detailed tank stratification and hydraulic engineering and deployable automation remain unimplemented. Generic defaults are illustrative only.
 
 ## Disclaimer
 

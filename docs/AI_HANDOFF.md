@@ -642,3 +642,6 @@ Next: independent battery efficiency inputs/product data, multiple C-rates/SOC w
 
 
 The expanded SAM-vs-ESO diagnostic also captured flow outputs: SAM charge 1,457.7505 kWh, discharge 1,338.2048 kWh, battery loss 119.5457 kWh; AC battery power −0.99904 to +1.00000 kW. ESO totals were charge 1,460.0 kWh and discharge 1,342.6568 kWh. This confirms charge/discharge direction under the corrected choice=2 dispatch. The reported average conversion efficiency equalled average RTE (91.7993%) in this run; do not treat it as a separate one-way efficiency without verifying SSC definitions. Full report: [POC_RESULTS.md](../integrations/sam/POC_RESULTS.md).
+
+
+A PVWatts V8 smoke-test script has now been added at `integrations/sam/pvwatts_smoke.py` and wired into the optional Windows workflow. It uses an in-memory deterministic 8,760-hour synthetic weather profile, explicit 5 kW DC fixed-roof design inputs, and checks hourly AC/DC outputs. This is only an execution/API test; synthetic weather is not a real yield dataset. Its workflow is pending. A real PV benchmark still needs pinned TMY/EPW or measured weather inputs supplied identically to SAM and ESO.

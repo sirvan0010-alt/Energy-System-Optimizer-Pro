@@ -13,7 +13,7 @@ For every technology family, the project configuration supports four states:
 - **Exclude:** do not include it in candidate solutions.
 - **Existing:** model an already-installed asset with its remaining life and operating constraints.
 
-This applies independently to PV, solar thermal, wind, micro-hydro, heat pumps, boilers, biomass, direct electric heating, LFP/Li-ion and other batteries, hot-water tanks, sand/high-temperature storage, hydrogen, EV smart charging and V2H/V2G.
+This applies independently to PV, solar thermal, wind, micro-hydro, heat pumps, boilers, biomass, direct electric heating, LFP/Li-ion and other batteries, hot-water tanks, sand/high-temperature storage, EV smart charging and V2H/V2G.
 
 Users can also specify:
 - manufacturer preference or vendor-neutral selection;
@@ -48,7 +48,7 @@ The interface must progressively disclose advanced settings. A homeowner should 
 
 ## 100% renewable / off-grid design
 
-A dedicated off-grid mode must explore combinations of solar, wind, micro-hydro (only with a verified resource), sustainable biomass/biogas (with explicit feedstock replenishment), electrical batteries, thermal stores, hydrogen and other validated technologies.
+A dedicated off-grid mode must explore combinations of solar, wind, micro-hydro (only with a verified resource), sustainable biomass/biogas (with explicit feedstock replenishment), electrical batteries, thermal stores and other validated technologies.
 
 The user can let the optimizer search all eligible technologies, constrain the search to selected families, require/prefer a technology, or exclude it. It must size equipment quantities and capacities and compare lifecycle cost, land/roof footprint, autonomy and resilience.
 

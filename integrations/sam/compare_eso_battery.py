@@ -39,7 +39,7 @@ def main() -> None:
     model.Load.load = load
     model.Lifetime.system_use_lifetime_output = 1
     model.Lifetime.analysis_period = 1
-    model.BatteryDispatch.batt_dispatch_choice = 3
+    model.BatteryDispatch.batt_dispatch_choice = 2
     model.BatteryDispatch.batt_custom_dispatch = dispatch
     model.execute(0)
 

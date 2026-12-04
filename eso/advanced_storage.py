@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import isfinite, pi
 
+
 @dataclass(frozen=True)
 class ChemistryPreset:
     name: str

@@ -524,3 +524,32 @@ Windows instalátor zatím neexistuje. Cílem je hotová samostatná aplikace be
 ---
 
 **Konec předávacího dokumentu.** Tento soubor je živý projektový kontext. Při zásadní změně architektury, stavu implementace, CI nebo rozhodnutí vlastníka jej aktualizujte a uveďte datum a commit.
+
+
+---
+
+## 14. Current technical integration strategy (approved 2026-12-05)
+
+The owner approved a specialist-engine-first strategy. Do not independently reimplement all physics models before auditing existing engines.
+
+Canonical plan: [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md).
+
+Order:
+1. Audit SAM/PySAM and BREOS for PV and batteries.
+2. Audit EnergyPlus and Modelica Buildings for stratified hot-water tanks.
+3. Audit Modelica Sand and OpenTerrace for sand/packed-bed thermal storage.
+4. Benchmark current ESO models against specialist engines using identical frozen inputs and explicit units/time steps.
+5. Select components and define ESO-owned normalized adapter inputs/outputs.
+6. Build the ESO system optimizer and UI above the adapters.
+
+Initial findings recorded in the plan:
+- SAM source and BREOS declare BSD-3-Clause; Modelica Buildings and Modelica Sand are also BSD-3-Clause.
+- EnergyPlus uses a BSD-like license with additional attribution/name-use terms that must be preserved and reviewed.
+- BREOS current development metadata requires Python >=3.11.5, while ESO currently declares >=3.10; do not silently change the minimum runtime.
+- OpenTerrace has a material license conflict: upstream main LICENSE.txt contains GPL-3.0 text while pyproject.toml and PyPI metadata declare MIT. It is blocked from integration until the rights holder clarifies the authoritative license for a pinned revision and upstream metadata/files are reconciled.
+- No candidate is yet approved for production integration. Do not add all engines as mandatory dependencies.
+- Benchmark thresholds must be set before each run, based on model scope, solver tolerances and uncertainty; do not tune thresholds after seeing results.
+- Keep existing ESO models as baseline/fallback until reference comparisons and adapter proof-of-concepts pass.
+- Never add hydrogen to the project.
+
+At the time of this update, this is a documented strategy and initial source audit only. No engine has yet been installed, run, numerically benchmarked or integrated. Do not claim otherwise.

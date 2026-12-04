@@ -510,3 +510,17 @@ The current script follows the upstream PySAM custom-dispatch example. The exact
 
 - TI-01 (SAM/PySAM): **execution POC committed; waiting for Windows workflow result; numerical benchmark not started.**
 - TI-02 through TI-06: static source audit only; no external runtime has yet been executed.
+
+
+### 13.1 First Windows smoke test result
+
+The initial PySAM workflow succeeded:
+- Run: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47448895847
+- Job: `pysam-windows`, job ID `145445311083`
+- Runner: Windows Server 2025 x64, CPython 3.11.9
+- Package: NLR-PySAM 8.0.0
+- 8,760 SOC samples returned; SOC min 15.0567%, max 55.0172%; average round-trip efficiency 94.5673%; maximum reported cycles 364.
+
+The initial JSON labels mistakenly said fractions. PySAM's official docs specify both `batt_SOC` and `average_battery_roundtrip_efficiency` in percent; follow-up script changes correct the labels and capture the model's actual battery parameter values. See [POC_RESULTS.md](../integrations/sam/POC_RESULTS.md).
+
+**Interpretation:** this is a successful Windows native-engine execution test only. The reported efficiency is specific to the SAM default configuration and prescribed schedule, not a generic battery specification. No numerical comparison against ESO has yet been performed. The follow-up script's workflow must pass before treating the parameter export as verified.

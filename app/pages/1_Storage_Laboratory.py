@@ -208,7 +208,7 @@ with tab_battery:
         "parametry výrobků nebo záruky životnosti."
     )
     rows = []
-    for key, preset in CHEMISTRY_PRESETS.items():
+    for preset in CHEMISTRY_PRESETS.values():
         rows.append(
             {
                 "Chemie / konstrukce": preset.name,

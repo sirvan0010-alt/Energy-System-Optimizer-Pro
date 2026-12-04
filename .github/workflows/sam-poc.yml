@@ -27,8 +27,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r integrations/sam/requirements.txt
       - name: Syntax-check optional integration scripts
-        run: python -m py_compile integrations/sam/battery_smoke.py integrations/sam/compare_eso_battery.py
+        run: python -m py_compile integrations/sam/battery_smoke.py integrations/sam/compare_eso_battery.py integrations/sam/pvwatts_smoke.py
       - name: Run SSC battery smoke test
         run: python integrations/sam/battery_smoke.py
+      - name: Run PVWatts V8 smoke test
+        run: python integrations/sam/pvwatts_smoke.py
       - name: Compare SAM and ESO battery SOC trajectories
         run: python integrations/sam/compare_eso_battery.py

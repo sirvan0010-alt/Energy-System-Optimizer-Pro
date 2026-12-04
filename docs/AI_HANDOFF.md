@@ -645,3 +645,6 @@ The expanded SAM-vs-ESO diagnostic also captured flow outputs: SAM charge 1,457.
 
 
 A PVWatts V8 smoke-test script has now been added at `integrations/sam/pvwatts_smoke.py` and wired into the optional Windows workflow. It uses an in-memory deterministic 8,760-hour synthetic weather profile, explicit 5 kW DC fixed-roof design inputs, and checks hourly AC/DC outputs. This is only an execution/API test; synthetic weather is not a real yield dataset. Its workflow is pending. A real PV benchmark still needs pinned TMY/EPW or measured weather inputs supplied identically to SAM and ESO.
+
+
+PVWatts V8 Windows smoke test passed: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47449950924. NLR-PySAM 8.0.0 on Windows Server 2025 x64 / CPython 3.11.9 accepted a synthetic in-memory 8,760-hour weather dictionary and returned finite hourly AC/DC outputs. The hourly AC sum (4,369.3914 kWh) matched annual AC output exactly. This synthetic weather is only for execution/API plumbing and is not a real yield estimate. Next PV gate: pinned real TMY/EPW or measured weather and identical hourly comparison against ESO. Details: [PVWATTS_POC_RESULTS.md](../integrations/sam/PVWATTS_POC_RESULTS.md).

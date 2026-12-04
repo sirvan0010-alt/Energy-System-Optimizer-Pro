@@ -631,3 +631,6 @@ Next: build an identical hourly PV/load fixture for SAM and ESO, explicitly map 
 
 
 A first SAM-vs-ESO battery trajectory diagnostic is now implemented in `integrations/sam/compare_eso_battery.py` and wired into the Windows optional-engine workflow. It uses identical hourly PV/load inputs and maps SAM's average RTE to a symmetric one-way ESO efficiency. This is intentionally a calibrated diagnostic, not independent validation or a pass/fail engine-selection gate. The first run of this comparison is pending; see [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md).
+
+
+Important PySAM 8.0.0 dispatch-mode correction: `batt_custom_dispatch` requires `batt_dispatch_choice=2` (InputBatteryPower), while choice 3 is ManualDispatch and uses `dispatch_manual_*` fields. Earlier POC scripts set choice 3, so their SOC/RTE results are not valid for the intended prescribed custom dispatch. The first large SOC deviation (42.02 percentage points) is invalid as a model comparison and must not be interpreted as ESO model error. Both scripts are corrected to choice 2; smoke test now asserts both charge and discharge SOC movement. Await the corrected Windows workflow before using any SOC/RTE diagnostic results. See [POC_RESULTS.md](../integrations/sam/POC_RESULTS.md).

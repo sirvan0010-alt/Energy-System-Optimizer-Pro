@@ -47,10 +47,25 @@ class SandGeometry:
     def estimated_standing_loss_kw(self):
         return self.insulation_u_value_w_m2_k*self.external_area_m2*max(0,self.mean_storage_temperature_c-self.ambient_temperature_c)/1000
     def validate(self):
-        for n in ("mass_kg","density_kg_m3","specific_heat_kj_kg_k","usable_delta_temperature_k","cylinder_diameter_m","cylinder_height_m"):
-            v=getattr(self,n)
-            if not isfinite(v) or v<=0: raise ValueError(f"{n} must be finite and > 0")
-        if self.insulation_u_value_w_m2_k<0 or self.mean_storage_temperature_c<self.ambient_temperature_c: raise ValueError("Invalid insulation or temperature")
+        positive = (
+            "mass_kg", "density_kg_m3", "specific_heat_kj_kg_k",
+            "usable_delta_temperature_k", "cylinder_diameter_m", "cylinder_height_m",
+        )
+        for name in positive:
+            value = getattr(self, name)
+            if not isfinite(value) or value <= 0:
+                raise ValueError(f"{name} must be finite and > 0")
+        for name in (
+            "insulation_u_value_w_m2_k", "ambient_temperature_c",
+            "mean_storage_temperature_c",
+        ):
+            if not isfinite(getattr(self, name)):
+                raise ValueError(f"{name} must be finite")
+        if (
+            self.insulation_u_value_w_m2_k < 0
+            or self.mean_storage_temperature_c < self.ambient_temperature_c
+        ):
+            raise ValueError("Invalid insulation or temperature")
 
 @dataclass(frozen=True)
 class SandSizingResult:
@@ -145,11 +160,25 @@ class WaterTank:
     specific_heat_kj_kg_k: float = 4.186
 
     def validate(self):
-        for name in ("volume_litres","standing_loss_w_per_k","heater_power_kw",
-                     "heat_exchanger_power_kw","water_density_kg_m3","specific_heat_kj_kg_k"):
-            value=getattr(self,name)
-            if not isfinite(value) or value < 0 or (name in ("volume_litres","water_density_kg_m3","specific_heat_kj_kg_k") and value == 0):
-                raise ValueError(f"Invalid water tank parameter: {name}")
+        positive = ("volume_litres", "water_density_kg_m3", "specific_heat_kj_kg_k")
+        nonnegative = (
+            "standing_loss_w_per_k", "heater_power_kw", "heat_exchanger_power_kw",
+        )
+        temperatures = (
+            "minimum_temperature_c", "maximum_temperature_c",
+            "ambient_temperature_c", "initial_temperature_c",
+        )
+        for name in positive:
+            value = getattr(self, name)
+            if not isfinite(value) or value <= 0:
+                raise ValueError(f"{name} must be finite and > 0")
+        for name in nonnegative:
+            value = getattr(self, name)
+            if not isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be finite and >= 0")
+        for name in temperatures:
+            if not isfinite(getattr(self, name)):
+                raise ValueError(f"{name} must be finite")
         if not self.minimum_temperature_c < self.maximum_temperature_c:
             raise ValueError("minimum_temperature_c must be below maximum_temperature_c")
         if not self.minimum_temperature_c <= self.initial_temperature_c <= self.maximum_temperature_c:
@@ -192,8 +221,12 @@ def simulate_water_tank(charge_power_kw: Sequence[float], heat_demand_kwh_th: Se
                         tank: WaterTank, *, timestep_hours: float = 1.0) -> WaterTankSimulation:
     """Chronological single-node tank model; charge_power_kw is thermal input power."""
     tank.validate()
-    if len(charge_power_kw) != len(heat_demand_kwh_th) or timestep_hours <= 0:
-        raise ValueError("Series lengths must match and timestep must be positive")
+    if (
+        len(charge_power_kw) != len(heat_demand_kwh_th)
+        or not isfinite(timestep_hours)
+        or timestep_hours <= 0
+    ):
+        raise ValueError("Series lengths must match and timestep must be finite and positive")
     mass=tank.water_mass_kg
     capacity_kj_k=mass*tank.specific_heat_kj_kg_k
     stored=(tank.initial_temperature_c-tank.minimum_temperature_c)*capacity_kj_k/3600

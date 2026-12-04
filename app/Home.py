@@ -32,7 +32,6 @@ technology_labels = {
     "Vodní akumulační nádrž": "hot_water_storage", "Písková / vysokoteplotní akumulace": "sand_storage",
     "Chytré nabíjení elektromobilu": "ev_smart_charging", "V2H / V2G": "v2h",
     "Biomasa jako záložní zdroj": "biomass_backup", "Mikrovodní zdroj": "micro_hydro",
-    "Vodíkové úložiště": "hydrogen",
 }
 cols = st.columns(2)
 selections = {}

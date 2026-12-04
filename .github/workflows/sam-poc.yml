@@ -28,3 +28,5 @@ jobs:
           python -m pip install -r integrations/sam/requirements.txt
       - name: Run SSC battery smoke test
         run: python integrations/sam/battery_smoke.py
+      - name: Compare SAM and ESO battery SOC trajectories
+        run: python integrations/sam/compare_eso_battery.py

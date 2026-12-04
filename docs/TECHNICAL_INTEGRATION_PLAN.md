@@ -584,3 +584,28 @@ The first diagnostic run returned a very large SOC deviation (MAE 42.02 percenta
 Both scripts have been corrected to choice 2. The smoke test now asserts that SOC moves both above and below its 50% initial value, providing a basic check that the custom schedule causes both charge and discharge. The corrected Windows run is the next gate.
 
 Primary reference: https://nrel-pysam.readthedocs.io/en/main/modules/Battery.html
+
+
+### 13.6 Corrected PySAM custom-dispatch run and diagnostic result
+
+The corrected Windows workflow succeeded:
+- Run: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47449579586
+- Job ID: `145447633532`
+- NLR-PySAM 8.0.0, Windows Server 2025 x64, CPython 3.11.9
+- `CustomGenerationBatteryResidential`, `batt_dispatch_choice=2` (InputBatteryPower)
+- Capacity 12.4564 kWh; max AC charge 5.19017 kW; max AC discharge 4.78326 kW; AC-connected Li-ion; SOC limits 30–95%; initial SOC 50%.
+- SAM observed SOC 30.00015–84.03766%; average RTE 91.79930%.
+
+The diagnostic comparison against ESO on the same hourly PV/load fixture reported:
+- SOC MAE 0.69193 percentage points;
+- SOC RMSE 1.06269 percentage points;
+- maximum absolute SOC deviation 3.27052 percentage points;
+- mean signed deviation ESO−SAM −0.69193 percentage points.
+
+**Interpretation:** close SOC tracking is encouraging but calibrated, not independent validation. ESO's symmetric one-way efficiency was set to the square root of SAM's own average RTE (0.95812). The comparison therefore evaluates the shape/state accounting of ESO after matching average losses; it does not independently verify the efficiency value. The total ESO discharge was 1,342.66 kWh versus 1,460 kWh commanded over the repeated profile, while ESO charge was 1,460 kWh.
+
+The earlier 42.02 pp comparison used the wrong SAM dispatch mode and is invalid. The current PySAM 8.0.0 docs specify `batt_custom_dispatch` with `batt_dispatch_choice=2`; choice 3 is ManualDispatch and uses `dispatch_manual_*` fields. The scripts now use choice 2.
+
+Detailed raw metrics and caveats: [POC_RESULTS.md](../integrations/sam/POC_RESULTS.md).
+
+Next: independent efficiency inputs/product data, multiple C-rates and SOC windows, temperature variation, energy-flow comparison and predeclared acceptance thresholds. No production adapter decision yet.

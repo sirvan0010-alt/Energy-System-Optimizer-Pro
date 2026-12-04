@@ -1,7 +1,7 @@
 """Extended storage models: battery chemistry, sand and hot-water thermal storage."""
+from collections.abc import Sequence
 from dataclasses import dataclass
 from math import isfinite, pi
-from typing import Sequence
 
 @dataclass(frozen=True)
 class ChemistryPreset:
@@ -73,6 +73,7 @@ def battery_spec_for_chemistry(capacity_kwh: float, max_charge_kw: float,
                                *, initial_soc: float = 0.5):
     """Build the common dispatch spec from an explicitly illustrative chemistry preset."""
     from math import sqrt
+
     from .storage import BatterySpec
     preset = chemistry_preset(chemistry)
     one_way = sqrt(preset.round_trip_efficiency)

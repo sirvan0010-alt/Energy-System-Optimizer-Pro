@@ -620,3 +620,6 @@ Caveat: the first script output labels mistakenly used `_fraction`; official PyS
 Detailed report: [integrations/sam/POC_RESULTS.md](../integrations/sam/POC_RESULTS.md).
 
 This proves optional native PySAM execution on a Windows runner only. It is not a numerical benchmark against ESO and does not establish a general battery efficiency. Next gate: align SAM battery capacity, AC/DC coupling, power limits, efficiencies, SOC bounds, initial SOC and timestep with ESO BatterySpec and compare identical time-series cases.
+
+
+Important PySAM POC correction: the first successful smoke run used `CustomGenerationBatterySingleOwner` and exported a 240 MWh / ~62.5 MW charge / ~57.6 MW discharge default — utility scale, not household scale. The script has been changed to `CustomGenerationBatteryResidential` with kW-scale profiles and guardrails (<=100 kWh, <=50 kW). The follow-up Windows workflow must pass and its actual parameters be inspected before any household benchmark. The first run remains only an engine-execution proof.

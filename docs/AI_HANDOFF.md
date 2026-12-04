@@ -575,3 +575,14 @@ Additional source-level conclusions:
 Tracking issue: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/issues/2
 
 **Progress truth:** source metadata and source files have been inspected and audit commits pinned. No external candidate has yet been installed, executed, benchmarked numerically or integrated. Do not claim that a benchmark or Windows packaging test has passed.
+
+
+### 14.2 CI correction during the integration work (2026-12-05)
+
+A CI run for commit `16c793e02d9b0493fe7a027bceca063e303d31e1` confirmed 18 tests passed but Ruff failed on `PERF102` in `app/pages/1_Storage_Laboratory.py`. The loop was corrected to iterate over `CHEMISTRY_PRESETS.values()`.
+
+The subsequent code commit `13d817fa26bd519cf0b2f7cad841dd47d2f15445` has a verified successful CI run: tests passed and Ruff lint passed. The technical integration plan was then extended in documentation-only commit `f91ee135eb733cf0c842020e49ce6a43d3df461f`. Check the exact current branch head's CI before any merge or release; do not infer CI success for a later commit from the prior code commit.
+
+Additional source-level audit notes are in the canonical integration plan:
+- BREOS battery defaults to DC coupling; the ESO current abstraction is AC-side. Benchmarks must explicitly align coupling topology and inverter boundaries.
+- OpenTerrace's pinned `Phase.select_h_coeff` appears to reference undefined `correlation` rather than its `h_exp` parameter. This is only a static suspicion and needs a minimal runtime reproduction if licensing is resolved.

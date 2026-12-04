@@ -42,3 +42,20 @@ Sources for units:
 ## Next gate
 
 Use the follow-up script to export the actual SAM battery parameters, map them to ESO `BatterySpec`, define a fixed prescribed charge/discharge fixture, and compare SOC and energy flows at identical boundaries. Set error thresholds before the numerical run.
+
+
+## Scale correction after first pass
+
+The first successful run used `CustomGenerationBatterySingleOwner`. Its exported default parameters were utility-scale:
+- nominal capacity: 240,000 kWh;
+- maximum charge power: 62,500.1 kW AC;
+- maximum discharge power: 57,600.1 kW AC.
+
+This is not a suitable default benchmark for ESO's household/small-site use case. The first run remains valid only as proof that the native engine installed and executed. It is not representative of a residential battery and its output values must not be used as a household reference.
+
+The POC was therefore changed to:
+- `CustomGenerationBatteryResidential`;
+- generation and dispatch profiles scaled to kW-level values;
+- explicit guardrails that fail if the default configuration unexpectedly exceeds 100 kWh or 50 kW charge/discharge.
+
+Follow-up code commit: `2a6376c83a97363d15174fc3de32ddd1c35eb18a`. Its Windows workflow result is tracked separately. Replace the first-run numeric table above with the residential run only after that workflow succeeds and its output is inspected.

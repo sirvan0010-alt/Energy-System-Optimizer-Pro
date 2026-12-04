@@ -1,81 +1,82 @@
 # SAM / PySAM proof-of-concept results
 
-**Date:** 2026-12-05  
-**Successful residential workflow:** [Optional SAM PySAM smoke test](https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47449235918)  
-**Job ID:** `145446461519`  
-**Code snapshot:** `12e31ee8b4b1d3440a6ce4c0d08c27ff1a09efff`  
-**Runner:** Microsoft Windows Server 2025 x64  
-**Python:** CPython 3.11.9 x64  
-**Package:** NLR-PySAM 8.0.0  
-**Result:** PASS — native SSC Battery executed and returned all 8,760 hourly SOC values.
+**Date:** 2026-12-05
 
-## Residential battery parameters returned by SAM
+## Corrected residential custom-dispatch run — successful
 
-| Parameter | Value | Unit |
+- Workflow: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47449579586
+- Job ID: `145447633532`
+- Code snapshot: `73ca332a0ddccc30d9b88efe1f6eed0c7ffc7ffe`
+- Runner: Microsoft Windows Server 2025 x64
+- Python: CPython 3.11.9 x64
+- Package: NLR-PySAM 8.0.0
+- Configuration: `CustomGenerationBatteryResidential`
+- Dispatch mode: `batt_dispatch_choice=2` (InputBatteryPower)
+- Result: PASS — SSC Battery executed and both charge and discharge changed SOC; the comparison script also completed.
+
+## SAM parameters and output
+
+| Parameter / result | Value | Unit |
 |---|---:|---|
-| Configuration | CustomGenerationBatteryResidential | — |
 | Nominal bank capacity | 12.4564 | kWh |
 | Maximum AC charge power | 5.19017 | kW |
 | Maximum AC discharge power | 4.78326 | kW |
 | Battery connection | AC-connected | — |
 | Chemistry code | 1 (Li-ion) | — |
-| AC-to-DC efficiency setting | 96 | % |
-| DC-to-AC efficiency setting | 96 | % |
 | Initial SOC | 50 | % |
-| Minimum SOC | 30 | % |
-| Maximum SOC | 95 | % |
-| SOC minimum observed | 30.0013 | % |
-| SOC maximum observed | 73.9581 | % |
-| Average round-trip efficiency | 93.1349 | % |
-| Maximum reported cycles | 160 | cycles |
+| Minimum / maximum SOC | 30 / 95 | % |
+| Observed SAM SOC range | 30.00015–84.03766 | % |
+| Average round-trip efficiency | 91.79930 | % |
 | SOC samples | 8,760 | hourly samples |
 
-Sources for PySAM variable units and definitions:
-- https://nrel-pysam.readthedocs.io/en/main/modules/Battery.html
+## Diagnostic SAM-versus-ESO SOC comparison
 
-## What this proves
+Both models receive the same 8,760 hourly PV and load profiles. SAM receives the matching prescribed battery power schedule. ESO's capacity, AC power limits, SOC bounds and initial SOC are mapped from the SAM instance.
 
-- NLR-PySAM 8.0.0 installs on Windows Server 2025 x64 under CPython 3.11.
-- Native SSC Battery executes with a household-scale default configuration.
-- The model returns a full 8,760-step SOC trajectory.
-- The relevant AC-side capacity, charge/discharge power, SOC bounds, initial SOC and chemistry code can be exported from the instantiated SAM model.
-- PySAM can remain an optional dependency; ESO's core requirements were not changed.
+| Metric | Result |
+|---|---:|
+| SOC mean absolute error (MAE) | 0.69193 percentage points |
+| SOC root mean square error (RMSE) | 1.06269 percentage points |
+| Maximum absolute SOC deviation | 3.27052 percentage points |
+| Mean signed deviation (ESO − SAM) | -0.69193 percentage points |
+| ESO observed SOC range | 30.0–80.76714 % |
+
+Fixture totals over the repeated 365-day profile:
+- PV generation: 2,920 kWh
+- Electric load: 2,920 kWh
+- Commanded battery charge: 1,460 kWh
+- Commanded battery discharge: 1,460 kWh
+- ESO actual charge: 1,460 kWh
+- ESO actual discharge: 1,342.66 kWh
+
+The ESO one-way charge and discharge efficiencies were both set to `sqrt(0.917993)` = 0.95812, derived from the SAM run's average round-trip efficiency.
+
+## Interpretation and limitations
+
+This is a **calibrated diagnostic**, not independent validation:
+- The ESO efficiency was derived from SAM's own reported average round-trip efficiency. Therefore, the close SOC match cannot be used to claim that ESO independently predicts battery efficiency.
+- The comparison does show that, under the same AC-side time series and prescribed schedule, ESO's simple SOC accounting can track the SAM trajectory closely after this average-efficiency mapping.
+- The maximum 3.27 percentage-point deviation and the difference in total discharged energy show where the simple constant-efficiency model still differs.
+- The result is specific to this one residential default configuration, fixed 20 °C battery room temperature, hourly timestep and repeated daily schedule. It is not a universal battery performance result.
+- A true validation requires independently specified charge/discharge efficiencies or measured product data, plus a second case covering different C-rates, SOC windows, temperature and dispatch patterns.
+
+## Important dispatch-mode correction
+
+The current PySAM 8.0.0 documentation states that `batt_custom_dispatch` is required with `batt_dispatch_choice=2` (InputBatteryPower). Choice 3 is ManualDispatch and uses separate `dispatch_manual_*` schedule fields.
+
+Earlier scripts used choice 3 while setting `batt_custom_dispatch`; those earlier SOC/RTE results and the 42.02 percentage-point SOC deviation are invalid as a comparison of the intended schedule. They are explicitly superseded by the corrected run above.
+
+Source: https://nrel-pysam.readthedocs.io/en/main/modules/Battery.html
 
 ## Earlier utility-scale attempt — superseded
 
-An earlier successful smoke run used `CustomGenerationBatterySingleOwner`. It exported 240,000 kWh capacity and tens of MW of power. That configuration was utility scale and unsuitable as a household reference. It is retained only as evidence of initial engine execution; its numeric results are superseded by the residential run above.
-
-The first residential attempt failed because the generated guardrail code contained literal newline escape sequences. This was fixed before the successful run recorded above.
-
-## What this does not prove
-
-- No numerical accuracy comparison against ESO has yet been performed.
-- The observed 93.1349% is specific to this SAM default configuration and prescribed dispatch, not a universal battery efficiency or a product guarantee.
-- The battery's internal electrochemical model is richer than ESO's current constant-efficiency model.
-- The GitHub runner is Windows Server 2025; a user-facing Windows 10/11 packaged application still needs its own installer/runtime test.
+An even earlier smoke run used `CustomGenerationBatterySingleOwner` and exported 240,000 kWh capacity with tens of MW of power. It proved only that the engine could execute; it was not a household case and is not used in the results above.
 
 ## Next benchmark gate
 
-Use the exported SAM parameters to define an identical AC-side hourly fixture for SAM and ESO:
-- 12.4564 kWh nominal capacity;
-- 5.19017 kW maximum charge and 4.78326 kW maximum discharge;
-- AC-connected battery;
-- 30–95% SOC limits and 50% initial SOC;
-- same one-hour timestamps, PV and load profiles;
-- explicit efficiency mapping and documented approximation.
-
-Report MAE, RMSE and maximum SOC deviation, integrated charge/discharge energy differences and energy-balance residuals. Set diagnostic acceptance criteria before running. Because the current ESO model uses constant efficiencies, any parameter mapping from SAM's average round-trip efficiency is an approximation and must not be presented as independent validation.
-
-
-## Dispatch-mode correction — important
-
-A source check against the current PySAM 8.0.0 Battery documentation found that `batt_custom_dispatch` is required when `batt_dispatch_choice=2` (InputBatteryPower). Choice `3` is ManualDispatch and uses separate `dispatch_manual_*` schedule fields. The earlier smoke/diagnostic scripts set choice 3 while supplying `batt_custom_dispatch`; therefore the prescribed hourly power schedule was not guaranteed to be applied.
-
-Consequences:
-- The earlier residential run still proves that the native SSC Battery module installs and executes, and its exported default capacity/power/SOC configuration is useful.
-- Its reported SOC trajectory and average RTE must **not** be treated as results for the intended custom power schedule.
-- The earlier SAM-vs-ESO comparison (MAE 42.02 SOC percentage points) is invalid as a model comparison because SAM was not demonstrably following the same dispatch schedule as ESO. Do not use that metric as evidence of model inaccuracy.
-
-The scripts have been corrected to use `batt_dispatch_choice=2`, and the smoke test now fails unless the SOC trajectory shows both charging and discharging movement around the 50% initial SOC. The corrected Windows workflow must pass and its output must be inspected before publishing any dispatch/efficiency comparison.
-
-Primary source: https://nrel-pysam.readthedocs.io/en/main/modules/Battery.html
+Before making an engine-selection decision:
+1. Add an independent efficiency case based on manufacturer data or independently specified model inputs, not SAM's output RTE.
+2. Repeat with at least two SOC windows, different charge/discharge C-rates and more than one ambient temperature.
+3. Compare energy flows and energy-balance residuals, not only SOC.
+4. Freeze acceptance thresholds before running the expanded cases.
+5. Keep SAM optional and preserve ESO's lightweight core.

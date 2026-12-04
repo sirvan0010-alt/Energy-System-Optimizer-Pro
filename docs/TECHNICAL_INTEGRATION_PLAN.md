@@ -609,3 +609,17 @@ The earlier 42.02 pp comparison used the wrong SAM dispatch mode and is invalid.
 Detailed raw metrics and caveats: [POC_RESULTS.md](../integrations/sam/POC_RESULTS.md).
 
 Next: independent efficiency inputs/product data, multiple C-rates and SOC windows, temperature variation, energy-flow comparison and predeclared acceptance thresholds. No production adapter decision yet.
+
+
+### 13.7 SAM energy-flow diagnostics inspected
+
+The expanded diagnostic run also exported SAM flow data:
+- annual charge 1,457.7505 kWh;
+- annual discharge 1,338.2048 kWh;
+- annual battery energy loss 119.5457 kWh;
+- AC battery power range −0.99904 to +1.00000 kW;
+- mean power during charge-command intervals −0.66564 kW and during discharge-command intervals +0.61105 kW.
+
+This confirms the sign convention and that the prescribed input schedule actually caused both charge and discharge. ESO's corresponding totals were 1,460.0 kWh charged and 1,342.6568 kWh discharged. The difference is small in this calibrated case but still needs to be explained with a detailed per-step energy balance.
+
+The reported `average_battery_conversion_efficiency_percent` equalled the average round-trip efficiency (91.7993%) in this run. Do not treat it as a separate one-way or cell-only efficiency without verifying the exact SSC definition and calculation path.

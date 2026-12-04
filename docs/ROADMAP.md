@@ -39,7 +39,7 @@
 - [ ] Sensitivity analysis and uncertainty bands
 - [ ] PyPSA integration proof-of-concept
 - [ ] Dedicated off-grid / 100% renewable design mode
-- [ ] Seasonal storage: thermal, hydrogen and other validated options
+- [ ] Seasonal storage: water, sand, building thermal mass and other validated thermal options
 - [ ] 3/7/14/30-day and custom outage stress tests
 - [ ] Explicit annual, hourly, critical-load and fuel-independence metrics
 - [ ] Explain infeasibility and unmet-load periods

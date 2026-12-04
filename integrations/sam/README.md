@@ -64,3 +64,14 @@ calibrated first-order approximation. The comparison is **diagnostic only**,
 not independent validation and not a pass/fail accuracy gate. It helps expose
 how far ESO's constant-efficiency SOC model differs from SAM's richer battery
 model under a fixed profile.
+
+
+## PVWatts V8 execution proof
+
+`pvwatts_smoke.py` runs the PVWatts V8 compute module with a deterministic
+8,760-hour in-memory weather dictionary. It checks finite hourly AC/DC outputs
+and a positive annual AC energy result. The synthetic weather is deliberately
+not a real climate record; this test proves API and native-engine execution
+only. It must not be used for a real production estimate or model-accuracy
+comparison. A real PV benchmark will use the same pinned TMY/EPW or measured
+hourly weather data in SAM and ESO.

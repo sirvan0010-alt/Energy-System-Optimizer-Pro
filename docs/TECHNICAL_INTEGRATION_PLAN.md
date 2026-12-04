@@ -550,3 +550,22 @@ The corrected residential configuration passed on Windows:
 This is now a valid household-scale engine execution baseline. The earlier `CustomGenerationBatterySingleOwner` run was utility scale (240 MWh) and is superseded; it is not used as a household reference.
 
 Next work package is a controlled comparison with ESO `simulate_battery` using identical one-hour PV/load data and the exported SAM parameters. Since ESO currently uses constant efficiencies, any conversion from SAM's average round-trip efficiency to separate charge/discharge efficiencies must be labelled as an approximation. This comparison is diagnostic, not independent validation of the SAM model.
+
+
+### 13.4 First ESO-vs-SAM battery diagnostic added
+
+A separate script now exists at `integrations/sam/compare_eso_battery.py` and is called by the optional Windows workflow after the engine smoke test.
+
+It:
+- instantiates the same residential SAM Battery configuration;
+- supplies the same 8,760-step PV and load profiles to SAM and ESO;
+- supplies SAM's prescribed custom battery dispatch schedule (negative = charge, positive = discharge);
+- exports the actual SAM capacity, AC charge/discharge power, AC connection mode, SOC bounds and initial SOC;
+- maps the SAM average round-trip efficiency to a symmetric one-way ESO efficiency using its square root;
+- compares the resulting 8,760 SOC trajectories using MAE, RMSE, maximum absolute deviation and mean signed deviation.
+
+**This is deliberately classified as a diagnostic, not independent validation.** The ESO efficiency is derived from the SAM run's own average RTE, so the comparison is calibrated and cannot establish predictive accuracy or select SAM as a truth standard. It characterizes how the current constant-efficiency ESO model tracks a more detailed SAM model under a controlled dispatch case.
+
+The current diagnostic has no universal pass/fail accuracy threshold. It reports deviations for engineering review; a later acceptance benchmark must define thresholds in advance and use independent product/measurement data or independently specified model parameters.
+
+The workflow now runs both the native engine smoke test and the diagnostic comparison. The first run of this new comparison is pending at the time of this document update.

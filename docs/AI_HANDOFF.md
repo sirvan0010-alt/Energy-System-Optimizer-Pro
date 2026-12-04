@@ -586,3 +586,20 @@ The subsequent code commit `13d817fa26bd519cf0b2f7cad841dd47d2f15445` has a veri
 Additional source-level audit notes are in the canonical integration plan:
 - BREOS battery defaults to DC coupling; the ESO current abstraction is AC-side. Benchmarks must explicitly align coupling topology and inverter boundaries.
 - OpenTerrace's pinned `Phase.select_h_coeff` appears to reference undefined `correlation` rather than its `h_exp` parameter. This is only a static suspicion and needs a minimal runtime reproduction if licensing is resolved.
+
+
+### 14.3 First executable specialist-engine POC (2026-12-05)
+
+A separate optional NLR PySAM battery smoke test was committed:
+- `integrations/sam/battery_smoke.py`
+- `integrations/sam/requirements.txt` pins `NLR-PySAM==8.0.0`
+- `integrations/sam/README.md`
+- `.github/workflows/sam-poc.yml` runs on Windows x64 / CPython 3.11
+
+The script uses SSC Battery with `CustomGenerationBatterySingleOwner`, a deterministic 8,760-step generation/custom-dispatch profile, and checks finite SOC output. It does not use a remote weather service. PySAM is optional and is not a core dependency.
+
+Updated compatibility fact: PySAM 8.0.0 documents CPython 3.9–3.14 and Windows 10 x64 support, so it does not force ESO's Python >=3.10 minimum to change. Install name is `NLR-PySAM`, import namespace is `PySAM`.
+
+**Status:** POC files are committed, but do not claim the Windows workflow passed until Actions reports success. Even a successful smoke test only proves execution/packaging; it is not yet a numerical comparison against ESO. Next: capture SAM's actual battery parameters/outputs, match them to ESO BatterySpec and run identical time-series tests.
+
+Canonical details and sources: [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md).

@@ -446,3 +446,24 @@ Sources: https://energyplus.readthedocs.io/en/latest/guides/input-output-referen
 | OpenTerrace | `BLOCKED` | GPL/MIT conflict; physically relevant 1-D packed-bed framework but scope must be validated |
 
 These labels describe the next audit action only. They are not final ADOPT/REJECT decisions.
+
+
+### 12.7 BREOS battery coupling is a critical benchmark parameter
+
+Inspection of the pinned BREOS `BatteryConfig` documentation shows:
+- `coupling="dc"` is the default hybrid-inverter topology;
+- `coupling="ac"` models a separate bidirectional battery inverter on the AC bus;
+- charge and discharge power limits are defined at different physical boundaries for the two topologies;
+- inverter conversion losses and AC/DC energy quantities therefore cannot be compared to ESO's current AC-coupled battery abstraction without an explicit mapping.
+
+For the first ESO battery benchmark, either configure BREOS AC coupling and match the battery inverter parameters, or extend the fixture to model the DC-coupled topology in all compared engines. Never compare the default BREOS DC-coupled run directly with ESO's AC-side abstraction and call the difference model error.
+
+Source: pinned `breos/battery.py` at https://github.com/Str4vinci/breos/blob/721b55d4332616ba9b543691ea2558f13a742a6b/breos/battery.py
+
+### 12.8 OpenTerrace static source issue to reproduce
+
+The pinned `openterrace.py` source appears to contain a defect in `Phase.select_h_coeff`: the method accepts `h_exp` but the body checks and uses a name `correlation` that is not defined in the method scope. This may raise `NameError` when configuring the heat-transfer coefficient.
+
+This is a **static-source suspicion**, not yet a reproduced runtime bug. If the license is clarified and the project remains a candidate, add a minimal regression test calling `select_h_coeff(h_exp="constant", value=...)` before any integration decision.
+
+Source: https://github.com/OpenTerrace/openterrace-python/blob/236ea5dde7e30db85367849f92645760823485b3/openterrace/openterrace.py

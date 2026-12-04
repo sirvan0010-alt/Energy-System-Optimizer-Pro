@@ -31,7 +31,9 @@ The smoke test prints a JSON result. It does not use a network weather service.
 ## Important limitations
 
 This is an engine-execution smoke test, **not** a physical accuracy benchmark.
-It does not yet align SAM's battery capacity, power limits, AC/DC boundary,
+The residential POC also checks that default bank capacity stays below 100 kWh and
+charge/discharge power stays below 50 kW; unexpected defaults fail fast. It does not yet
+align SAM's battery capacity, power limits, AC/DC boundary,
 efficiencies, SOC bounds and initial SOC with ESO's `BatterySpec`. Those
 parameters must be extracted from the instantiated SAM configuration and
 mapped explicitly before comparing numerical trajectories.

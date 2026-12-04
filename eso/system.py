@@ -1,7 +1,7 @@
 """Integrated chronological dispatch, sizing search and automation concept."""
+from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import product
-from typing import Sequence
 from .storage import BatterySpec
 
 
@@ -196,9 +196,9 @@ def optimize_storage_sizes(pv_kwh: Sequence[float], electric_load_kwh: Sequence[
                  + water * costs.water_tank_eur_per_kwh_th)
         score = (capex + sim.unmet_electricity_kwh * costs.unmet_electricity_penalty_eur_per_kwh
                  + sim.unmet_heat_kwh_th * costs.unmet_heat_penalty_eur_per_kwh)
-        ranked.append(dict(battery_kwh=batt, sand_kwh_th=sand, water_kwh_th=water,
-            estimated_capex_eur=capex, unmet_electricity_kwh=sim.unmet_electricity_kwh,
-            unmet_heat_kwh_th=sim.unmet_heat_kwh_th, objective_score_eur=score))
+        ranked.append({"battery_kwh": batt, "sand_kwh_th": sand, "water_kwh_th": water,
+            "estimated_capex_eur": capex, "unmet_electricity_kwh": sim.unmet_electricity_kwh,
+            "unmet_heat_kwh_th": sim.unmet_heat_kwh_th, "objective_score_eur": score})
     return sorted(ranked, key=lambda x: x["objective_score_eur"])
 
 

@@ -354,3 +354,95 @@ Not completed:
 - any production engine selection.
 
 No model is approved for integration yet.
+
+
+## 12. Deeper source inspection — model scope and integration risks
+
+This section records findings from reading source files at the immutable snapshots in Section 11. It is still a static source audit; none of these projects has been installed or executed in the ESO environment.
+
+### 12.1 BREOS — more than a PVWatts wrapper, but its facade is opinionated
+
+At the pinned development snapshot:
+- Public package exports `App`, PV production functions, `BatteryConfig`, `simulate_energy_balance`, battery degradation registry, economics, optimization and weather helpers.
+- The documented `App` facade expects location, PV module count/arrays and annual consumption; it can fetch or load weather and constructs a complete PV/load/battery/economics pipeline.
+- The current facade and configuration layer is broad and feature-rich. It is not yet established that the exact PV and battery submodels can be called cleanly with arbitrary ESO-owned time series without invoking BREOS's load/weather assumptions.
+- The package is actively changing on `develop`; pin a release/commit and do not depend on unpinned development APIs.
+- The development `pyproject.toml` includes NumPy >=2.0, pandas >=2.3.3, pvlib >=0.14,<0.16 and SciPy >=1.14; optional extras include Numba, pymoo, Open-Meteo and plotting. This dependency set is materially heavier/newer than ESO's current core.
+- Next code audit: inspect `breos.solar`, `breos.battery`, `breos.weather`, public dataclasses and tests for energy conservation. Build a minimal call that passes a fixed in-memory weather/load series and does not make network calls.
+
+**Preliminary integration hypothesis:** BREOS may be the fastest Python-native route for PV/battery benchmarking, but the first proof must establish that it accepts externally supplied weather and demand profiles without hidden profile scaling, location fetches or economics. Do not select it as the optimizer; ESO owns system-level optimization.
+
+Source snapshot: https://github.com/Str4vinci/breos/tree/721b55d4332616ba9b543691ea2558f13a742a6b
+
+### 12.2 SAM — powerful battery model, but watch the simulation boundary
+
+The official SAM docs distinguish Detailed PV-Battery, simplified PVWatts-Battery, Custom Generation Profile-Battery and Standalone Battery. Battery dispatch can be automatic or supplied as a manual time-series schedule. The detailed battery model covers voltage, temperature and degradation; supported chemistries include lithium-ion, lead-acid and flow batteries.
+
+Important for a fair comparison:
+- choose one explicit topology (AC-coupled or DC-coupled);
+- match whether PV generation is measured at DC array output, inverter output or AC bus;
+- distinguish battery DC energy from AC-side charge/discharge energy;
+- do not use SAM's REopt API workflow in an offline test;
+- choose the appropriate SAM model for the case rather than compare a simplified PVWatts battery against a detailed SSC model and interpret the difference as an error.
+
+**Preliminary integration hypothesis:** SAM/PySAM is a strong independent reference for detailed PV/battery behavior and may be a useful optional high-fidelity engine. Its Windows native library, package size, license notices and execution time inside optimizer loops still require POC.
+
+Sources: https://sam.nlr.gov/battery-storage/ ; https://samrepo.nlr.gov/help/technology_options.html ; https://nrel-pysam.readthedocs.io/en/latest/
+
+### 12.3 Modelica Sand — not a generic low-temperature sand tank
+
+Source inspection shows that the package is a system-level particle-storage plant, not just a generic sand heat-capacity block:
+- It includes particle heater control, particle conveyor, sand loop, heat exchangers and plant examples.
+- Its plant example uses a `Buildings.Fluid.Storage.StratifiedEnhancedInternalHex` tank with a sand medium and an internal heat exchanger.
+- The example's nominal sand temperature is around 1,200 °C and the package uses high-temperature air/water interfaces and a particle conveyor.
+- Its README declares Buildings Library 9.0.0 as a dependency.
+
+Implications:
+- This package may be a valuable reference for high-temperature industrial particle storage and controls.
+- It is not automatically suitable for a domestic low-temperature sand store or for an ESO model where the sand is a stationary packed bed heated by an embedded pipe.
+- First reproduce the published/example plant with Buildings 9.0.0. Separately assess whether its storage vessel and media model can be adapted to a stationary sand tank at the user's intended temperature range.
+- Compatibility with Buildings v14 is a separate migration task, not a default assumption.
+
+Source snapshot: https://github.com/sbslab/modelica-sand/tree/7f6dc040106c6a21471c8f1d756ada0d49d9a3ec
+
+### 12.4 OpenTerrace — physically relevant, but blocked by licensing and model-scope checks
+
+Source inspection confirms:
+- pure Python framework using a finite-volume method for transient packed-bed heat storage;
+- 1-D domains include cylinder, block, sphere and hollow sphere;
+- fluid and bed phases are modelled separately and coupled through a specified heat-transfer coefficient;
+- custom bed substances can be defined from specific heat, density and thermal conductivity, so a sand property set can be supplied;
+- its predefined bed substances are not a ready-made universal silica-sand product specification;
+- the water property fit in the repository is documented as valid from 273 K to 373 K at 1 atm; do not extrapolate it to high-temperature service;
+- source imports NumPy, Numba, SciPy, Matplotlib and tqdm; package/runtime compatibility and license of every dependency need checking.
+
+Potential relevance: a stationary packed bed in a cylindrical geometry with a defined fluid/bed heat-transfer path is closer to many sand thermal-battery concepts than the current ESO lumped model.
+
+Limitations to investigate: 1-D assumptions, radial/axial simplifications, heat-transfer coefficient treatment, wall boundary losses, pressure-drop model, and whether the model captures the actual pipe/air path envisioned by ESO.
+
+**Hard stop:** the pinned repository's `LICENSE.txt` is GPL-3.0 while `pyproject.toml` says MIT. No shipping or integration until upstream resolves the conflict.
+
+Sources: https://github.com/OpenTerrace/openterrace-python/tree/236ea5dde7e30db85367849f92645760823485b3 ; https://openterrace.github.io/openterrace-python/
+
+### 12.5 EnergyPlus vs Modelica Buildings — both viable, different integration shapes
+
+- EnergyPlus is a mature building simulation executable. Its stratified tank is designed for water heaters and chilled-water storage, with node-level outputs and internal substeps. It may be easiest to run as a separate headless process, but the executable/data footprint and setup of a minimal tank-only IDF need testing.
+- Modelica Buildings has dedicated stratified tank models, including enhanced discretization and an internal heat-exchanger variant. It may offer more physical flexibility for custom systems, but requires a Modelica compiler/runtime or exported FMU and a tested FMI execution stack.
+- Both have richer physical state than the current ESO one-node tank. Neither should be assumed numerically interchangeable: match tank volume, node count, ports, flow schedule, initial temperature profile, heat loss coefficients and timestep.
+
+**Preliminary integration hypothesis:** create one minimal water-tank case in each engine. Compare the EnergyPlus headless workflow against a Modelica Buildings FMU workflow for setup friction, output access, run speed and Windows packaging. Choose one as the reference engine for the first adapter; keep the other as independent validation if practical.
+
+Sources: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/1.24-group-water-heaters.html ; https://build.openmodelica.org/Documentation/Buildings.Fluid.Storage.html
+
+### 12.6 Current preliminary candidate posture (not final selection)
+
+| Candidate | Preliminary posture | Reason |
+|---|---|---|
+| SAM/PySAM | `REFERENCE_AND_POC` | Strong detailed PV/battery model and BSD-3-Clause; native Windows/runtime packaging untested |
+| BREOS | `REFERENCE_AND_POC` | Python-native PV/battery pipeline, BSD-3-Clause; Python >=3.11.5 and opinionated App facade need testing |
+| EnergyPlus | `REFERENCE_AND_POC` | Strong stratified tank model; standalone execution and minimal model setup untested |
+| Modelica Buildings | `REFERENCE_AND_POC` | Strong stratified storage models and validation; FMU toolchain/runtime untested |
+| Modelica Sand | `REFERENCE_ONLY` initially | High-temperature particle plant; likely not a direct low-temperature stationary-sand match; old Buildings dependency |
+| OpenTerrace | `BLOCKED` | GPL/MIT conflict; physically relevant 1-D packed-bed framework but scope must be validated |
+
+These labels describe the next audit action only. They are not final ADOPT/REJECT decisions.

@@ -524,3 +524,12 @@ The initial PySAM workflow succeeded:
 The initial JSON labels mistakenly said fractions. PySAM's official docs specify both `batt_SOC` and `average_battery_roundtrip_efficiency` in percent; follow-up script changes correct the labels and capture the model's actual battery parameter values. See [POC_RESULTS.md](../integrations/sam/POC_RESULTS.md).
 
 **Interpretation:** this is a successful Windows native-engine execution test only. The reported efficiency is specific to the SAM default configuration and prescribed schedule, not a generic battery specification. No numerical comparison against ESO has yet been performed. The follow-up script's workflow must pass before treating the parameter export as verified.
+
+
+### 13.2 Residential scale correction
+
+The successful initial execution revealed that `CustomGenerationBatterySingleOwner` defaults to utility-scale values (240,000 kWh bank capacity; 62,500.1 kW AC charge; 57,600.1 kW AC discharge). This is not a suitable default for ESO's household/small-site benchmark. The initial run proves Windows SSC execution only; its output must not be used as a household reference.
+
+The POC now uses `CustomGenerationBatteryResidential`, kW-scale generation/dispatch profiles and explicit guardrails (capacity <=100 kWh and charge/discharge power <=50 kW). The follow-up workflow must pass and its actual exported parameters must be inspected before we proceed to the ESO numerical comparison.
+
+This correction is an example of why we inspect model inputs rather than trust the configuration name or a green smoke test.

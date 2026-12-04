@@ -1,5 +1,6 @@
 """First-pass annual energy balance and transparent scenario screening."""
 from dataclasses import asdict
+
 from .config import ProjectConfig
 from .technology import estimate_ev_energy, estimate_heat_pump, estimate_pv
 

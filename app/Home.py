@@ -1,6 +1,6 @@
 import streamlit as st
-from eso.config import ProjectConfig, TechnologySelection, AutomationSelection
 from eso.analysis import analyze_project
+from eso.config import AutomationSelection, ProjectConfig, TechnologySelection
 
 st.set_page_config(page_title="Energy System Optimizer Pro", page_icon="⚡", layout="wide")
 st.title("Energy System Optimizer Pro")

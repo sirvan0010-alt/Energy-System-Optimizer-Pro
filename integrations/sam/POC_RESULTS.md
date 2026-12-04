@@ -65,3 +65,17 @@ Use the exported SAM parameters to define an identical AC-side hourly fixture fo
 - explicit efficiency mapping and documented approximation.
 
 Report MAE, RMSE and maximum SOC deviation, integrated charge/discharge energy differences and energy-balance residuals. Set diagnostic acceptance criteria before running. Because the current ESO model uses constant efficiencies, any parameter mapping from SAM's average round-trip efficiency is an approximation and must not be presented as independent validation.
+
+
+## Dispatch-mode correction — important
+
+A source check against the current PySAM 8.0.0 Battery documentation found that `batt_custom_dispatch` is required when `batt_dispatch_choice=2` (InputBatteryPower). Choice `3` is ManualDispatch and uses separate `dispatch_manual_*` schedule fields. The earlier smoke/diagnostic scripts set choice 3 while supplying `batt_custom_dispatch`; therefore the prescribed hourly power schedule was not guaranteed to be applied.
+
+Consequences:
+- The earlier residential run still proves that the native SSC Battery module installs and executes, and its exported default capacity/power/SOC configuration is useful.
+- Its reported SOC trajectory and average RTE must **not** be treated as results for the intended custom power schedule.
+- The earlier SAM-vs-ESO comparison (MAE 42.02 SOC percentage points) is invalid as a model comparison because SAM was not demonstrably following the same dispatch schedule as ESO. Do not use that metric as evidence of model inaccuracy.
+
+The scripts have been corrected to use `batt_dispatch_choice=2`, and the smoke test now fails unless the SOC trajectory shows both charging and discharging movement around the 50% initial SOC. The corrected Windows workflow must pass and its output must be inspected before publishing any dispatch/efficiency comparison.
+
+Primary source: https://nrel-pysam.readthedocs.io/en/main/modules/Battery.html

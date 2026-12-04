@@ -14,7 +14,7 @@ import PySAM.Battery as Battery
 
 
 def build_daily_profile() -> tuple[list[float], list[float]]:
-    # Deterministic 24-hour generation and manual battery power profile.
+    # Deterministic 24-hour generation and battery power dispatch profile.
     # Negative dispatch means charge; positive means discharge (SAM convention).
     generation = [
         0, 0, 0, 0, 0, 0, 0, 0.2, 0.4, 0.6, 0.8, 1.0,
@@ -38,7 +38,7 @@ def main() -> None:
     model.SystemOutput.gen = generation
     model.Lifetime.system_use_lifetime_output = 1
     model.Lifetime.analysis_period = 1
-    model.BatteryDispatch.batt_dispatch_choice = 3
+    model.BatteryDispatch.batt_dispatch_choice = 2
     model.BatteryDispatch.batt_custom_dispatch = dispatch
 
     model.execute(0)
@@ -52,6 +52,8 @@ def main() -> None:
         raise RuntimeError(f"Expected {steps} SOC values, received {len(soc)}")
     if not all(math.isfinite(value) for value in soc):
         raise RuntimeError("SAM returned a non-finite battery SOC value")
+    if min(soc) >= 50.0 or max(soc) <= 50.0:
+        raise RuntimeError("Custom dispatch did not produce both charging and discharging SOC movement")
     if not math.isfinite(round_trip_efficiency_percent):
         raise RuntimeError("SAM returned a non-finite round-trip efficiency")
 

@@ -2,6 +2,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import product
+
 from .storage import BatterySpec
 
 

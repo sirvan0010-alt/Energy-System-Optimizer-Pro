@@ -95,7 +95,7 @@ with tab_water:
 
         # Accept comma-separated decimal values while also allowing semicolon separators.
         def parse_values(raw: str) -> list[float]:
-            normalized = raw.replace(";", " ").replace("\n", " ")
+            normalized = raw.replace(";", ",").replace("\n", ",")
             return [float(value.strip()) for value in normalized.split(",") if value.strip()]
 
         if st.button("Spustit simulaci vodní nádrže", type="primary"):

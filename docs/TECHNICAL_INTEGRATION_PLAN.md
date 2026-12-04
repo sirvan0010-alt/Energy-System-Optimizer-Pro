@@ -306,3 +306,51 @@ The outcome for each candidate must be one of:
 - Do not make the user install a complex Modelica/EnergyPlus development toolchain.
 - Do not merge the draft PR or modify `main` without explicit user approval.
 - Do not add hydrogen or hydrogen storage.
+
+
+## 11. Audit baseline snapshot — 2026-12-05
+
+The following upstream branch heads were resolved to immutable commits during the initial audit. These are **audit snapshots**, not yet selected production versions. A branch head may be newer than the latest stable release; compare release tags and changelogs before choosing a shipping dependency.
+
+| Candidate | Ref inspected | Immutable commit SHA | Commit date (UTC) | Snapshot purpose |
+|---|---|---|---|---|
+| NREL SAM | `develop` | `784177b634fa1475fda6672b70595e087a238aea` | 2026-10-06 | SSC/SAM source and license audit |
+| BREOS | `develop` | `721b55d4332616ba9b543691ea2558f13a742a6b` | 2026-12-04 | Current module/dependency/API audit; branch metadata reports 0.8.1 in pyproject at this snapshot |
+| EnergyPlus | `develop` | `8accd24bc32638e48ceb56d0f38b3c03a4b11818` | 2026-12-04 | Stratified water-tank source/docs audit |
+| Modelica Buildings | `master` | `78ae06419462eeed5f882db4e10bd1e6345ba034` | 2026-12-03 | Current stratified storage models and FMU feasibility |
+| Modelica Sand | `master` | `7f6dc040106c6a21471c8f1d756ada0d49d9a3ec` | 2023-10-02 | Sand package source and Buildings 9.0 compatibility investigation |
+| OpenTerrace | `main` | `236ea5dde7e30db85367849f92645760823485b3` | 2025-09-22 | License discrepancy and packed-bed model audit; integration blocked |
+
+Immutable source links:
+- SAM: https://github.com/NatLabRockies/SAM/tree/784177b634fa1475fda6672b70595e087a238aea
+- BREOS: https://github.com/Str4vinci/breos/tree/721b55d4332616ba9b543691ea2558f13a742a6b
+- EnergyPlus: https://github.com/NatLabRockies/EnergyPlus/tree/8accd24bc32638e48ceb56d0f38b3c03a4b11818
+- Modelica Buildings: https://github.com/lbl-srg/modelica-buildings/tree/78ae06419462eeed5f882db4e10bd1e6345ba034
+- Modelica Sand: https://github.com/sbslab/modelica-sand/tree/7f6dc040106c6a21471c8f1d756ada0d49d9a3ec
+- OpenTerrace: https://github.com/OpenTerrace/openterrace-python/tree/236ea5dde7e30db85367849f92645760823485b3
+
+### Additional compatibility findings
+
+- ESO currently declares Python >=3.10.
+- BREOS development snapshot declares Python >=3.11.5 and uses NumPy >=2.0, pandas >=2.3.3, pvlib >=0.14,<0.16 and SciPy >=1.14. A separate optional worker is the safer initial POC than changing ESO's core runtime.
+- OpenTerrace's exact pinned source has GPL-3.0 text in `LICENSE.txt`, while the same source's `pyproject.toml` declares MIT. This remains a hard stop until upstream resolves it.
+- Modelica Sand README references Buildings Library 9.0.0, while the current Buildings documentation snapshot is 14.0.0. First reproduce the Sand package with its declared 9.0.0 dependency, then separately test a port to current Buildings. Do not mix the two experiments.
+- EnergyPlus's license includes a software naming/attribution condition in addition to the BSD-like redistribution conditions. Preserve its license and review exact distribution requirements.
+
+### Audit status after baseline pinning
+
+Completed:
+- initial upstream source/license metadata inspection;
+- immutable source commit capture;
+- current ESO license/runtime constraints recorded;
+- candidate-specific technical benchmark plan defined.
+
+Not completed:
+- clean environment installs/builds;
+- dependency SBOM and full transitive license audit;
+- reference simulations;
+- numerical comparison against ESO;
+- Windows packaging proof-of-concept;
+- any production engine selection.
+
+No model is approved for integration yet.

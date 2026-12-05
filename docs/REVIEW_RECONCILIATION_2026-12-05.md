@@ -54,7 +54,7 @@ The optimizer now accepts:
 - `outdoor_temperature_c`, `grid_available` and `timestep_hours`;
 - grid import/export and maximum electrical/thermal residuals in each candidate result.
 
-New tests cover a grid-fed heat pump and the no-thermal-source case. A deterministic randomized test runs 1,000 scenarios with heat pump, resistance boiler, LPG, battery, water and sand stores, grid caps and outages, checking electrical, thermal and storage residuals against 1e-9 kWh. CI status must be read from the run for the latest commit; a code change is not considered verified until that run passes.
+New tests cover a grid-fed heat pump and the no-thermal-source case. A deterministic randomized test runs 1,000 scenarios with heat pump, resistance boiler, LPG, battery, water and sand stores, grid caps and outages, checking electrical, thermal and storage residuals against 1e-9 kWh. CI passed on commit `1fcbae059d73c5a42bfa276fa03809192865b17e` (run 47525861408).
 
 ## 4. Engine decisions after review
 
@@ -77,6 +77,8 @@ All licences must be checked across source files, bundled assets and transitive 
 3. Complete PV benchmark decomposition and independent analytical checks.
 4. Complete independent battery tests using manufacturer data and multiple C-rates/SOC windows/temperatures.
 5. Build ESO's own multi-node stratified water tank, then compare against analytical cases and EnergyPlus reference cases.
+
+The Windows packaging spike has also been started: a pinned PySide6 6.12.1 / PyInstaller 6.22.3 one-folder workflow is in `.github/workflows/windows-packaging-spike.yml`. Its first Windows result is pending. See `docs/WINDOWS_PACKAGING_SPIKE.md`. PySide6's LGPL/GPL/commercial licensing choices are a separate distribution gate; the POC is not permission to ship a Qt binary.
 
 Defer Modelica FMU, Modelica Sand and OpenTerrace until the own water model is validated. The project-document import workflow is a design-only backlog item and must not be implemented during this validation sequence.
 

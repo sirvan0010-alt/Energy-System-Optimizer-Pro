@@ -24,6 +24,7 @@ Tento dokument odděluje implementaci výpočetního jádra od fyzické validace
 - eso/sand_air_plant.py: provozní propojení charakteristiky ventilátoru, Ergunovy tlakové ztráty, dynamického lože a LMTD výměníku.
 - eso/sand_moisture.py: ohřev vlhkého lože, odpařování, latentní teplo, přehřátí páry a omezení odvodu.
 - eso/energy_balance.py a eso/sand_architecture_balance.py: systémové bilanční účetnictví a adaptéry jednotlivých architektur.
+- eso/sand_calibration.py: striktní CSV import, kontrola experimentálních časových řad, zachování chybějících dat a validační metriky.
 - scripts/sand_convergence_matrix.py: víceparametrová numerická konvergenční matice.
 
 ## Důležité fyzikální hranice
@@ -32,7 +33,7 @@ Tento dokument odděluje implementaci výpočetního jádra od fyzické validace
 2. Rosselandův model vyžaduje opticky tlusté prostředí a zdrojově podložený extinkční koeficient.
 3. Radiační mezizrnový člen a Rosselandův člen jsou alternativní modelové přístupy; nesmí se bez odůvodnění započítat současně, jinak hrozí dvojí započtení sálání.
 4. Radiální transientní vazba je v této etapě kvazistacionární odpor přepočítaný v čase, nikoli plná 2D simulace.
-5. Model vlhkosti je otevřený/odvětrávaný lumped model. Nepředpovídá tlak v uzavřené nádobě a nenahrazuje návrh odvodu páry.
+5. Model vlhkosti je otevřený/odvětrávaný lumped model s limitem maximální teploty pevné fáze. Nepředpovídá tlak v uzavřené nádobě a nenahrazuje návrh odvodu páry.
 6. Fan curve musí být skutečná křivka konkrétního ventilátoru; testovací syntetická křivka není návrhový podklad.
 7. Bilance tepelného zdroje pro vestavěný výměník začíná na hranici teplonosné kapaliny. Primární zdroj tepla a jeho účinnost se musí dopočítat samostatně.
 8. Software není bezpečnostní interlock ani konstrukční výpočet tlakové nádoby.

@@ -27,6 +27,13 @@ class PVSystemSpec:
     inverter_efficiency_reference: float = 0.9637
     albedo: float = 0.2
     dc_system_loss_fraction: float = 0.14
+    transposition_model: str = "haydavies"
+    temperature_model: str = "sapm"
+    noct_c: float = 49.0
+    module_efficiency: float = 0.19
+    transmittance_absorptance: float = 0.9
+    array_height: int = 1
+    mount_standoff_inches: float = 4.0
     sapm_temperature_a: float = -3.47
     sapm_temperature_b: float = -0.0594
     sapm_delta_t_c: float = 3.0
@@ -37,7 +44,9 @@ class PVSystemSpec:
             "ac_capacity_kw", "surface_tilt_deg", "surface_azimuth_deg",
             "gamma_pdc_per_c", "inverter_efficiency_nominal",
             "inverter_efficiency_reference", "albedo", "dc_system_loss_fraction",
-            "sapm_temperature_a", "sapm_temperature_b", "sapm_delta_t_c",
+            "noct_c", "module_efficiency", "transmittance_absorptance",
+            "mount_standoff_inches", "sapm_temperature_a", "sapm_temperature_b",
+            "sapm_delta_t_c",
         )
         for field in numeric_fields:
             value = getattr(self, field)
@@ -65,6 +74,26 @@ class PVSystemSpec:
             raise ValueError("albedo must be in [0, 1]")
         if not 0 <= self.dc_system_loss_fraction < 1:
             raise ValueError("dc_system_loss_fraction must be in [0, 1)")
+        if not isinstance(self.transposition_model, str):
+            raise TypeError("transposition_model must be a string")
+        if self.transposition_model not in {"haydavies", "perez"}:
+            raise ValueError("transposition_model must be 'haydavies' or 'perez'")
+        if not isinstance(self.temperature_model, str):
+            raise TypeError("temperature_model must be a string")
+        if self.temperature_model not in {"sapm", "noct_sam"}:
+            raise ValueError("temperature_model must be 'sapm' or 'noct_sam'")
+        if self.noct_c <= 20 or self.noct_c > 100:
+            raise ValueError("noct_c must be in (20, 100]")
+        if not 0 < self.module_efficiency < 1:
+            raise ValueError("module_efficiency must be in (0, 1)")
+        if not 0 < self.transmittance_absorptance <= 1:
+            raise ValueError("transmittance_absorptance must be in (0, 1]")
+        if isinstance(self.array_height, bool) or not isinstance(self.array_height, int):
+            raise TypeError("array_height must be an integer")
+        if self.array_height not in {1, 2}:
+            raise ValueError("array_height must be 1 or 2")
+        if self.mount_standoff_inches < 0:
+            raise ValueError("mount_standoff_inches must be non-negative")
         if self.sapm_delta_t_c < 0:
             raise ValueError("sapm_delta_t_c must be non-negative")
 
@@ -140,6 +169,9 @@ def simulate_pv_pvwatts(tmy: PvgisTmy, spec: PVSystemSpec) -> PVSimulation:
         method="nrel_numpy",
     )
     dni_extra = pvlib.irradiance.get_extra_radiation(irradiance_times)
+    relative_airmass = pvlib.atmosphere.get_relative_airmass(
+        solar_position["apparent_zenith"]
+    )
     poa = pvlib.irradiance.get_total_irradiance(
         surface_tilt=spec.surface_tilt_deg,
         surface_azimuth=spec.surface_azimuth_deg,
@@ -150,16 +182,32 @@ def simulate_pv_pvwatts(tmy: PvgisTmy, spec: PVSystemSpec) -> PVSimulation:
         dhi=pd.Series(dhi, index=irradiance_times),
         dni_extra=dni_extra,
         albedo=spec.albedo,
-        model="haydavies",
+        model=spec.transposition_model,
+        airmass=relative_airmass,
     )
-    cell_temperature = pvlib.temperature.sapm_cell(
-        poa_global=poa["poa_global"],
-        temp_air=pd.Series(temp_air, index=irradiance_times),
-        wind_speed=pd.Series(wind_speed, index=irradiance_times),
-        a=spec.sapm_temperature_a,
-        b=spec.sapm_temperature_b,
-        deltaT=spec.sapm_delta_t_c,
-    )
+    temp_air_series = pd.Series(temp_air, index=irradiance_times)
+    wind_speed_series = pd.Series(wind_speed, index=irradiance_times)
+    if spec.temperature_model == "sapm":
+        cell_temperature = pvlib.temperature.sapm_cell(
+            poa_global=poa["poa_global"],
+            temp_air=temp_air_series,
+            wind_speed=wind_speed_series,
+            a=spec.sapm_temperature_a,
+            b=spec.sapm_temperature_b,
+            deltaT=spec.sapm_delta_t_c,
+        )
+    else:
+        cell_temperature = pvlib.temperature.noct_sam(
+            poa_global=poa["poa_global"],
+            temp_air=temp_air_series,
+            wind_speed=wind_speed_series,
+            noct=spec.noct_c,
+            module_efficiency=spec.module_efficiency,
+            effective_irradiance=poa["poa_global"],
+            transmittance_absorptance=spec.transmittance_absorptance,
+            array_height=spec.array_height,
+            mount_standoff=spec.mount_standoff_inches,
+        )
     dc_capacity_w = spec.dc_capacity_kwp * 1000.0
     dc_before_losses = pvlib.pvsystem.pvwatts_dc(
         effective_irradiance=poa["poa_global"],

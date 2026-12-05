@@ -1,8 +1,15 @@
 """Material-specific heat-capacity data and enthalpy utilities for sand storage."""
 
-import dataclasses
-import itertools
-import math
+from dataclasses import dataclass
+
+
+def _is_finite(value: float) -> bool:
+    return value == value and abs(value) != float("inf")
+
+
+def _adjacent_pairs(points):
+    for index in range(len(points) - 1):
+        yield points[index], points[index + 1]
 
 
 DATA_QUALITY_LEVELS = frozenset({
@@ -12,7 +19,7 @@ DATA_QUALITY_LEVELS = frozenset({
 })
 
 
-@dataclasses.dataclass(frozen=True)
+@dataclass(frozen=True)
 class SandHeatCapacityCurve:
     """A bounded cp(T) dataset with traceable material and source metadata.
 
@@ -48,7 +55,7 @@ class SandHeatCapacityCurve:
             raise ValueError("At least two cp(T) points are required")
         previous_temperature = None
         for temperature, heat_capacity in self.points_c_kj_kg_k:
-            if not math.isfinite(temperature) or not math.isfinite(heat_capacity):
+            if not _is_finite(temperature) or not math.isfinite(heat_capacity):
                 raise ValueError("cp(T) points must contain finite values")
             if heat_capacity <= 0:
                 raise ValueError("Specific heat capacity must be > 0")
@@ -82,7 +89,7 @@ class SandHeatCapacityCurve:
         points = self.points_c_kj_kg_k
         if temperature_c == points[-1][0]:
             return points[-1][1]
-        for (t0, cp0), (t1, cp1) in itertools.pairwise(points):
+        for (t0, cp0), (t1, cp1) in _adjacent_pairs(points):
             if t0 <= temperature_c <= t1:
                 fraction = (temperature_c - t0) / (t1 - t0)
                 return cp0 + fraction * (cp1 - cp0)
@@ -95,7 +102,7 @@ class SandHeatCapacityCurve:
             return 0.0
 
         enthalpy = 0.0
-        for (t0, cp0), (t1, cp1) in itertools.pairwise(self.points_c_kj_kg_k):
+        for (t0, cp0), (t1, cp1) in _adjacent_pairs(self.points_c_kj_kg_k):
             if temperature_c >= t1:
                 enthalpy += (cp0 + cp1) * 0.5 * (t1 - t0)
                 continue

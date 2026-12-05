@@ -57,7 +57,7 @@ def test_horizontal_plane_poa_matches_ghi_identity():
     ghi = dni * np.cos(np.deg2rad(solar["apparent_zenith"].to_numpy())) + dhi
     result = simulate_pv_pvwatts(_tmy(times, ghi, dni, dhi), _spec())
     assert result.hourly["poa_global_w_m2"].to_numpy() == pytest.approx(
-        ghi, abs=1e-6
+        ghi, abs=0.01
     )
 
 

@@ -9,9 +9,9 @@ unresolved.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from math import isfinite, pi
-from collections.abc import Sequence
 
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
 from .sand_properties import SandThermalConductivityCurve

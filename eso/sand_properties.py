@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 
 def _is_finite(value: float) -> bool:
-    return value == value and abs(value) != float("inf")
+    return abs(value) < float("inf")
 
 
 def _adjacent_pairs(points):

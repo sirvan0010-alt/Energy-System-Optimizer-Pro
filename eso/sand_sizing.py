@@ -43,7 +43,9 @@ class SandBatteryDesignRequest:
             value = getattr(self, name)
             if not isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be finite and > 0")
-        for name in ("void_fraction", "utilization_factor", "fan_efficiency", "heater_efficiency"):
+        if not isfinite(self.void_fraction) or not 0 < self.void_fraction < 1:
+            raise ValueError("void_fraction must be finite and in (0, 1)")
+        for name in ("utilization_factor", "fan_efficiency", "heater_efficiency"):
             value = getattr(self, name)
             if not isfinite(value) or not 0 < value <= 1:
                 raise ValueError(f"{name} must be finite and in (0, 1]")
@@ -139,7 +141,10 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
     heater_input_kw = request.discharge_power_kw_th / request.heater_efficiency
 
     warnings = list(provisional_spec.warnings)
-    if request.maximum_pressure_drop_pa is not None and pressure_drop > request.maximum_pressure_drop_pa:
+    if (
+        request.maximum_pressure_drop_pa is not None
+        and pressure_drop > request.maximum_pressure_drop_pa
+    ):
         warnings.append(
             "Estimated packed-bed pressure drop exceeds the user-specified limit; "
             "change grain size, bed geometry or air-flow architecture."

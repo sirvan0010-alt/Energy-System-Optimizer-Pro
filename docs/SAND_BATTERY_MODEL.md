@@ -147,3 +147,19 @@ solution** and cannot detect a thermodynamically impossible overshoot by
 itself. The separate monotonic-temperature regression tests and time-step
 convergence checks are therefore required. Experimental reference data remain
 necessary to validate predictive accuracy.
+
+
+## Sizing outputs: charge versus discharge
+
+The sizing screen now accepts separate `charge_power_kw_th` and
+`discharge_power_kw_th`, plus separate air temperature changes for each
+direction. It calculates charge and discharge air mass flow, packed-bed
+pressure drop and bed-only fan power independently. Heater electrical input
+is based on the charge thermal power, not the discharge target. If charge
+power is omitted, the screen temporarily assumes it equals discharge power
+and explicitly reports that assumption.
+
+The 5 kPa default pressure-drop rejection status is applied to the larger of
+the charge and discharge packed-bed pressure drops. The air temperature
+changes remain user-supplied screening assumptions; the sizing screen does not
+predict them from a transient cycle.

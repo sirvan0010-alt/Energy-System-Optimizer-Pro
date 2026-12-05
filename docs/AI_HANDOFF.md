@@ -8,7 +8,7 @@
 **Aktuální vývojová větev:** `feat/multi-technology-storage-core`  
 **Pull Request:** https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/pull/1  
 **Stav PR při poslední kontrole:** open, draft, nemerged, mergeable  
-**Head SHA při poslední kontrole:** `2641eee17627eca1652efec00d9cbeb2ba16b5ef`  
+**Head SHA při aktualizaci tohoto handoffu:** `6c379a1ba4de9547321caed36d3824a7acb27d2d`  
 **Base:** `main`  
 **DŮLEŽITÉ:** PR není sloučen do main. Neměnit main ani neslučovat PR bez výslovného souhlasu vlastníka.
 
@@ -32,12 +32,12 @@ Uživatel chce, aby:
 
 ### 1.1 Technologie v rozsahu
 
-**Výroba:**
+**Výroba a přívod energie:**
 - FVE;
-- solární termika;
-- vítr;
-- mikrohydro;
-- biomasa/bioplyn (pouze s řádným modelováním paliva).
+- malá větrná energetika;
+- mikrohydro pouze při doloženém vodním zdroji;
+- elektrická síť a import/export;
+- biomasa jako palivo pro kotle (dřevo, pelety a štěpka podle modelu).
 
 **Elektrická a tepelná akumulace:**
 - LFP/Li-ion;
@@ -54,10 +54,11 @@ Uživatel chce, aby:
 
 **Vytápění/chlazení:**
 - tepelná čerpadla;
-- dřevo;
-- pelety;
-- elektřina;
-- hybridní systémy.
+- odporové elektrické vytápění;
+- kotle na dřevo, pelety a štěpku;
+- LPG kotle;
+- případně zemní plyn a dálkové teplo;
+- chlazení a hybridní systémy.
 
 **Automatizace:**
 - Home Assistant;
@@ -744,3 +745,42 @@ PVGIS 6 je k datu tohoto záznamu publikován jako beta 6.0.2. TMY API má nově
 Reviewed branch `feat/multi-technology-storage-core` at `f43eb75ff3b8b79303ba9769dbb80bdd033c1540` and consolidated the five-engine audit in `docs/ENGINE_AUDIT_DECISIONS_2026-12-05.md` (commit `958fdc53f23e2254298420672c39336d74b586df`). Decisions: SAM/PySAM 8.0.0 = REFERENCE_ONLY; BREOS 0.8.1 = ADAPT as optional worker; EnergyPlus = REFERENCE_ONLY pending a headless IDF POC; Modelica Buildings 14.0.0 = ADAPT candidate pending FMU POC; Modelica Sand = REFERENCE_ONLY pending compatibility and domestic-temperature relevance; OpenTerrace = blocked/reject for distribution until GPL-3.0 vs MIT conflict is resolved in writing and upstream metadata corrected. No external engine is approved as a mandatory dependency. Existing SAM/PySAM and BREOS POCs prove execution/accounting only, not independent physical validation. Next five iterations are specified in the audit report: (1) frozen real-weather PV benchmark, (2) independent battery cases, (3) EnergyPlus tank reference, (4) Modelica Buildings FMU + Modelica Sand compatibility, (5) versioned adapter contract + OpenTerrace disposition.
 
 External review instructions: Grok should receive Task A from `docs/EXTERNAL_AI_REVIEW_TASKS.md`; Claude cannot access this GitHub repo in the user's setup, so the user must upload `docs/CLAUDE_REVIEW_BUNDLE_2026-12-05.md` together with `docs/CLAUDE_SINGLE_REVIEW_PROMPT_2026-12-05.md`. Never claim Claude reviewed live GitHub contents.
+
+
+---
+
+## 13. Reconciled status after external reviews — 2026-12-05
+
+The live repository was checked again after the Grok and Claude reviews. Use `docs/REVIEW_RECONCILIATION_2026-12-05.md` as the current reconciliation record and `docs/ROADMAP.md` as the execution roadmap.
+
+### Current engine decisions
+- pvlib: ADOPT as the main PV calculation library, subject to independent validation.
+- NLR-PySAM / SAM: REFERENCE_ONLY.
+- BREOS: REFERENCE_ONLY (not ADAPT and not a core dependency).
+- EnergyPlus: REFERENCE_ONLY, used as a water-tank reference oracle.
+- Modelica Buildings: REFERENCE_ONLY until a clean-Windows FMU/runtime proof.
+- Modelica Sand: REFERENCE_ONLY and deferred.
+- OpenTerrace: BLOCKED pending written licence clarification and corrected upstream licence declarations; do not vendor or bundle.
+
+### Live-source corrections to Claude's review
+- The repository contains `eso/storage.py`, the `tests/` directory and `integrations/sam/battery_smoke.py`; Claude's supplied bundle did not include them.
+- `eso/system.py` already contains heat-pump COP interpolation, grid-fed heat-pump/electric-boiler dispatch, LPG backup and electrical/thermal/storage residuals. The optimizer did, however, omit a way to pass the configured system/thermal plant into candidate evaluation. This was corrected by adding an optional `system_template` plus weather/grid/timestep inputs and reporting grid/residual metrics.
+- The PVGIS ERA5 pvlib/SAM comparison files exist in `integrations/sam/`. Variant B's +1.9937% annual difference is a diagnostic cross-engine residual, not an accuracy validation; Variant A is -5.3083%.
+- The old handoff claims about solar thermal and biogas are superseded by the explicit exclusions in `docs/ROADMAP.md`: no hydrogen, oil-fired boilers, solar-thermal collectors, gas/biogas cogeneration, biogas CHP or domestic biogas production. LPG boiler remains included.
+
+### Latest implementation commits
+- `b1ae7a872d2b1bb69f2333d799d88fb97b4344f2`: preserve configured thermal plant and grid settings in storage optimizer.
+- `fa17745f4e72f2074a19f2b93539bbee516d1d91`: optimizer regression tests.
+- `600cc40209912293b8cd18eeb985c18d3416777e`: deterministic 1,000-scenario randomized energy-balance test.
+- Documentation reconciliation: `1e933ae32fc705720e0d3722bcef4ccfe99a85b5`, `e049ef7c97d332f9711024b57a1a70197e48b972`, `6c379a1ba4de9547321caed36d3824a7acb27d2d`.
+
+### Next execution order
+1. Confirm CI for the optimizer and randomized balance changes; fix any failures.
+2. Run a clean Windows x64 packaging spike before adding more external engines.
+3. Decompose the PV benchmark and add independent analytical tests.
+4. Complete independent battery tests.
+5. Build and validate ESO's own multi-node water tank; EnergyPlus is the reference oracle.
+6. Defer Modelica FMU, Modelica Sand and OpenTerrace until the water model passes.
+7. Project-document import remains a design-only concept, not current implementation work.
+
+Do not claim a physical model is validated because unit tests or CI pass. Do not merge PR #1 without the owner's explicit approval.

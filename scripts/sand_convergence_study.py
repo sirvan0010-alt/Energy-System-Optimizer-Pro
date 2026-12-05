@@ -26,6 +26,7 @@ def main() -> None:
         initial_temperature_c=100.0,
         maximum_solid_temperature_c=500.0,
         wall_u_value_w_m2_k=0.0,
+        maximum_pressure_drop_pa=None,  # isolate thermal grid error from fan screening
     )
     node_counts = (20, 40, 80, 160, 320, 400)
     runs = {}

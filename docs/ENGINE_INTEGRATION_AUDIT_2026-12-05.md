@@ -24,13 +24,30 @@ For branch `feat/multi-technology-storage-core`, commit `613af46d7eb76c5c973ca23
 | Engine / library | Relevant role | Licence evidence | Integration assessment | Current decision |
 |---|---|---|---|---|
 | NLR-PySAM / SSC | PV, battery and other SAM performance models | PySAM and SSC identify BSD-3-Clause; SAM states redistribution and derivative software are permitted under BSD-3-Clause terms | Python wrapper around native SSC; Windows x64 wheels exist. The tested optional dependency runs on Windows Server 2025 with Python 3.11.9. Pin exact versions and retain notices for all bundled dependencies. | **Proceed with optional adapter POC.** |
-| BREOS | PV + battery simulation, degradation and economics | PyPI project metadata reports BSD-3-Clause; Python >=3.11 | Python-first and potentially convenient for comparison/optimization. Its configuration documents DC-coupled operation and currently rejects AC-coupled configuration; native degradation path is calibrated for LFP. Need inspect exact API, dependencies, weather input and model equations before adapter design. | **Audit next; do not select yet.** |
+| BREOS | PV + battery simulation, degradation and economics | Release v0.8.1 (2026-11-26); BSD-3-Clause in release metadata and checked-in LICENSE; Python >=3.11.5 | Python-first and potentially convenient for comparison/optimization. Core dependencies include NumPy, pandas, pvlib, SciPy and threadpoolctl; optional extras add optimization, weather and plots. Its configuration documents DC-coupled operation and currently rejects AC-coupled configuration; native degradation path is calibrated for LFP. | **Audit next; do not select yet.** |
 | EnergyPlus | Building loads, HVAC and stratified hot/chilled-water tanks | Project describes a permissive BSD-style / BSD-3-like licence | Mature whole-building engine, not a lightweight tank-only library. Stratified tank model includes multiple nodes, vertical conduction, inter-node flow and inversion mixing. Best as a reference engine or optional building-level adapter; assess process/runtime and input-model complexity. | **Run a minimal tank reference case.** |
 | Modelica Buildings Library | Dynamic HVAC, water/ice tanks, PCM, borefields and electrical storage | Official project site identifies 3-Clause BSD; current release reported as 14.0.0 (2026-10-05) | Broad, well-maintained physical component library. Requires a Modelica toolchain/solver and an export/runtime strategy (e.g. FMU) for Windows distribution. Need identify exact stratified tank component and confirm supported OpenModelica version. | **Strong candidate for detailed thermal models; prototype FMU route.** |
 | Modelica Sand Heating Package | Silica-sand thermal storage | Repository LICENSE is BSD 3-Clause | Domain-specific package, but README references Modelica Buildings Library 9.0.0. Compatibility with current Buildings 14.0.0 and present OpenModelica releases is not established. Repository is small and activity evidence is limited. | **Keep as a research/reference candidate; test compatibility before adoption.** |
 | OpenTerrace | Packed-bed thermal storage | **Conflicting upstream evidence:** `LICENSE.txt` contains GPL-3.0, while `pyproject.toml` declares MIT; PyPI metadata also reports MIT. | Pure-Python framework using NumPy, SciPy and Numba. The rights-holder's intended licence for the actual source is unresolved. A package metadata field cannot safely override a contradictory checked-in licence file. | **Blocked for bundling/integration pending written maintainer clarification and repository correction. External use as a benchmark also requires respecting the licence of the copy used.** |
 
 ## Technical observations and risks
+
+### BREOS
+
+- The latest GitHub release checked is v0.8.1, published 2026-11-26. Its release notes explicitly warn that several earlier results may change because of bug fixes in battery thermal behavior, offset-stamped load profiles, leap-year weather handling and other edge cases.
+- The release's `pyproject.toml` declares BSD-3-Clause and Python >=3.11.5. The stable release is the correct initial pin for a reproducible test; do not build against moving `develop`.
+- Core dependencies are NumPy >=2.0, pandas >=2.3.3, pvlib >=0.14,<0.16, SciPy >=1.14 and threadpoolctl >=3.5.0. Optional extras include Numba, matplotlib, pymoo and weather utilities. This is substantially heavier than the ESO core and requires a separate dependency/packaging evaluation.
+- The project uses pvlib for PV modelling and can load custom weather and load profiles. Its README says the location quick-start fetches TMY weather from PVGIS; defaults and external data access must be disabled/replaced for offline, reproducible benchmarks.
+- BREOS v0.8.1 release notes include fixes to battery temperature scaling and timestamp/load-profile alignment. This is a reminder to pin the exact version and preserve provenance; do not assume earlier BREOS outputs are interchangeable.
+- Its configuration reference documents `dc_coupled=True` and says `False` is unsupported. Its native battery degradation model is field-calibrated for LFP; BLAST options have their own chemistry-specific model definitions.
+- Therefore BREOS is a credible comparison candidate for PV + DC-coupled battery scenarios, but not a universal model for every topology or chemistry.
+
+### OpenTerrace licence discrepancy
+
+- The upstream `main/LICENSE.txt` contains the GNU GPL version 3 text.
+- The same upstream branch's `pyproject.toml` declares `license = "MIT"`; PyPI metadata also reports MIT.
+- This is a material conflict. Do not treat either a package metadata field or a checked-in licence file as conclusively resolving the rights-holder's intent. Obtain written maintainer clarification for a pinned commit/release and ask that the repository be corrected before any distribution or integration decision.
+- Until then, OpenTerrace is blocked from bundling/integration. Process separation is not a guaranteed legal workaround. Even external benchmarking must preserve the licence obligations applicable to the copy used.
 
 ### SAM / PySAM
 
@@ -44,7 +61,8 @@ For branch `feat/multi-technology-storage-core`, commit `613af46d7eb76c5c973ca23
 ### BREOS
 
 - The configuration documentation describes `battery_rte` as round-trip efficiency split evenly between charge and discharge.
-- The documented current configuration is DC-coupled; AC-coupled mode is unsupported in that configuration.
+- Release v0.8.1 requires Python >=3.11.5, while ESO currently declares Python >=3.10. Do not silently raise ESO's minimum version; first test a dedicated optional environment or isolated worker.
+- The documented configuration is DC-coupled; AC-coupled mode is unsupported in that configuration.
 - Native battery degradation calibration is described as LFP-specific. Other chemistries must not be represented as equally validated by selecting a generic battery label.
 - A comparison must distinguish energy dispatch, battery state accounting, degradation, PV conversion and economics rather than treating one aggregate score as proof of model equivalence.
 
@@ -88,6 +106,8 @@ For branch `feat/multi-technology-storage-core`, commit `613af46d7eb76c5c973ca23
 - PySAM Battery module reference: https://nrel-pysam.readthedocs.io/en/latest/modules/Battery.html
 - SAM open-source and redistribution terms: https://sam.nlr.gov/sam-open-source.html
 - SSC repository and licence: https://github.com/NatLabRockies/ssc
+- BREOS v0.8.1 release: https://github.com/Str4vinci/breos/releases/tag/v0.8.1
+- BREOS v0.8.1 project metadata: https://github.com/Str4vinci/breos/blob/v0.8.1/pyproject.toml
 - BREOS package metadata: https://pypi.org/project/breos/
 - BREOS configuration reference: https://breos.readthedocs.io/en/latest/getting-started/configuration.html
 - EnergyPlus repository and licence summary: https://github.com/NatLabRockies/EnergyPlus

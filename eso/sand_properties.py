@@ -95,7 +95,7 @@ class SandHeatCapacityCurve:
             return 0.0
 
         enthalpy = 0.0
-        for (t0, cp0), (t1, cp1) in pairwise(self.points_c_kj_kg_k):
+        for (t0, cp0), (t1, cp1) in itertools.pairwise(self.points_c_kj_kg_k):
             if temperature_c >= t1:
                 enthalpy += (cp0 + cp1) * 0.5 * (t1 - t0)
                 continue

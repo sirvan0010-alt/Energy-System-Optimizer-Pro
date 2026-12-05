@@ -4,9 +4,9 @@ import pytest
 
 from eso.sand_properties import SandThermalConductivityCurve
 from eso.thermal_insulation import (
+    calculate_multilayer_cylindrical_heat_loss,
     calculate_sand_bed_cylindrical_heat_loss,
     CylindricalInsulationLayer,
-    calculate_multilayer_cylindrical_heat_loss,
 )
 
 

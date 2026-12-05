@@ -7,6 +7,7 @@ from eso.sand_battery import (
     air_solid_heat_transfer_coefficient_w_m2_k,
     ergun_pressure_drop_pa,
     get_sand_material,
+    particle_reynolds_number,
     simulate_sand_bed,
 )
 
@@ -169,3 +170,14 @@ def test_better_insulation_reduces_idle_thermal_loss():
     )
     assert insulated.total_wall_loss_kwh_th < poorly_insulated.total_wall_loss_kwh_th
     assert insulated.final_solid_temperatures_c[0] > poorly_insulated.final_solid_temperatures_c[0]
+
+
+def test_low_reynolds_extrapolation_is_reported_to_user():
+    spec = SandBedSpec(
+        sand_mass_kg=500,
+        bed_height_m=2,
+        particle_diameter_m=0.0006,
+    )
+    assert particle_reynolds_number(0.05, spec) < 15
+    result = simulate_sand_bed([300], [0.05], spec, timestep_hours=0.1)
+    assert any("outside" in warning for warning in result.warnings)

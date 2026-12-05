@@ -1,6 +1,5 @@
-from pathlib import Path
-
 import pytest
+from pathlib import Path
 
 from eso.sand_calibration import (
     calculate_error_metrics,

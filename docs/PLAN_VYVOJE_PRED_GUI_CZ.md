@@ -123,7 +123,9 @@
 
 - [x] Základní omezení maximální teploty pevné fáze.
 - [x] Upozornění na oblast rizika přeměny alfa/beta křemene od 550 °C v současném screeningovém modelu.
-- [ ] Model vlhkosti a sušení; žádný automatický předpoklad, že materiál je suchý.
+- [x] Přidán softwarový safety-check modul pro teplotní, tlakové, gradientové, vlhkostní, průtokové a senzorové stavy.
+- [x] Přidána předběžná česká FMEA/HAZID tabulka nebezpečí.
+- [ ] Fyzikální model vlhkosti, sušení a odvodu páry; žádný automatický předpoklad, že materiál je suchý.
 - [ ] Bezpečnostní analýza tvorby a odvodu páry, tlaku a konstrukčních rizik.
 - [ ] Limity pláště, izolace, těsnění, topných těles, kabeláže a průchodek.
 - [ ] Poruchy čidel, ventilátoru, čerpadla, topného tělesa a výpadku napájení.
@@ -153,7 +155,7 @@ Bod 1 lze označit za dokončený pouze tehdy, když:
 5. Nabíjení i vybíjení mají nezávisle ověřené úplné energetické bilance.
 6. Konvergence je doložena pro výstupní teplotu i teplotní profil.
 7. Existují analytické a nezávislé referenční testy.
-8. Jsou popsány bezpečnostní limity a poruchové stavy.
+8. Jsou popsány bezpečnostní limity a poruchové stavy. Softwarové safety-checky a předběžná FMEA existují, ale nejsou bezpečnostním PLC ani konstrukčním posouzením.
 9. CI projde na přesném commitu a dokumentace odpovídá implementaci.
 
 **Aktuální stav bodu 1:** rozpracováno. Přidán samostatný ZBS model stagnující vodivosti, křivka vodivosti materiálu s proveniencí, funkce λ_eff(T), šedý radiační model mezi dvěma povrchy, jednofázový LMTD/pinch výměník a ustálený vícevrstvý radiální model izolace; zatím nejsou propojeny s dynamickým teplotním řešičem, protože chybí materiálová křivka vodivosti zrn a validovaný efektivní radiační model pro porézní lože. Teplotně závislé vlastnosti vzduchu jsou nyní integrovány do výpočtu Reynoldsova čísla, Wakao-style přestupu, Ergunovy tlakové ztráty a ventilátorového objemového průtoku v hlavním packed-bed řešiči i do externího elektrického ohřívače vzduchu. Používá se průměrná teplota filmu na krok; pod 300 K se explicitně použije 300 K s varováním, nad 1200 K se výpočet odmítne. Jde o screeningový model, nikoli plnohodnotný proměnný profil vlastností podél lože. Poslední potvrzené CI pro kódový stav na commitu `a290289190e885010d875bf8e3ab4ec3c10c8158` je úspěšné (testy, prostorová konvergenční studie, Ruff). Pozdější dokumentační commit `c2dc08191879c1d91a1733677741e2b32d6c4032` přidal rešerši; CI je nutné ověřit i na aktuálním konci větve. Základ (c_p(T))/entalpie, víceuzlový přestup a Ergunova tlaková ztráta existují. Vícevrstvá izolace, teplotně závislé vlastnosti vzduchu, ověřený (lambda_mathrm{eff}(T)), explicitní sálání, ventilátorová křivka a LMTD/pinch výměník dokončeny nejsou. Skutečné materiálové měření a experimentální validace chybí.

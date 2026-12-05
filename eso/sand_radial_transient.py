@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from math import isfinite, pi
-from typing import Sequence
+from collections.abc import Sequence
 
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
 from .sand_properties import SandThermalConductivityCurve
@@ -90,9 +90,11 @@ def simulate_sand_bed_with_radial_wall(
     node_lateral_area = lateral_area / bed.node_count
     rows = []
     warnings = [
-        "RADIAL_WALL_MODEL: quasi-steady radial bed/insulation resistance coupled "
-        "to transient axial nodes; wall capacitance, end losses and thermal bridges "
-        "are not represented."
+        (
+            "RADIAL_WALL_MODEL: quasi-steady radial bed/insulation resistance coupled "
+            "to transient axial nodes; wall capacitance, end losses and thermal bridges "
+            "are not represented."
+        )
     ]
     out_of_range: list[int] = []
 

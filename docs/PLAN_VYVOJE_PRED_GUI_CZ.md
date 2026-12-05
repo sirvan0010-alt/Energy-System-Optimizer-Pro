@@ -35,6 +35,7 @@
 - [x] Datový objekt materiálové křivky `cp(T)`, integrace entalpie a inverze teplota–entalpie.
 - [x] Kvalitativní štítky dat: měřený zdroj, digitalizovaný graf, screeningový předpoklad.
 - [x] Ilustrační zrnitostní presety; jejich hodnoty jsou výslovně označeny jako předpoklady, nikoli certifikát dodavatele.
+- [x] Striktní importer naměřených křivek cp(T), intrinsické λp(T) a efektivní λeff(T) se zachováním vzorku, šarže, jednotek, metody, zdroje, kvality dat a nejistoty; připravena prázdná CSV šablona.
 - [ ] Definovat konkrétní kandidátní materiály a požadovanou specifikaci: chemické složení, čistota SiO₂, minerální fáze, zrnitostní křivka, tvar zrn, sypná/částicová hustota, vlhkost a nečistoty.
 - [ ] Získat primární datasheety nebo laboratorní DSC/TGA měření pro každý materiál a teplotní rozsah.
 - [ ] Zaznamenávat zdroj, verzi, datum, metodu měření, nejistotu, rozsah platnosti a hash původních dat.
@@ -48,7 +49,7 @@
 - [x] Přidána funkce `packed_bed_effective_conductivity_at_temperature`: λ_eff(T) se počítá z dodané dohledatelné křivky vodivosti částic a teplotně závislé vodivosti vzduchu.
 - [x] Napojena λ_eff(T) na samostatný ustálený radiální model pískového lože + vícevrstvé izolace.
 - [x] Kvazistacionární radiální odpor lože a vícevrstvé izolace je propojen s dynamickými axiálními uzly; ekvivalentní boční UA se aktualizuje podle okamžitého teplotního profilu.
-- [x] Přidán samostatný axiální transportní model: vedení pevné fáze je explicitní vstup, plynová axiální disperze má samostatnou korelaci a Rosselandův radiační člen je volitelný pouze při potvrzeném opticky tlustém režimu.
+- [x] Přidány dvě varianty axiální disperze plynu (Wakao–Kagei a piecewise fluid-phase); dynamický řešič koeficient aktualizuje podle teploty, průtoku, Re a Pr. Axiální vodivost pevné fáze zůstává samostatný explicitní vstup, Rosselandův radiační člen je volitelný pouze při potvrzeném opticky tlustém režimu.
 - [ ] Nahradit ekvivalentní UA plným 2D osově-symetrickým modelem a experimentálně určit axiální i radiální parametry; doplnit kapacitu stěny, tepelné mosty a koncové ztráty.
 - [ ] Oddělit příspěvek vedení přes kontakty zrn, vedení plynem v pórech a radiační přenos.
 - [ ] Zohlednit porozitu, velikost a tvar zrn, kontaktní tlak/strukturu a teplotní rozsah.

@@ -94,10 +94,21 @@ def run_case(
     if discharge_wh <= 0.0:
         raise RuntimeError(f"{coupling} battery did not discharge in the test profile")
 
-    energy_wh = frame["Battery_Energy"].to_numpy(dtype=float)
-    soc = energy_wh / battery.nominal_energy_wh
-    if float(np.min(soc)) < battery.min_soc - 1e-8 or float(np.max(soc)) > battery.max_soc + 1e-8:
-        raise RuntimeError(f"{coupling} SOC escaped the configured bounds")
+    # BREOS distinguishes normalized SOC within the usable temperature/SOH-
+    # derated window from absolute SOC relative to SOH-adjusted nameplate.
+    # Do not infer either by dividing stored Wh by nominal capacity.
+    soc_window = frame["Battery_SOC_Normalized"].to_numpy(dtype=float)
+    soc_absolute = frame["Battery_SOC_Absolute"].to_numpy(dtype=float)
+    if (
+        not np.isfinite(soc_window).all()
+        or not np.isfinite(soc_absolute).all()
+        or float(np.min(soc_window)) < -1e-8
+        or float(np.max(soc_window)) > 1.0 + 1e-8
+    ):
+        raise RuntimeError(
+            f"{coupling} SOC window state is invalid: "
+            f"normalized range {float(np.min(soc_window)):.6f}–{float(np.max(soc_window)):.6f}"
+        )
     if replacements:
         raise RuntimeError(f"{coupling} smoke case unexpectedly replaced the battery")
 
@@ -107,9 +118,11 @@ def run_case(
         "pv_ac_energy_kwh": float(total_pv_wh / 1000.0),
         "battery_charge_path_energy_kwh": charge_wh / 1000.0,
         "battery_ac_discharge_energy_kwh": discharge_wh / 1000.0,
-        "soc_min_pct": float(np.min(soc) * 100.0),
-        "soc_max_pct": float(np.max(soc) * 100.0),
-        "final_soc_pct": float(soc[-1] * 100.0),
+        "soc_usable_window_min_pct": float(np.min(soc_window) * 100.0),
+        "soc_usable_window_max_pct": float(np.max(soc_window) * 100.0),
+        "soc_absolute_min_pct": float(np.min(soc_absolute) * 100.0),
+        "soc_absolute_max_pct": float(np.max(soc_absolute) * 100.0),
+        "soc_absolute_final_pct": float(soc_absolute[-1] * 100.0),
     }
 
 

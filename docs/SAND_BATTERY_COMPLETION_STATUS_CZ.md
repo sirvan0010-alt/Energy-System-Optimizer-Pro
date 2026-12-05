@@ -8,7 +8,7 @@ Tento dokument odděluje implementaci výpočetního jádra od fyzické validace
 
 | # | Úkol | Stav softwaru | Co zůstává mimo samotný kód |
 |---:|---|---|---|
-| 1 | Materiálové vlastnosti filtračního písku | Datový model podporuje zdrojové křivky; přidán striktní CSV importer pro měřené cp(T), λp(T) a λeff(T); dokumentovány veřejné zdroje a rozdíl mezi typickými hodnotami a měřením | Změřit konkrétní výrobek/šarži; bez vzorku nelze poctivě dodat její λ(T) |
+| 1 | Materiálové vlastnosti filtračního písku | Datový model podporuje zdrojové křivky; přidán striktní CSV importer pro měřené cp(T), λp(T) a λeff(T); intrinsická λp(T) se používá přes ZBS a naměřená λeff(T) se nyní může přímo použít v radiálním modelu; dokumentovány veřejné zdroje a rozdíl mezi typickými hodnotami a měřením | Změřit konkrétní výrobek/šarži; bez vzorku nelze poctivě dodat její λ(T) |
 | 2 | Vedení, sálání a axiální disperze | ZBS radiální model, mezizrnové radiační screening, Rosselandův opticky tlustý limit a samostatná axiální disperze | Změřit axiální efektivní vodivost, emisivitu a extinkci; potvrdit rozsah platnosti |
 | 3 | Radiální model v dynamice | Ustálený radiální odpor lože + izolace se přepočítává v každém kroku podle teplot axiálních uzlů a vstupuje do dynamického modelu přes ekvivalentní boční UA | Plný 2D osově-symetrický model s radiálními uzly, kapacitou stěny, víkem/dnem a tepelnými mosty |
 | 4 | LMTD a ventilátor | Křivka ventilátoru určuje průtok; při vybíjení je výstupní vzduch propojen s LMTD výměníkem a sekundárním okruhem | Reálná křivka výrobce, tlakové ztráty celé trasy, řízení otáček, proměnné cp a přechodový výměník |
@@ -25,7 +25,7 @@ Tento dokument odděluje implementaci výpočetního jádra od fyzické validace
 - eso/sand_moisture.py: ohřev vlhkého lože, odpařování, latentní teplo, přehřátí páry a omezení odvodu.
 - eso/energy_balance.py a eso/sand_architecture_balance.py: systémové bilanční účetnictví a adaptéry jednotlivých architektur.
 - eso/sand_calibration.py: striktní CSV import, kontrola experimentálních časových řad, zachování chybějících dat a validační metriky.
-- eso/sand_material_data.py + data/templates/sand_material_characterization.csv: import naměřených materiálových křivek se zachováním šarže, metody, zdroje a nejistoty.
+- eso/sand_material_data.py + data/templates/sand_material_characterization.csv: import naměřených materiálových křivek se zachováním šarže, metody, zdroje a nejistoty; rozlišení intrinsické λ částic a efektivní λ lože.
 - scripts/sand_convergence_matrix.py: víceparametrová numerická konvergenční matice; výsledky 18 scénářů jsou archivovány v SAND_BATTERY_GRID_CONVERGENCE_CS.md.
 
 ## Důležité fyzikální hranice

@@ -190,15 +190,18 @@ def heat_air_electrically(
     if air_specific_heat_j_kg_k <= 0 or air_density_kg_m3 <= 0:
         raise ValueError("Air properties must be > 0")
 
-    requested = min(requested_electrical_power_kw, spec.rated_electrical_power_kw)
     requested_heat_kw = requested_electrical_power_kw * spec.efficiency
+    available_heat_kw = (
+        min(requested_electrical_power_kw, spec.rated_electrical_power_kw)
+        * spec.efficiency
+    )
     max_heat_kw = (
         air_mass_flow_kg_s
         * air_specific_heat_j_kg_k
         * max(0.0, spec.maximum_outlet_air_temperature_c - inlet_air_temperature_c)
         / 1000.0
     )
-    delivered = min(requested_heat_kw, max_heat_kw)
+    delivered = min(available_heat_kw, max_heat_kw)
     outlet = inlet_air_temperature_c + (
         delivered * 1000.0 / (air_mass_flow_kg_s * air_specific_heat_j_kg_k)
     )

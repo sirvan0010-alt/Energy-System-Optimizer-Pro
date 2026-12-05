@@ -60,7 +60,7 @@ A technology being listed does not mean it is automatically suitable or commerci
 - **Time-series engine:** weather, load, generation, storage and dispatch simulation.
 - **Optimizer:** multi-objective sizing and operation; compare cost, autonomy, resilience and emissions.
 - **Catalog:** versioned technology records with source, date, geography and confidence.
-- **PV simulation:** first fixed-plane pvlib 0.16.1 PVWatts simulator with tilt/azimuth, SAPM cell temperature, inverter clipping, DC losses and PVGIS irradiance-offset handling; independent SAM validation remains pending.
+- **PV simulation:** fixed-plane pvlib 0.16.1 PVWatts simulator with Hay-Davies/SAPM defaults and selectable Perez/NOCT-SAM comparison models. A Windows PySAM comparison on the same ERA5 TMY reduced the annual AC difference to about 1.99%; this remains a cross-engine diagnostic, not independent validation. [Comparison results](integrations/sam/PVLIB_SAM_COMPARISON_RESULTS.md).
 - **Weather benchmark:** archived official PVGIS 6 TMY data for a documented Prostějov reference point using both SARAH-3 and explicit ERA5 irradiance sources; the offline parser preserves source-year timestamps, signed irradiance offsets, null-sample quality flags and a separate continuous simulation chronology.
 - **Smart building / HEMS planner:** Loxone, Siemens LOGO!/S7, Home Assistant and generic PLC/EMS options; Czech NT/VT (HDO) and supplier price modelling; schedules for heat, DHW, batteries, EVs and flexible loads; building comfort, ventilation, shading, peak limiting and safe fallback recommendations.
 - **Reports:** comparison of scenarios, bills of materials, assumptions, energy balances and limitations.

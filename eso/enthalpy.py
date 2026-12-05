@@ -186,7 +186,7 @@ def quartz_temperature_from_enthalpy_c(
     reference_temperature_c: float = 20.0,
     *,
     lower_temperature_c: float = -20.0,
-    upper_temperature_c: float = 716.0,
+    upper_temperature_c: float = 1400.0,
 ) -> float:
     """Invert quartz_enthalpy_j_kg with a bounded bisection solve."""
     if not isfinite(enthalpy_j_kg):

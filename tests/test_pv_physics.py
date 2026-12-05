@@ -3,8 +3,6 @@ import pandas as pd
 import pvlib
 import pytest
 
-from datetime import datetime, timezone
-
 from eso.pv import PVSystemSpec, simulate_pv_pvwatts
 from eso.pvgis import PvgisTmy
 

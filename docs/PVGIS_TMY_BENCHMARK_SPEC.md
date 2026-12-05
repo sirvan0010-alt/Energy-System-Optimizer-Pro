@@ -1,6 +1,6 @@
 # PVGIS TMY benchmark fixture — specification
 
-**Status:** specification only; no weather file has yet been downloaded or committed.  
+**Status:** implemented for the initial PVGIS 6 TMY retrieval and parser; two archived fixtures are available. The broader pvlib/SAM comparison remains pending.  
 **Date:** 2026-12-05  
 **Branch:** `feat/multi-technology-storage-core`
 
@@ -25,21 +25,21 @@ Preferred initial source: European Commission Joint Research Centre PVGIS 6 TMY 
 
 `GET https://photovoltaic-geographical-information-system.ec.europa.eu/api/v6/meteorological/typical-meteorological-year`
 
-Query parameters must be confirmed against the live OpenAPI schema before retrieval. PVGIS 6.0.2 is currently identified as beta, so the exact raw response must be archived and never regenerated implicitly during CI.
+Use the official OpenAPI parameter `irradiance_source=ERA5` for the primary comparison fixture; the default `SARAH-3` source is also archived as a secondary comparison. The API's `irradiance_source` parameter is the actual selector (not legacy `raddatabase` or guessed `radiation_database` names). PVGIS 6.0.2 is currently identified as beta, so exact raw responses must be archived and never regenerated implicitly during CI.
 
 Record:
 - full request URL and query parameters;
 - retrieval UTC timestamp;
 - API version and OpenAPI schema version/hash;
 - location and returned elevation;
-- selected radiation database and meteorological database;
+- selected `irradiance_source` value (the fixed meteorological series are returned by the TMY endpoint);
 - method/weighting if configurable;
 - selected source year for each month;
 - returned irradiance time offset and its definition;
 - raw response file and SHA-256;
 - parser/normalizer version and normalized fixture SHA-256.
 
-PVGIS documentation warns that timestamps and irradiance source times are not necessarily identical. Its TMY output includes global horizontal, direct horizontal, diffuse horizontal, direct normal irradiance, dry-bulb temperature, wind velocity, wind direction, pressure and downwelling thermal radiation. The current API release notes describe an explicit irradiance `time_offset`; preserve it and do not assume all series are centred on the same instant. The retrieved 2026-12-05 Prostějov response demonstrated source-year changes at month boundaries (January 2015, February 2016, March 2017, April 2015, May 2016, June 2022, July 2016, August 2017, September 2020, October 2024, November 2017, December 2024).
+PVGIS documentation warns that timestamps and irradiance source times are not necessarily identical. Its TMY output includes global horizontal, direct horizontal, diffuse horizontal, direct normal irradiance, dry-bulb temperature, wind velocity, wind direction, pressure and downwelling thermal radiation. The current API release notes describe an explicit irradiance `time_offset`; preserve it and do not assume all series are centred on the same instant. The retrieved 2026-12-05 default SARAH-3 and explicit ERA5 Prostějov responses both demonstrated source-year changes at month boundaries. The SARAH-3 fixture has 23 nulls each in GHI, direct horizontal and diffuse horizontal irradiance; the ERA5 fixture has no nulls in the fixed series and is the primary PV model input. Both raw payloads and SHA-256 manifests are archived under `data/reference/`.
 
 ## Required normalized fixture
 

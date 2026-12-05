@@ -100,3 +100,21 @@ def test_ideal_capacity_uses_integrated_cp_curve_enthalpy():
     )
     assert spec.ideal_sensible_capacity_kwh_th == pytest.approx(expected_kwh)
     assert spec.ideal_sensible_capacity_kwh_th != pytest.approx(legacy_constant_cp_kwh)
+
+def test_air_inlet_temperature_is_not_limited_by_sand_cp_dataset():
+    curve = variable_curve()
+    spec = SandBedSpec(
+        sand_mass_kg=200.0,
+        bed_height_m=1.5,
+        node_count=1,
+        initial_temperature_c=100.0,
+        ambient_temperature_c=20.0,
+        maximum_solid_temperature_c=500.0,
+        air_solid_heat_transfer_w_m2_k=1.0,
+        heat_capacity_curve=curve,
+    )
+    result = simulate_sand_bed(
+        [650.0], [0.001], spec, timestep_hours=0.0001
+    )
+    assert result.steps[0].air_outlet_temperature_c < 650.0
+    assert result.final_solid_temperatures_c[0] < spec.maximum_solid_temperature_c

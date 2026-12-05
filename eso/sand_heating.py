@@ -11,6 +11,7 @@ from math import ceil, exp, isfinite, pi, sqrt
 
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
 
+
 def _node_energy_kwh(bed: SandBedSpec, temperature_c: float) -> float:
     """Sensible energy of one equal-mass node relative to ambient (kWh_th)."""
     mass = bed.sand_mass_kg / bed.node_count

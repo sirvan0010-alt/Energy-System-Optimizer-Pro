@@ -429,11 +429,30 @@ def simulate_electric_air_heated_sand_bed(
         total_auxiliary_fan_electricity_kwh=sum(
             (
                 pressure
-                * (flow / bed.air_density_kg_m3)
+                * (
+                    flow
+                    / (
+                        air_properties_at_temperature(
+                            (
+                                0.5 * (
+                                    float(inlet_air_temperature_c[index])
+                                    + bed_result.steps[index].air_outlet_temperature_c
+                                )
+                                + 273.15
+                            ),
+                            pressure_pa=bed.air_pressure_pa,
+                            allow_temperature_clamp=True,
+                        ).density_kg_m3
+                        if bed.use_temperature_dependent_air_properties
+                        else bed.air_density_kg_m3
+                    )
+                )
                 / heater.fan_efficiency
                 / 1000.0
             ) * timestep_hours
-            for pressure, flow in zip(total_pressure, air_mass_flow_kg_s)
+            for index, (pressure, flow) in enumerate(
+                zip(total_pressure, air_mass_flow_kg_s)
+            )
         ),
         total_fan_pressure_drop_pa=total_pressure,
     )

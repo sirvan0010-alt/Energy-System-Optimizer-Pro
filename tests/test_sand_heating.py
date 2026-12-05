@@ -385,6 +385,10 @@ def test_embedded_tube_uses_variable_cp_enthalpy_and_closes_balance():
         ) / 3600.0
         for temp in step.sand_temperatures_c
     )
+    stored -= (100 / 5) * (
+        curve.specific_enthalpy_kj_kg(50.0)
+        - curve.specific_enthalpy_kj_kg(20.0)
+    ) / 3600.0 * 5
     assert step.heat_to_sand_kwh_th > 0
     assert step.sand_temperatures_c != (50.0,) * 5
     assert step.wall_loss_kwh_th > 0

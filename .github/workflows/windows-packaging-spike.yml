@@ -1,0 +1,82 @@
+name: Windows packaging spike
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/multi-technology-storage-core
+    paths:
+      - "packaging/pyside6_smoke.py"
+      - ".github/workflows/windows-packaging-spike.yml"
+      - "docs/WINDOWS_PACKAGING_SPIKE.md"
+
+jobs:
+  pyside6-pyinstaller:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pinned packaging tools
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install PySide6==6.12.1 PyInstaller==6.22.3
+          python --version
+          python -m PyInstaller --version
+
+      - name: Build one-folder Windows application
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ESO-Package-Smoke packaging/pyside6_smoke.py
+          if (-not (Test-Path "dist/ESO-Package-Smoke/ESO-Package-Smoke.exe")) {
+            throw "PyInstaller did not create the expected executable."
+          }
+
+      - name: Run packaged app without Python paths or network access
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "dist/ESO-Package-Smoke/ESO-Package-Smoke.exe"
+          $oldPath = $env:PATH
+          $oldQtPlatform = $env:QT_QPA_PLATFORM
+          $oldHttpProxy = $env:HTTP_PROXY
+          $oldHttpsProxy = $env:HTTPS_PROXY
+
+          try {
+            Remove-Item Env:PYTHONHOME -ErrorAction SilentlyContinue
+            Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue
+            $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+            $env:QT_QPA_PLATFORM = "offscreen"
+            $env:HTTP_PROXY = "http://127.0.0.1:9"
+            $env:HTTPS_PROXY = "http://127.0.0.1:9"
+
+            $timer = [System.Diagnostics.Stopwatch]::StartNew()
+            & $exe --smoke-test
+            $exitCode = $LASTEXITCODE
+            $timer.Stop()
+
+            if ($exitCode -ne 0) {
+              throw "Packaged application exited with code $exitCode."
+            }
+
+            $sizeBytes = (Get-ChildItem "dist/ESO-Package-Smoke" -Recurse -File | Measure-Object -Property Length -Sum).Sum
+            $sizeMiB = [math]::Round($sizeBytes / 1MB, 2)
+            $startupMs = $timer.ElapsedMilliseconds
+
+            "### Windows packaging spike" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "- PySide6: 6.12.1" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "- PyInstaller: 6.22.3" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "- Bundle: $sizeMiB MiB" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "- Packaged smoke-test process: $startupMs ms" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "- Python paths removed and proxy set to unreachable localhost endpoint." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          }
+          finally {
+            $env:PATH = $oldPath
+            $env:QT_QPA_PLATFORM = $oldQtPlatform
+            $env:HTTP_PROXY = $oldHttpProxy
+            $env:HTTPS_PROXY = $oldHttpsProxy
+          }

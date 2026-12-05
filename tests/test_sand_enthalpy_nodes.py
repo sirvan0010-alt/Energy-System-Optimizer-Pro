@@ -77,5 +77,6 @@ def test_cp_curve_must_cover_all_configured_solid_temperatures():
             bed_height_m=1.0,
             initial_temperature_c=20.0,
             maximum_solid_temperature_c=700.0,
+            allow_quartz_transition_override=True,
             heat_capacity_curve=curve,
         ).validate()

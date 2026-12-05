@@ -93,6 +93,27 @@ def test_sand_bed_radial_loss_couples_temperature_dependent_zbs_and_insulation()
     )
     assert result.bed_energy_balance_residual_w == pytest.approx(0.0, abs=1e-6)
 
+    radiative_result = calculate_sand_bed_cylindrical_heat_loss(
+        inner_radius_m=0.2,
+        bed_outer_radius_m=0.4,
+        cylinder_length_m=1.0,
+        core_temperature_c=700.0,
+        ambient_temperature_c=20.0,
+        particle_conductivity_curve=curve,
+        void_fraction=0.4,
+        insulation_layers=(
+            CylindricalInsulationLayer("mineral wool", 0.1, 0.05),
+        ),
+        outside_convection_coefficient_w_m2_k=10.0,
+        radiation_gap_length_m=0.001,
+        grain_emissivity=0.8,
+        radiation_view_factor=0.8,
+    )
+    assert (
+        radiative_result.effective_bed_conductivity_w_m_k
+        > result.effective_bed_conductivity_w_m_k
+    )
+
 
 def test_sand_bed_radial_loss_rejects_uncovered_particle_temperature_range():
     curve = SandThermalConductivityCurve(

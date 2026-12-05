@@ -10,6 +10,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import exp, isfinite, pi
 
+from .enthalpy import quartz_enthalpy_j_kg, quartz_specific_heat_j_kg_k, quartz_temperature_from_enthalpy_c
+
 
 @dataclass(frozen=True)
 class SandMaterialPreset:
@@ -68,6 +70,7 @@ class SandBedSpec:
     particle_diameter_m: float = 0.0014
     particle_density_kg_m3: float = 2650.0
     specific_heat_kj_kg_k: float = 0.84
+    specific_heat_model: str = "constant"
     void_fraction: float = 0.40
     node_count: int = 20
     # None selects the Wakao-style packed-bed Nusselt correlation.
@@ -102,6 +105,8 @@ class SandBedSpec:
             value = self.air_solid_heat_transfer_w_m2_k
             if not isfinite(value) or value <= 0:
                 raise ValueError("air_solid_heat_transfer_w_m2_k must be > 0 or None")
+        if self.specific_heat_model not in ("constant", "quartz_nist"):
+            raise ValueError("specific_heat_model must be 'constant' or 'quartz_nist'")
         if not 0 < self.void_fraction < 1:
             raise ValueError("void_fraction must be in (0, 1)")
         if not isinstance(self.node_count, int) or not 1 <= self.node_count <= 500:
@@ -145,12 +150,27 @@ class SandBedSpec:
 
     @property
     def ideal_sensible_capacity_kwh_th(self) -> float:
+        if self.specific_heat_model == "quartz_nist":
+            delta_h = quartz_enthalpy_j_kg(
+                self.maximum_solid_temperature_c, self.ambient_temperature_c
+            )
+            return self.sand_mass_kg * delta_h / 3_600_000.0
         delta = self.maximum_solid_temperature_c - self.ambient_temperature_c
         return self.sand_mass_kg * self.specific_heat_kj_kg_k * delta / 3600.0
+
+    def specific_heat_at_kj_kg_k(self, temperature_c: float) -> float:
+        if self.specific_heat_model == "quartz_nist":
+            return quartz_specific_heat_j_kg_k(temperature_c) / 1000.0
+        return self.specific_heat_kj_kg_k
 
     @property
     def warnings(self) -> tuple[str, ...]:
         result = []
+        if self.specific_heat_model == "quartz_nist":
+            result.append(
+                "quartz_nist uses measured NIST alpha-quartz reference data as a high-purity "
+                "quartz proxy; it is not a batch-specific measurement of commercial sand."
+            )
         if self.maximum_solid_temperature_c >= 550.0:
             result.append(
                 "Quartz undergoes an alpha-beta transition near 573 °C; "
@@ -289,6 +309,51 @@ def simulate_sand_bed(
     node_capacity_kwh_per_k = (
         node_mass * spec.specific_heat_kj_kg_k / 3600.0
     )
+
+    def node_energy_kwh(temperature_c: float) -> float:
+        if spec.specific_heat_model == "quartz_nist":
+            return node_mass * quartz_enthalpy_j_kg(
+                temperature_c, spec.ambient_temperature_c
+            ) / 3_600_000.0
+        return (temperature_c - spec.ambient_temperature_c) * node_capacity_kwh_per_k
+
+    def temperature_from_node_energy(energy_kwh: float) -> float:
+        if spec.specific_heat_model == "quartz_nist":
+            return quartz_temperature_from_enthalpy_c(
+                energy_kwh * 3_600_000.0 / node_mass,
+                spec.ambient_temperature_c,
+                lower_temperature_c=-20.0,
+                upper_temperature_c=716.0,
+            )
+        return spec.ambient_temperature_c + energy_kwh / node_capacity_kwh_per_k
+
+    def wall_cool_node(temperature_c: float, ambient_c: float, ua_w_k: float) -> tuple[float, float]:
+        if ua_w_k == 0 or temperature_c == ambient_c:
+            return temperature_c, 0.0
+        if spec.specific_heat_model == "constant":
+            exponent = ua_w_k * dt_seconds / (
+                node_capacity_kwh_per_k * 3_600_000.0
+            )
+            final = ambient_c + (temperature_c - ambient_c) * exp(-exponent)
+            return final, node_energy_kwh(temperature_c) - node_energy_kwh(final)
+        # Implicit-Euler wall exchange, solved in temperature space. This is
+        # unconditionally stable and closes the discrete energy balance.
+        low, high = sorted((temperature_c, ambient_c))
+        wall_factor = ua_w_k * dt_seconds / 3_600_000.0
+        def residual(candidate_c: float) -> float:
+            return (
+                node_energy_kwh(candidate_c) - node_energy_kwh(temperature_c)
+                + wall_factor * (candidate_c - ambient_c)
+            )
+        for _ in range(80):
+            middle = (low + high) / 2.0
+            value = residual(middle)
+            if value > 0:
+                high = middle
+            else:
+                low = middle
+        final = (low + high) / 2.0
+        return final, node_energy_kwh(temperature_c) - node_energy_kwh(final)
     solid_volume_per_node_m3 = node_mass / spec.particle_density_kg_m3
     particle_area_per_node_m2 = (
         6.0 * solid_volume_per_node_m3 / spec.particle_diameter_m
@@ -311,10 +376,7 @@ def simulate_sand_bed(
         if not isfinite(flow) or flow < 0:
             raise ValueError(f"air_mass_flow_kg_s[{index}] must be finite and >= 0")
 
-        stored_before = sum(
-            (temperature - spec.ambient_temperature_c) * node_capacity_kwh_per_k
-            for temperature in solid
-        )
+        stored_before = sum(node_energy_kwh(temperature) for temperature in solid)
         air_temperature = inlet
         wall_loss_kwh = 0.0
         next_solid = solid.copy()
@@ -351,28 +413,20 @@ def simulate_sand_bed(
                 heat_kwh = heat_w * dt_seconds / 3_600_000.0
             else:
                 heat_kwh = 0.0
-            temperature_after_air = temperature + heat_kwh / node_capacity_kwh_per_k
-
-            # Exact first-order wall cooling avoids explicit-Euler overshoot.
-            wall_exponent = (
-                ua_wall_w_k * dt_seconds
-                / (node_capacity_kwh_per_k * 3_600_000.0)
+            temperature_after_air = temperature_from_node_energy(
+                node_energy_kwh(temperature) + heat_kwh
             )
-            temperature_after_wall = ambient + (
-                temperature_after_air - ambient
-            ) * exp(-wall_exponent)
-            wall_kwh = (
-                (temperature_after_air - temperature_after_wall)
-                * node_capacity_kwh_per_k
+
+            # Constant-cp mode retains the original exact exponential solution;
+            # variable-cp mode uses an implicit enthalpy balance for wall exchange.
+            temperature_after_wall, wall_kwh = wall_cool_node(
+                temperature_after_air, ambient, ua_wall_w_k
             )
             next_solid[node_index] = temperature_after_wall
             wall_loss_kwh += wall_kwh
 
         solid = next_solid
-        stored_after = sum(
-            (temperature - spec.ambient_temperature_c) * node_capacity_kwh_per_k
-            for temperature in solid
-        )
+        stored_after = sum(node_energy_kwh(temperature) for temperature in solid)
         storage_change = stored_after - stored_before
         air_heat_from_inlet_kwh = (
             flow * spec.air_specific_heat_j_kg_k

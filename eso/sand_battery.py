@@ -324,6 +324,18 @@ def simulate_sand_bed(
         ambient_temperature_c = [spec.ambient_temperature_c] * n
     if len(ambient_temperature_c) != n:
         raise ValueError("ambient_temperature_c must match the input series")
+    if spec.heat_capacity_curve is not None:
+        curve = spec.heat_capacity_curve
+        for index, value in enumerate(ambient_temperature_c):
+            if not curve.minimum_temperature_c <= float(value) <= curve.maximum_temperature_c:
+                raise ValueError(
+                    f"ambient_temperature_c[{index}] is outside the cp(T) dataset range"
+                )
+        for index, value in enumerate(inlet_air_temperature_c):
+            if not curve.minimum_temperature_c <= float(value) <= curve.maximum_temperature_c:
+                raise ValueError(
+                    f"inlet_air_temperature_c[{index}] is outside the cp(T) dataset range"
+                )
     if flow_direction is None:
         flow_direction = [1] * n
     if len(flow_direction) != n or any(direction not in (-1, 1) for direction in flow_direction):

@@ -107,12 +107,14 @@ def test_node_count_sensitivity_converges_and_energy_is_conserved():
         "initial_temperature_c": 100,
         "maximum_solid_temperature_c": 500,
         "wall_u_value_w_m2_k": 0,
+        "particle_diameter_m": 0.01,
+        "air_solid_heat_transfer_w_m2_k": 10,
     }
     stored_energies = []
     for nodes in (10, 20, 40, 80):
         result = simulate_sand_bed(
             [450] * 20,
-            [0.03] * 20,
+            [0.5] * 20,
             SandBedSpec(**base, node_count=nodes),
             timestep_hours=0.05,
         )

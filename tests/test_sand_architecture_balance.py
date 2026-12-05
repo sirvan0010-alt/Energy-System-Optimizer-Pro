@@ -1,5 +1,3 @@
-import pytest
-
 from eso.fan_performance import FanCurvePoint, FanPerformanceCurve
 from eso.sand_air_plant import SandAirPlantSpec, simulate_sand_air_plant
 from eso.sand_architecture_balance import (
@@ -20,7 +18,7 @@ from eso.sand_heating import (
 
 
 def bed(**kwargs):
-    values = dict(
+    values = {
         sand_mass_kg=100.0,
         bed_height_m=1.0,
         node_count=8,
@@ -30,7 +28,7 @@ def bed(**kwargs):
         air_solid_heat_transfer_w_m2_k=100.0,
         wall_u_value_w_m2_k=0.1,
         maximum_pressure_drop_pa=None,
-    )
+    }
     values.update(kwargs)
     return SandBedSpec(**values)
 

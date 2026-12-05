@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from math import exp, isfinite, pi
+from math import ceil, exp, isfinite, pi
 
 
 @dataclass(frozen=True)
@@ -334,51 +334,82 @@ def simulate_sand_bed(
             node_indices = range(spec.node_count) if direction == 1 else range(
                 spec.node_count - 1, -1, -1
             )
+            node_capacity_j_k = node_capacity_kwh_per_k * 3_600_000.0
+            exchange_fraction = (
+                air_capacity_rate_w_k * effectiveness * dt_seconds
+                / node_capacity_j_k
+            )
+            # Explicit solid-node updates are substepped so a node can never
+            # receive more than 20% of its thermal capacity-rate coupling in
+            # one substep. This prevents non-physical overshoot at coarse dt.
+            substep_count = max(1, ceil(exchange_fraction / 0.20))
+            if substep_count > 10000:
+                raise ValueError(
+                    "Requested timestep/flow requires more than 10000 stability "
+                    "substeps; reduce timestep_hours or revise the operating point."
+                )
         else:
             air_capacity_rate_w_k = 0.0
             effectiveness = 0.0
             node_indices = range(spec.node_count)
+            substep_count = 1
 
-        for node_index in node_indices:
-            temperature = solid[node_index]
-            if flow > 0:
-                heat_w = (
-                    air_capacity_rate_w_k
-                    * (air_temperature - temperature)
-                    * effectiveness
+        substep_seconds = dt_seconds / substep_count
+        air_heat_from_inlet_kwh = 0.0
+        wall_loss_kwh = 0.0
+        air_temperature = inlet
+        for _ in range(substep_count):
+            next_solid = solid.copy()
+            air_temperature_substep = inlet
+            for node_index in node_indices:
+                temperature = solid[node_index]
+                if flow > 0:
+                    heat_w = (
+                        air_capacity_rate_w_k
+                        * (air_temperature_substep - temperature)
+                        * effectiveness
+                    )
+                    air_temperature_substep -= heat_w / air_capacity_rate_w_k
+                    heat_kwh = heat_w * substep_seconds / 3_600_000.0
+                else:
+                    heat_kwh = 0.0
+                temperature_after_air = (
+                    temperature + heat_kwh / node_capacity_kwh_per_k
                 )
-                air_temperature -= heat_w / air_capacity_rate_w_k
-                heat_kwh = heat_w * dt_seconds / 3_600_000.0
-            else:
-                heat_kwh = 0.0
-            temperature_after_air = temperature + heat_kwh / node_capacity_kwh_per_k
+                wall_exponent = (
+                    ua_wall_w_k * substep_seconds
+                    / (node_capacity_kwh_per_k * 3_600_000.0)
+                )
+                temperature_after_wall = ambient + (
+                    temperature_after_air - ambient
+                ) * exp(-wall_exponent)
+                wall_kwh = (
+                    (temperature_after_air - temperature_after_wall)
+                    * node_capacity_kwh_per_k
+                )
+                next_solid[node_index] = temperature_after_wall
+                wall_loss_kwh += wall_kwh
+            solid = next_solid
+            if flow > 0:
+                air_heat_from_inlet_kwh += (
+                    flow * spec.air_specific_heat_j_kg_k
+                    * (inlet - air_temperature_substep)
+                    * substep_seconds / 3_600_000.0
+                )
+                air_temperature = air_temperature_substep
 
-            # Exact first-order wall cooling avoids explicit-Euler overshoot.
-            wall_exponent = (
-                ua_wall_w_k * dt_seconds
-                / (node_capacity_kwh_per_k * 3_600_000.0)
+        # Report the interval-average outlet temperature, not merely the
+        # final internal substep's outlet temperature.
+        if flow > 0:
+            air_temperature = inlet - (
+                air_heat_from_inlet_kwh * 3_600_000.0
+                / (flow * spec.air_specific_heat_j_kg_k * dt_seconds)
             )
-            temperature_after_wall = ambient + (
-                temperature_after_air - ambient
-            ) * exp(-wall_exponent)
-            wall_kwh = (
-                (temperature_after_air - temperature_after_wall)
-                * node_capacity_kwh_per_k
-            )
-            next_solid[node_index] = temperature_after_wall
-            wall_loss_kwh += wall_kwh
-
-        solid = next_solid
         stored_after = sum(
             (temperature - spec.ambient_temperature_c) * node_capacity_kwh_per_k
             for temperature in solid
         )
         storage_change = stored_after - stored_before
-        air_heat_from_inlet_kwh = (
-            flow * spec.air_specific_heat_j_kg_k
-            * (inlet - air_temperature) * dt_seconds / 3_600_000.0
-        )
-        residual = air_heat_from_inlet_kwh - wall_loss_kwh - storage_change
         pressure_drop = ergun_pressure_drop_pa(flow, spec)
         volumetric_flow_m3_s = flow / spec.air_density_kg_m3
         fan_power_kw = (

@@ -130,7 +130,7 @@ def air_specific_enthalpy_j_kg(
         return cp_reference * (temperature_k - _AIR_TABLE[0][0])
 
     enthalpy = 0.0
-    for left, right in zip(_AIR_TABLE, _AIR_TABLE[1:]):
+    for left, right in pairwise(_AIR_TABLE):
         if temperature_k >= right[0]:
             enthalpy += 0.5 * (left[2] + right[2]) * (right[0] - left[0])
             continue

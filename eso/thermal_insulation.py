@@ -138,18 +138,24 @@ def calculate_multilayer_cylindrical_heat_loss(
                         "does not cover the required operating range"
                     )
 
-                def layer_heat_rate(outer_temperature_c: float) -> float:
+                def layer_heat_rate(
+                    outer_temperature_c: float,
+                    *,
+                    inner_temperature_c: float = current_temperature,
+                    layer_spec: CylindricalInsulationLayer = layer,
+                    log_radius_ratio: float = logarithmic_ratio,
+                ) -> float:
                     mean_temperature_c = 0.5 * (
-                        current_temperature + outer_temperature_c
+                        inner_temperature_c + outer_temperature_c
                     )
-                    conductivity = layer.conductivity_at_temperature_c(
+                    conductivity = layer_spec.conductivity_at_temperature_c(
                         mean_temperature_c
                     )
                     return (
                         2.0 * 3.141592653589793 * cylinder_length_m
                         * conductivity
-                        * (current_temperature - outer_temperature_c)
-                        / logarithmic_ratio
+                        * (inner_temperature_c - outer_temperature_c)
+                        / log_radius_ratio
                     )
 
                 maximum_layer_heat_rate = layer_heat_rate(lower_temperature)

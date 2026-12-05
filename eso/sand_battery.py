@@ -10,6 +10,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil, exp, isfinite, pi
 
+from .sand_properties import SandHeatCapacityCurve
+
 
 @dataclass(frozen=True)
 class SandMaterialPreset:
@@ -69,6 +71,7 @@ class SandBedSpec:
     particle_sphericity: float = 1.0
     particle_density_kg_m3: float = 2650.0
     specific_heat_kj_kg_k: float = 0.84
+    heat_capacity_curve: SandHeatCapacityCurve | None = None
     void_fraction: float = 0.40
     node_count: int = 20
     # None selects the Wakao-style packed-bed Nusselt correlation.
@@ -141,6 +144,14 @@ class SandBedSpec:
             raise ValueError("maximum_pressure_drop_pa must be finite and > 0 or None")
         if self.initial_temperature_c > self.maximum_solid_temperature_c:
             raise ValueError("initial temperature exceeds configured maximum")
+        if self.heat_capacity_curve is not None:
+            curve = self.heat_capacity_curve
+            if not curve.minimum_temperature_c <= self.ambient_temperature_c:
+                raise ValueError("cp(T) curve must cover the ambient reference temperature")
+            if not curve.minimum_temperature_c <= self.initial_temperature_c <= curve.maximum_temperature_c:
+                raise ValueError("cp(T) curve must cover the initial solid temperature")
+            if self.maximum_solid_temperature_c > curve.maximum_temperature_c:
+                raise ValueError("cp(T) curve must cover maximum_solid_temperature_c")
 
     @property
     def bulk_density_kg_m3(self) -> float:
@@ -319,9 +330,27 @@ def simulate_sand_bed(
         raise ValueError("flow_direction must contain one +1 or -1 value per step")
 
     node_mass = spec.sand_mass_kg / spec.node_count
-    node_capacity_kwh_per_k = (
-        node_mass * spec.specific_heat_kj_kg_k / 3600.0
-    )
+
+    def node_enthalpy_kj_kg(temperature_c: float) -> float:
+        if spec.heat_capacity_curve is not None:
+            return spec.heat_capacity_curve.specific_enthalpy_kj_kg(temperature_c)
+        return spec.specific_heat_kj_kg_k * temperature_c
+
+    def node_cp_kj_kg_k(temperature_c: float) -> float:
+        if spec.heat_capacity_curve is not None:
+            return spec.heat_capacity_curve.specific_heat_kj_kg_k(temperature_c)
+        return spec.specific_heat_kj_kg_k
+
+    def node_temperature_from_enthalpy(enthalpy_kj_kg: float) -> float:
+        if spec.heat_capacity_curve is not None:
+            return spec.heat_capacity_curve.temperature_from_specific_enthalpy_kj_kg(enthalpy_kj_kg)
+        return enthalpy_kj_kg / spec.specific_heat_kj_kg_k
+
+    ambient_enthalpy_kj_kg = node_enthalpy_kj_kg(spec.ambient_temperature_c)
+
+    def node_stored_energy_kwh(temperature_c: float) -> float:
+        return node_mass * (node_enthalpy_kj_kg(temperature_c) - ambient_enthalpy_kj_kg) / 3600.0
+
     solid_volume_per_node_m3 = node_mass / spec.particle_density_kg_m3
     particle_area_per_node_m2 = (
         6.0 * solid_volume_per_node_m3
@@ -345,10 +374,7 @@ def simulate_sand_bed(
         if not isfinite(flow) or flow < 0:
             raise ValueError(f"air_mass_flow_kg_s[{index}] must be finite and >= 0")
 
-        stored_before = sum(
-            (temperature - spec.ambient_temperature_c) * node_capacity_kwh_per_k
-            for temperature in solid
-        )
+        stored_before = sum(node_stored_energy_kwh(temperature) for temperature in solid)
         air_temperature = inlet
         wall_loss_kwh = 0.0
         next_solid = solid.copy()
@@ -379,7 +405,8 @@ def simulate_sand_bed(
             node_indices = range(spec.node_count) if direction == 1 else range(
                 spec.node_count - 1, -1, -1
             )
-            node_capacity_j_k = node_capacity_kwh_per_k * 3_600_000.0
+            minimum_node_cp = min(node_cp_kj_kg_k(t) for t in solid)
+            node_capacity_j_k = node_mass * minimum_node_cp * 1000.0
             exchange_fraction = (
                 air_capacity_rate_w_k * effectiveness * dt_seconds
                 / node_capacity_j_k
@@ -418,19 +445,26 @@ def simulate_sand_bed(
                     heat_kwh = heat_w * substep_seconds / 3_600_000.0
                 else:
                     heat_kwh = 0.0
-                temperature_after_air = (
-                    temperature + heat_kwh / node_capacity_kwh_per_k
+                enthalpy_after_air = (
+                    node_enthalpy_kj_kg(temperature)
+                    + heat_kwh * 3600.0 / node_mass
+                )
+                temperature_after_air = node_temperature_from_enthalpy(enthalpy_after_air)
+                cp_at_midpoint = node_cp_kj_kg_k(
+                    0.5 * (temperature_after_air + ambient)
                 )
                 wall_exponent = (
                     ua_wall_w_k * substep_seconds
-                    / (node_capacity_kwh_per_k * 3_600_000.0)
+                    / (node_mass * cp_at_midpoint * 1000.0)
                 )
                 temperature_after_wall = ambient + (
                     temperature_after_air - ambient
                 ) * exp(-wall_exponent)
                 wall_kwh = (
-                    (temperature_after_air - temperature_after_wall)
-                    * node_capacity_kwh_per_k
+                    node_mass
+                    * (node_enthalpy_kj_kg(temperature_after_air)
+                       - node_enthalpy_kj_kg(temperature_after_wall))
+                    / 3600.0
                 )
                 next_solid[node_index] = temperature_after_wall
                 wall_loss_kwh += wall_kwh
@@ -450,10 +484,7 @@ def simulate_sand_bed(
                 air_heat_from_inlet_kwh * 3_600_000.0
                 / (exchange_flow * spec.air_specific_heat_j_kg_k * dt_seconds)
             )
-        stored_after = sum(
-            (temperature - spec.ambient_temperature_c) * node_capacity_kwh_per_k
-            for temperature in solid
-        )
+        stored_after = sum(node_stored_energy_kwh(temperature) for temperature in solid)
         storage_change = stored_after - stored_before
         residual = air_heat_from_inlet_kwh - wall_loss_kwh - storage_change
         pressure_drop = ergun_pressure_drop_pa(flow, spec)

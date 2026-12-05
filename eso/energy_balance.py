@@ -18,7 +18,9 @@ class EnergyBalanceLedger:
     stored_energy_change_kwh_th: float = 0.0
     useful_heat_delivered_kwh_th: float = 0.0
     wall_and_standing_losses_kwh_th: float = 0.0
+    heater_conversion_losses_kwh_th: float = 0.0
     exhaust_or_vapor_enthalpy_kwh_th: float = 0.0
+    auxiliary_energy_dissipation_kwh: float = 0.0
     other_measured_energy_out_kwh: float = 0.0
 
     def validate(self) -> None:
@@ -44,7 +46,9 @@ class EnergyBalanceLedger:
             self.stored_energy_change_kwh_th
             + self.useful_heat_delivered_kwh_th
             + self.wall_and_standing_losses_kwh_th
+            + self.heater_conversion_losses_kwh_th
             + self.exhaust_or_vapor_enthalpy_kwh_th
+            + self.auxiliary_energy_dissipation_kwh
             + self.other_measured_energy_out_kwh
         )
 

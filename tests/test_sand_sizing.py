@@ -108,3 +108,35 @@ def test_sizing_requires_explicit_override_for_quartz_transition_range():
     )
     with pytest.raises(ValueError, match="alpha-beta transition risk zone"):
         design_sand_battery(request)
+
+
+
+def test_sizing_separates_charge_and_discharge_power_and_airflow():
+    request = SandBatteryDesignRequest(
+        usable_capacity_kwh_th=100,
+        usable_temperature_swing_k=300,
+        bed_height_m=2,
+        discharge_power_kw_th=8,
+        charge_power_kw_th=4,
+        air_temperature_drop_k=100,
+        charge_air_temperature_drop_k=200,
+        heater_efficiency=0.90,
+    )
+    result = design_sand_battery(request)
+    assert result.target_charge_power_kw_th == pytest.approx(4)
+    assert result.target_discharge_power_kw_th == pytest.approx(8)
+    assert result.required_air_mass_flow_kg_s == pytest.approx(8000 / (1005 * 100))
+    assert result.required_charge_air_mass_flow_kg_s == pytest.approx(4000 / (1005 * 200))
+    assert result.estimated_heater_electrical_input_kw == pytest.approx(4 / 0.90)
+    assert not result.charge_power_assumed_equal_to_discharge
+
+
+def test_sizing_discloses_when_charge_power_is_assumed_equal_to_discharge():
+    result = design_sand_battery(SandBatteryDesignRequest(
+        usable_capacity_kwh_th=20,
+        usable_temperature_swing_k=200,
+        bed_height_m=1,
+        discharge_power_kw_th=5,
+    ))
+    assert result.charge_power_assumed_equal_to_discharge
+    assert any("assumed equal" in warning for warning in result.warnings)

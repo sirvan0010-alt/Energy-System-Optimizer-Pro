@@ -3,6 +3,7 @@ import pytest
 from eso.thermal_plant import (
     SandThermalModuleSpec,
     SandThermalPlantSpec,
+    SandThermalPlantState,
     SharedHeatExchangerSpec,
     dispatch_thermal_plant_step,
     initial_plant_state,

@@ -9,7 +9,7 @@ unresolved.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import isfinite, pi
 from typing import Sequence
 
@@ -137,12 +137,10 @@ def simulate_sand_bed_with_radial_wall(
             if weighted_temperature_difference > 0
             else 0.0
         )
-        interval_bed = bed.__class__(
-            **{
-                **bed.__dict__,
-                "wall_u_value_w_m2_k": equivalent_u,
-                "wall_loss_area_m2": lateral_area,
-            }
+        interval_bed = replace(
+            bed,
+            wall_u_value_w_m2_k=equivalent_u,
+            wall_loss_area_m2=lateral_area,
         )
         interval = simulate_sand_bed(
             [float(inlet)],

@@ -43,7 +43,8 @@
 
 ## 1.2 Tepelná vodivost lože — (lambda_mathrm{eff}(T))
 
-- [ ] Navrhnout a zdokumentovat model efektivní vodivosti pevného lože.
+- [x] Implementována samostatná funkce základní stagnující efektivní vodivosti podle ZBS cell-modelu (bez nucené disperze a bez sálání); funkce má jednotkové testy.
+- [ ] Integrovat ZBS do dynamického modelu jako λ_eff(T) s doloženou křivkou vodivosti částic.
 - [ ] Oddělit příspěvek vedení přes kontakty zrn, vedení plynem v pórech a radiační přenos.
 - [ ] Zohlednit porozitu, velikost a tvar zrn, kontaktní tlak/strukturu a teplotní rozsah.
 - [ ] Uvést použité korelace a jejich rozsah platnosti; mimo něj vracet varování nebo odmítnout výpočet.
@@ -53,7 +54,8 @@
 
 ## 1.3 Sálání mezi zrny
 
-- [ ] Zvolit fyzikálně obhajitelnou aproximaci radiačního přenosu v porézním loži.
+- [x] Implementován samostatný šedý povrchový model radiačního přenosu mezi dvěma zrny/povrchy s emisivitou, view factorem a explicitní délkou mezery; jde zatím o screeningový pár, nikoliv hotový model porézního lože.
+- [ ] Zvolit a validovat model efektivního radiačního příspěvku v porézním loži a bezpečně jej spojit se ZBS bez dvojího započítání.
 - [ ] Zahrnout emisivitu, charakteristickou velikost zrn, teplotu v kelvinech a optickou/porézní strukturu.
 - [ ] Vyhnout se prostému přičtení radiačního členu bez kontroly dvojího započítání v (lambda_mathrm{eff}).
 - [ ] Ověřit nízkoteplotní limit, vysokoteplotní trend a citlivost na emisivitu.
@@ -150,7 +152,7 @@ Bod 1 lze označit za dokončený pouze tehdy, když:
 8. Jsou popsány bezpečnostní limity a poruchové stavy.
 9. CI projde na přesném commitu a dokumentace odpovídá implementaci.
 
-**Aktuální stav bodu 1:** rozpracováno. Teplotně závislé vlastnosti vzduchu jsou nyní integrovány do výpočtu Reynoldsova čísla, Wakao-style přestupu, Ergunovy tlakové ztráty a ventilátorového objemového průtoku v hlavním packed-bed řešiči. Používá se průměrná teplota filmu na krok; pod 300 K se explicitně použije 300 K s varováním, nad 1200 K se výpočet odmítne. Jde o screeningový model, nikoli plnohodnotný proměnný profil vlastností podél lože. Poslední potvrzené CI pro kódový stav na commitu `a290289190e885010d875bf8e3ab4ec3c10c8158` je úspěšné (testy, prostorová konvergenční studie, Ruff). Pozdější dokumentační commit `c2dc08191879c1d91a1733677741e2b32d6c4032` přidal rešerši; CI je nutné ověřit i na aktuálním konci větve. Základ (c_p(T))/entalpie, víceuzlový přestup a Ergunova tlaková ztráta existují. Vícevrstvá izolace, teplotně závislé vlastnosti vzduchu, ověřený (lambda_mathrm{eff}(T)), explicitní sálání, ventilátorová křivka a LMTD/pinch výměník dokončeny nejsou. Skutečné materiálové měření a experimentální validace chybí.
+**Aktuální stav bodu 1:** rozpracováno. Přidán samostatný ZBS model stagnující vodivosti a samostatný šedý radiační model mezi dvěma povrchy; zatím nejsou propojeny s dynamickým teplotním řešičem, protože chybí materiálová křivka vodivosti zrn a validovaný efektivní radiační model pro porézní lože. Teplotně závislé vlastnosti vzduchu jsou nyní integrovány do výpočtu Reynoldsova čísla, Wakao-style přestupu, Ergunovy tlakové ztráty a ventilátorového objemového průtoku v hlavním packed-bed řešiči. Používá se průměrná teplota filmu na krok; pod 300 K se explicitně použije 300 K s varováním, nad 1200 K se výpočet odmítne. Jde o screeningový model, nikoli plnohodnotný proměnný profil vlastností podél lože. Poslední potvrzené CI pro kódový stav na commitu `a290289190e885010d875bf8e3ab4ec3c10c8158` je úspěšné (testy, prostorová konvergenční studie, Ruff). Pozdější dokumentační commit `c2dc08191879c1d91a1733677741e2b32d6c4032` přidal rešerši; CI je nutné ověřit i na aktuálním konci větve. Základ (c_p(T))/entalpie, víceuzlový přestup a Ergunova tlaková ztráta existují. Vícevrstvá izolace, teplotně závislé vlastnosti vzduchu, ověřený (lambda_mathrm{eff}(T)), explicitní sálání, ventilátorová křivka a LMTD/pinch výměník dokončeny nejsou. Skutečné materiálové měření a experimentální validace chybí.
 
 ---
 

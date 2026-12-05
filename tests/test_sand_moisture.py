@@ -1,11 +1,11 @@
 import pytest
 
-from eso.sand_properties import SandHeatCapacityCurve
 from eso.sand_moisture import (
     SandMoistureSpec,
     initial_moisture_state,
     simulate_moisture_step,
 )
+from eso.sand_properties import SandHeatCapacityCurve
 
 
 def test_moisture_heating_and_evaporation_energy_balance_closes():

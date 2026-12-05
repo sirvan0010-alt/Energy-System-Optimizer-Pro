@@ -119,6 +119,14 @@ def evaluate_sand_safety(
     for name, value in scalar_inputs:
         if not isfinite(value):
             trips.append(f"INVALID_{name.upper()}")
+    if state.vessel_pressure_pa <= 0:
+        trips.append("INVALID_VESSEL_PRESSURE")
+    if state.air_mass_flow_kg_s < 0:
+        trips.append("INVALID_AIR_MASS_FLOW")
+    if state.heater_electrical_power_kw < 0:
+        trips.append("INVALID_HEATER_POWER")
+    if not isinstance(state.fan_running, bool):
+        trips.append("INVALID_FAN_STATUS")
 
     if isfinite(state.sheath_temperature_c) and (
         state.sheath_temperature_c > limits.maximum_sheath_temperature_c
@@ -157,14 +165,16 @@ def evaluate_sand_safety(
         ):
             warnings.append("MOISTURE_PRESENT_REQUIRES_VAPOUR_AND_PRESSURE_ASSESSMENT")
 
-    if state.sensor_validity and not all(state.sensor_validity):
+    if not state.sensor_validity:
+        warnings.append("SENSOR_VALIDITY_NOT_PROVIDED")
+    elif not all(state.sensor_validity):
         trips.append("SENSOR_VALIDITY_FAILURE")
 
     unique_trips = tuple(dict.fromkeys(trips))
     unique_warnings = tuple(dict.fromkeys(warnings))
     return SandSafetyResult(
         status="TRIP" if unique_trips else "WARNING" if unique_warnings else "OK",
-        safe_to_operate=not unique_trips,
+        safe_to_operate=not unique_trips and not unique_warnings,
         trip_reasons=unique_trips,
         warnings=unique_warnings,
         maximum_bed_temperature_c=maximum_bed_temperature,

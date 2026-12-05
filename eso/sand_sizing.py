@@ -26,6 +26,7 @@ class SandBatteryDesignRequest:
     utilization_factor: float = 0.85
     node_count: int = 20
     ambient_temperature_c: float = 20.0
+    allow_quartz_transition_override: bool = False
     wall_u_value_w_m2_k: float = 0.20
     fan_efficiency: float = 0.60
     heater_efficiency: float = 0.98
@@ -125,6 +126,7 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
         maximum_solid_temperature_c=(
             request.ambient_temperature_c + request.usable_temperature_swing_k
         ),
+        allow_quartz_transition_override=request.allow_quartz_transition_override,
         fan_efficiency=request.fan_efficiency,
     )
     provisional_spec.validate()

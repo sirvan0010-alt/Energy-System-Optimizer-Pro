@@ -12,6 +12,7 @@ from eso.sand_heating import (
     heat_air_electrically,
     simulate_electric_air_heated_sand_bed,
     simulate_embedded_tube_sand_bed,
+    simulate_protected_direct_heater_sand_bed,
     size_cylindrical_element,
 )
 
@@ -226,3 +227,94 @@ def test_three_architectures_can_be_run_from_same_initial_sand_state():
     assert result.protected_direct.steps[0].delivered_heat_kw_th > 0
     assert result.electric_hot_air.bed.total_air_heat_to_solid_kwh_th > 0
     assert result.embedded_tube.total_heat_to_sand_kwh_th > 0
+
+
+
+def test_electric_air_heater_fails_safe_when_airflow_is_zero():
+    heater = ElectricAirHeaterSpec(
+        rated_electrical_power_kw=6,
+        maximum_outlet_air_temperature_c=500,
+    )
+    result = heat_air_electrically(100, 0.0, 4.0, heater)
+    assert result.status == "NO_FLOW_HEATER_INHIBITED"
+    assert result.actual_electrical_power_kw == 0
+    assert result.delivered_heat_kw_th == 0
+    assert result.unmet_heat_kw_th == pytest.approx(4.0 * heater.efficiency)
+    assert result.fan_electric_power_kw == 0
+
+
+def test_electric_hot_air_simulation_accepts_idle_steps_and_inhibits_heater():
+    bed = SandBedSpec(
+        sand_mass_kg=100,
+        bed_height_m=1,
+        node_count=8,
+        initial_temperature_c=100,
+        maximum_solid_temperature_c=500,
+    )
+    heater = ElectricAirHeaterSpec(
+        rated_electrical_power_kw=6,
+        maximum_outlet_air_temperature_c=450,
+    )
+    result = simulate_electric_air_heated_sand_bed(
+        [20, 20],
+        [0.0, 0.0],
+        [4.0, 0.0],
+        bed,
+        heater,
+        timestep_hours=1.0,
+    )
+    assert all(step.status == "NO_FLOW_HEATER_INHIBITED" for step in result.heater_steps)
+    assert result.total_heater_electricity_kwh == 0
+    assert all(step.air_heat_to_solid_kwh_th == 0 for step in result.bed.steps)
+
+
+def test_embedded_tube_coarse_timestep_cannot_overshoot_fluid_temperature():
+    bed = SandBedSpec(
+        sand_mass_kg=100,
+        bed_height_m=1,
+        node_count=1,
+        initial_temperature_c=20,
+        maximum_solid_temperature_c=600, allow_quartz_transition_override=True,
+        wall_u_value_w_m2_k=0,
+    )
+    tube = EmbeddedTubeSpec(
+        tube_outer_diameter_m=0.025,
+        tube_inner_diameter_m=0.021,
+        total_tube_length_m=30,
+        overall_heat_transfer_w_m2_k=500,
+        fluid_density_kg_m3=1.2,
+        fluid_specific_heat_j_kg_k=1005,
+        fluid_dynamic_viscosity_pa_s=1.81e-5,
+    )
+    result = simulate_embedded_tube_sand_bed(
+        [500], [0.1], bed, tube, timestep_hours=1.0
+    )
+    step = result.steps[0]
+    assert 20 <= step.sand_temperatures_c[0] <= 500
+    assert 20 <= step.fluid_outlet_temperature_c <= 500
+    assert abs(step.energy_balance_residual_kwh) < 1e-9
+
+
+
+def test_protected_direct_heater_long_step_respects_hottest_node_sheath_limit():
+    bed = SandBedSpec(
+        sand_mass_kg=10,
+        bed_height_m=0.5,
+        node_count=10,
+        initial_temperature_c=100,
+        maximum_solid_temperature_c=700,
+        allow_quartz_transition_override=True,
+        wall_u_value_w_m2_k=0,
+    )
+    heater = ProtectedDirectHeaterSpec(
+        rated_electrical_power_kw=100,
+        number_of_elements=4,
+        heat_transfer_area_per_element_m2=0.5,
+        overall_heat_transfer_w_m2_k=10000,
+        maximum_sheath_temperature_c=650,
+    )
+    result = simulate_protected_direct_heater_sand_bed(
+        [100], bed, heater, timestep_hours=1.0
+    )
+    assert max(result.final_sand_temperatures_c) <= 650 + 1e-8
+    assert result.steps[0].actual_electrical_power_kw < 100

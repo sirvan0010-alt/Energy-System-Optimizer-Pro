@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from math import exp, isfinite, pi, sqrt
+from math import ceil, exp, isfinite, pi, sqrt
 
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
 
@@ -96,7 +96,12 @@ def size_cylindrical_element(
     *,
     element_count: int = 1,
 ) -> ElementSizing:
-    """Estimate one element and total bank power from active surface loading."""
+    """Estimate catalogue surface-loading power, not a sand-immersed element rating.
+
+    Manufacturer furnace surface-loading ranges are context-specific. This
+    arithmetic must not be interpreted as a validated rating for elements
+    installed in or thermally coupled to a packed sand bed.
+    """
     values = (diameter_mm, heated_length_m, surface_loading_w_cm2)
     if any(not isfinite(value) or value <= 0 for value in values):
         raise ValueError("Element dimensions and surface loading must be finite and > 0")
@@ -203,6 +208,7 @@ class ElectricAirHeaterStep:
     unmet_heat_kw_th: float
     pressure_drop_pa: float
     fan_electric_power_kw: float
+    status: str = "OK"
 
 
 def heat_air_electrically(
@@ -225,10 +231,23 @@ def heat_air_electrically(
     ):
         if not isfinite(value):
             raise ValueError(f"{name} must be finite")
-    if air_mass_flow_kg_s <= 0 or requested_electrical_power_kw < 0:
-        raise ValueError("Air mass flow must be > 0 and requested power >= 0")
+    if air_mass_flow_kg_s < 0 or requested_electrical_power_kw < 0:
+        raise ValueError("Air mass flow must be >= 0 and requested power >= 0")
     if air_specific_heat_j_kg_k <= 0 or air_density_kg_m3 <= 0:
         raise ValueError("Air properties must be > 0")
+    if air_mass_flow_kg_s == 0:
+        # Fail-safe interlock: no airflow means no heater energization.
+        return ElectricAirHeaterStep(
+            inlet_air_temperature_c=inlet_air_temperature_c,
+            outlet_air_temperature_c=inlet_air_temperature_c,
+            requested_electrical_power_kw=requested_electrical_power_kw,
+            actual_electrical_power_kw=0.0,
+            delivered_heat_kw_th=0.0,
+            unmet_heat_kw_th=requested_electrical_power_kw * spec.efficiency,
+            pressure_drop_pa=0.0,
+            fan_electric_power_kw=0.0,
+            status="NO_FLOW_HEATER_INHIBITED",
+        )
 
     requested_heat_kw = requested_electrical_power_kw * spec.efficiency
     available_heat_kw = (
@@ -406,16 +425,27 @@ def simulate_protected_direct_heater_sand_bed(
             (temperature - bed.ambient_temperature_c) * node_capacity_kwh_k
             for temperature in sand
         )
-        mean_sand_temperature = sum(sand) / len(sand)
+        maximum_sand_temperature = max(sand)
         requested_heat_kw = requested_power * heater.efficiency
         available_heat_kw = (
             min(requested_power, heater.rated_electrical_power_kw) * heater.efficiency
         )
-        transfer_limit_kw = max(
-            0.0,
-            ua_heater * (heater.maximum_sheath_temperature_c - mean_sand_temperature)
-            / 1000.0,
+        total_bed_capacity_j_k = (
+            bed.sand_mass_kg * bed.specific_heat_kj_kg_k * 1000.0
         )
+        sheath_temperature_headroom_k = max(
+            0.0, heater.maximum_sheath_temperature_c - maximum_sand_temperature
+        )
+        # Exact first-order transfer bound for a fixed maximum sheath
+        # temperature. Using the hottest node prevents the uniform-node
+        # approximation from driving any node above the sheath limit.
+        maximum_transfer_energy_kwh = (
+            total_bed_capacity_j_k
+            * sheath_temperature_headroom_k
+            * (1.0 - exp(-ua_heater * dt_seconds / total_bed_capacity_j_k))
+            / 3_600_000.0
+        )
+        transfer_limit_kw = maximum_transfer_energy_kwh / timestep_hours
         delivered_heat_kw = min(available_heat_kw, transfer_limit_kw)
         actual_power_kw = delivered_heat_kw / heater.efficiency
         heat_per_node_kwh = delivered_heat_kw * timestep_hours / bed.node_count
@@ -615,28 +645,58 @@ def simulate_embedded_tube_sand_bed(
         if flow > 0:
             capacity_rate = flow * tube.fluid_specific_heat_j_kg_k
             effectiveness = 1.0 - exp(-ua_per_node / capacity_rate)
+            node_capacity_j_k = node_capacity_kwh_k * 3_600_000.0
+            exchange_fraction = (
+                capacity_rate * effectiveness * dt_seconds / node_capacity_j_k
+            )
+            substep_count = max(1, ceil(exchange_fraction / 0.20))
+            if substep_count > 10000:
+                raise ValueError(
+                    "Requested timestep/flow requires more than 10000 stability "
+                    "substeps; reduce timestep_hours or revise the operating point."
+                )
         else:
             capacity_rate = 0.0
             effectiveness = 0.0
-        updated = sand.copy()
-        for j in indices:
+            substep_count = 1
+
+        substep_seconds = dt_seconds / substep_count
+        heat_from_fluid_kwh = 0.0
+        wall_loss_kwh = 0.0
+        fluid_out = float(inlet)
+        for _ in range(substep_count):
+            updated = sand.copy()
+            fluid_out_substep = float(inlet)
+            for j in indices:
+                if flow > 0:
+                    heat_w = capacity_rate * (fluid_out_substep - sand[j]) * effectiveness
+                    fluid_out_substep -= heat_w / capacity_rate
+                    heat_kwh = heat_w * substep_seconds / 3_600_000.0
+                else:
+                    heat_kwh = 0.0
+                after_exchange = sand[j] + heat_kwh / node_capacity_kwh_k
+                wall_exponent = wall_ua_per_node * substep_seconds / (
+                    node_capacity_kwh_k * 3_600_000.0
+                )
+                after_wall = bed.ambient_temperature_c + (
+                    after_exchange - bed.ambient_temperature_c
+                ) * exp(-wall_exponent)
+                wall_loss_kwh += (after_exchange - after_wall) * node_capacity_kwh_k
+                updated[j] = after_wall
+            sand = updated
             if flow > 0:
-                heat_w = capacity_rate * (fluid_out - sand[j]) * effectiveness
-                fluid_out -= heat_w / capacity_rate
-                heat_kwh = heat_w * dt_seconds / 3_600_000.0
-                heat_from_fluid_kwh += heat_kwh
-            else:
-                heat_kwh = 0.0
-            after_exchange = sand[j] + heat_kwh / node_capacity_kwh_k
-            wall_exponent = wall_ua_per_node * dt_seconds / (
-                node_capacity_kwh_k * 3_600_000.0
+                heat_from_fluid_kwh += (
+                    capacity_rate * (float(inlet) - fluid_out_substep)
+                    * substep_seconds / 3_600_000.0
+                )
+                fluid_out = fluid_out_substep
+
+        # Interval-average outlet temperature consistent with integrated heat.
+        if flow > 0:
+            fluid_out = float(inlet) - (
+                heat_from_fluid_kwh * 3_600_000.0
+                / (flow * tube.fluid_specific_heat_j_kg_k * dt_seconds)
             )
-            after_wall = bed.ambient_temperature_c + (
-                after_exchange - bed.ambient_temperature_c
-            ) * exp(-wall_exponent)
-            wall_loss_kwh += (after_exchange - after_wall) * node_capacity_kwh_k
-            updated[j] = after_wall
-        sand = updated
         after = sum(
             (temp - bed.ambient_temperature_c) * node_capacity_kwh_k for temp in sand
         )
@@ -694,9 +754,12 @@ def compare_sand_heating_architectures(
 
     The hot-air and tube circuits have separate fluid schedules because their
     mass flow, heat capacity and pressure characteristics need not be equal.
-    Results are comparable in stored heat, electrical/auxiliary energy and
-    temperature distribution, but only when the caller supplies equivalent
-    scenario boundaries and a consistent initial bed.
+    Stored heat and temperature distributions can be compared when scenario
+    boundaries are equivalent. Direct and hot-air cases report their electrical
+    heater input. The embedded-tube case reports only pump/blower parasitics;
+    its upstream thermal-source energy and any electricity used to create that
+    heat are NOT modelled, so total electrical-input comparisons are invalid
+    unless the caller adds that external source separately.
     """
     series_lengths = {
         len(requested_electrical_power_kw),

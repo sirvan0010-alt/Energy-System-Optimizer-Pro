@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from math import exp, isfinite, pi
+from math import ceil, exp, isfinite, pi
 
 
 @dataclass(frozen=True)
@@ -66,6 +66,7 @@ class SandBedSpec:
     sand_mass_kg: float
     bed_height_m: float
     particle_diameter_m: float = 0.0014
+    particle_sphericity: float = 1.0
     particle_density_kg_m3: float = 2650.0
     specific_heat_kj_kg_k: float = 0.84
     void_fraction: float = 0.40
@@ -77,16 +78,19 @@ class SandBedSpec:
     ambient_temperature_c: float = 20.0
     initial_temperature_c: float = 20.0
     maximum_solid_temperature_c: float = 500.0
+    allow_quartz_transition_override: bool = False
     air_density_kg_m3: float = 1.20
     air_specific_heat_j_kg_k: float = 1005.0
     air_dynamic_viscosity_pa_s: float = 1.81e-5
     fan_efficiency: float = 0.60
+    maximum_pressure_drop_pa: float | None = 5000.0
 
     def validate(self) -> None:
         positive = (
             "sand_mass_kg",
             "bed_height_m",
             "particle_diameter_m",
+            "particle_sphericity",
             "particle_density_kg_m3",
             "specific_heat_kj_kg_k",
             "air_thermal_conductivity_w_m_k",
@@ -104,6 +108,8 @@ class SandBedSpec:
                 raise ValueError("air_solid_heat_transfer_w_m2_k must be > 0 or None")
         if not 0 < self.void_fraction < 1:
             raise ValueError("void_fraction must be in (0, 1)")
+        if self.particle_sphericity > 1:
+            raise ValueError("particle_sphericity must be in (0, 1]")
         if not isinstance(self.node_count, int) or not 1 <= self.node_count <= 500:
             raise ValueError("node_count must be an integer in [1, 500]")
         if not isfinite(self.wall_u_value_w_m2_k) or self.wall_u_value_w_m2_k < 0:
@@ -117,8 +123,22 @@ class SandBedSpec:
                 raise ValueError(f"{name} must be finite")
         if self.maximum_solid_temperature_c <= self.ambient_temperature_c:
             raise ValueError("maximum_solid_temperature_c must exceed ambient")
+        if (
+            self.maximum_solid_temperature_c >= 550.0
+            and not self.allow_quartz_transition_override
+        ):
+            raise ValueError(
+                "Silica/quartz maximum temperature reaches the alpha-beta transition "
+                "risk zone (>=550 °C). Set allow_quartz_transition_override=True only "
+                "for an explicitly reviewed research scenario; this is not a safety approval."
+            )
         if not 0 < self.fan_efficiency <= 1:
             raise ValueError("fan_efficiency must be in (0, 1]")
+        if self.maximum_pressure_drop_pa is not None and (
+            not isfinite(self.maximum_pressure_drop_pa)
+            or self.maximum_pressure_drop_pa <= 0
+        ):
+            raise ValueError("maximum_pressure_drop_pa must be finite and > 0 or None")
         if self.initial_temperature_c > self.maximum_solid_temperature_c:
             raise ValueError("initial temperature exceeds configured maximum")
 
@@ -223,6 +243,13 @@ def air_solid_heat_transfer_coefficient_w_m2_k(
     if mass_flow_kg_s == 0:
         return 0.0
     reynolds = particle_reynolds_number(mass_flow_kg_s, spec)
+    if reynolds < 15 or reynolds > 8500:
+        raise ValueError(
+            f"Wakao-style correlation is outside its stated particle-Re range "
+            f"(Re_p={reynolds:.3g}; accepted screening interval 15–8500). "
+            "Supply an independently justified air_solid_heat_transfer_w_m2_k "
+            "or change the operating point."
+        )
     prandtl = (
         spec.air_specific_heat_j_kg_k
         * spec.air_dynamic_viscosity_pa_s
@@ -246,11 +273,13 @@ def ergun_pressure_drop_pa(mass_flow_kg_s: float, spec: SandBedSpec) -> float:
     diameter = spec.particle_diameter_m
     viscous = (
         150.0 * spec.air_dynamic_viscosity_pa_s * (1.0 - epsilon) ** 2
-        / (epsilon**3 * diameter**2) * velocity
+        / (
+            epsilon**3 * diameter**2 * spec.particle_sphericity**2
+        ) * velocity
     )
     inertial = (
         1.75 * spec.air_density_kg_m3 * (1.0 - epsilon)
-        / (epsilon**3 * diameter) * velocity**2
+        / (epsilon**3 * diameter * spec.particle_sphericity) * velocity**2
     )
     return (viscous + inertial) * spec.bed_height_m
 
@@ -291,7 +320,8 @@ def simulate_sand_bed(
     )
     solid_volume_per_node_m3 = node_mass / spec.particle_density_kg_m3
     particle_area_per_node_m2 = (
-        6.0 * solid_volume_per_node_m3 / spec.particle_diameter_m
+        6.0 * solid_volume_per_node_m3
+        / (spec.particle_diameter_m * spec.particle_sphericity)
     )
     wall_area_per_node_m2 = spec.external_area_m2 / spec.node_count
     ua_wall_w_k = spec.wall_u_value_w_m2_k * wall_area_per_node_m2
@@ -319,14 +349,6 @@ def simulate_sand_bed(
         wall_loss_kwh = 0.0
         next_solid = solid.copy()
         if flow > 0:
-            if spec.air_solid_heat_transfer_w_m2_k is None:
-                reynolds = particle_reynolds_number(flow, spec)
-                if reynolds < 15 or reynolds > 8500:
-                    simulation_warnings.append(
-                        "The Wakao-style heat-transfer correlation is being used outside "
-                        "its commonly reported particle-Reynolds range (about 15–8500); "
-                        "treat h as uncertain and verify against data."
-                    )
             air_capacity_rate_w_k = flow * spec.air_specific_heat_j_kg_k
             h = air_solid_heat_transfer_coefficient_w_m2_k(flow, spec)
             ua_air_w_k = h * particle_area_per_node_m2
@@ -334,52 +356,93 @@ def simulate_sand_bed(
             node_indices = range(spec.node_count) if direction == 1 else range(
                 spec.node_count - 1, -1, -1
             )
+            node_capacity_j_k = node_capacity_kwh_per_k * 3_600_000.0
+            exchange_fraction = (
+                air_capacity_rate_w_k * effectiveness * dt_seconds
+                / node_capacity_j_k
+            )
+            # Explicit solid-node updates are substepped so a node can never
+            # receive more than 20% of its thermal capacity-rate coupling in
+            # one substep. This prevents non-physical overshoot at coarse dt.
+            substep_count = max(1, ceil(exchange_fraction / 0.20))
+            if substep_count > 10000:
+                raise ValueError(
+                    "Requested timestep/flow requires more than 10000 stability "
+                    "substeps; reduce timestep_hours or revise the operating point."
+                )
         else:
             air_capacity_rate_w_k = 0.0
             effectiveness = 0.0
             node_indices = range(spec.node_count)
+            substep_count = 1
 
-        for node_index in node_indices:
-            temperature = solid[node_index]
-            if flow > 0:
-                heat_w = (
-                    air_capacity_rate_w_k
-                    * (air_temperature - temperature)
-                    * effectiveness
+        substep_seconds = dt_seconds / substep_count
+        air_heat_from_inlet_kwh = 0.0
+        wall_loss_kwh = 0.0
+        air_temperature = inlet
+        for _ in range(substep_count):
+            next_solid = solid.copy()
+            air_temperature_substep = inlet
+            for node_index in node_indices:
+                temperature = solid[node_index]
+                if flow > 0:
+                    heat_w = (
+                        air_capacity_rate_w_k
+                        * (air_temperature_substep - temperature)
+                        * effectiveness
+                    )
+                    air_temperature_substep -= heat_w / air_capacity_rate_w_k
+                    heat_kwh = heat_w * substep_seconds / 3_600_000.0
+                else:
+                    heat_kwh = 0.0
+                temperature_after_air = (
+                    temperature + heat_kwh / node_capacity_kwh_per_k
                 )
-                air_temperature -= heat_w / air_capacity_rate_w_k
-                heat_kwh = heat_w * dt_seconds / 3_600_000.0
-            else:
-                heat_kwh = 0.0
-            temperature_after_air = temperature + heat_kwh / node_capacity_kwh_per_k
+                wall_exponent = (
+                    ua_wall_w_k * substep_seconds
+                    / (node_capacity_kwh_per_k * 3_600_000.0)
+                )
+                temperature_after_wall = ambient + (
+                    temperature_after_air - ambient
+                ) * exp(-wall_exponent)
+                wall_kwh = (
+                    (temperature_after_air - temperature_after_wall)
+                    * node_capacity_kwh_per_k
+                )
+                next_solid[node_index] = temperature_after_wall
+                wall_loss_kwh += wall_kwh
+            solid = next_solid
+            if flow > 0:
+                air_heat_from_inlet_kwh += (
+                    flow * spec.air_specific_heat_j_kg_k
+                    * (inlet - air_temperature_substep)
+                    * substep_seconds / 3_600_000.0
+                )
+                air_temperature = air_temperature_substep
 
-            # Exact first-order wall cooling avoids explicit-Euler overshoot.
-            wall_exponent = (
-                ua_wall_w_k * dt_seconds
-                / (node_capacity_kwh_per_k * 3_600_000.0)
+        # Report the interval-average outlet temperature, not merely the
+        # final internal substep's outlet temperature.
+        if flow > 0:
+            air_temperature = inlet - (
+                air_heat_from_inlet_kwh * 3_600_000.0
+                / (flow * spec.air_specific_heat_j_kg_k * dt_seconds)
             )
-            temperature_after_wall = ambient + (
-                temperature_after_air - ambient
-            ) * exp(-wall_exponent)
-            wall_kwh = (
-                (temperature_after_air - temperature_after_wall)
-                * node_capacity_kwh_per_k
-            )
-            next_solid[node_index] = temperature_after_wall
-            wall_loss_kwh += wall_kwh
-
-        solid = next_solid
         stored_after = sum(
             (temperature - spec.ambient_temperature_c) * node_capacity_kwh_per_k
             for temperature in solid
         )
         storage_change = stored_after - stored_before
-        air_heat_from_inlet_kwh = (
-            flow * spec.air_specific_heat_j_kg_k
-            * (inlet - air_temperature) * dt_seconds / 3_600_000.0
-        )
         residual = air_heat_from_inlet_kwh - wall_loss_kwh - storage_change
         pressure_drop = ergun_pressure_drop_pa(flow, spec)
+        if (
+            spec.maximum_pressure_drop_pa is not None
+            and pressure_drop > spec.maximum_pressure_drop_pa
+        ):
+            simulation_warnings.append(
+                "PRESSURE_DROP_EXCESSIVE: estimated packed-bed pressure drop "
+                f"{pressure_drop:.0f} Pa exceeds configured limit "
+                f"{spec.maximum_pressure_drop_pa:.0f} Pa."
+            )
         volumetric_flow_m3_s = flow / spec.air_density_kg_m3
         fan_power_kw = (
             pressure_drop * volumetric_flow_m3_s / spec.fan_efficiency / 1000.0
@@ -387,7 +450,12 @@ def simulate_sand_bed(
         status = (
             "OVER_TEMPERATURE"
             if max(solid) > spec.maximum_solid_temperature_c
-            else "OK"
+            else (
+                "PRESSURE_DROP_EXCESSIVE"
+                if spec.maximum_pressure_drop_pa is not None
+                and pressure_drop > spec.maximum_pressure_drop_pa
+                else "OK"
+            )
         )
         rows.append(SandBedStep(
             solid_temperatures_c=tuple(solid),

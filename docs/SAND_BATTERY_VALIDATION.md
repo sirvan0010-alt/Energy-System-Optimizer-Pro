@@ -58,7 +58,7 @@ A reproducible Ergun-equation calculation for 500 kg of sand, a 2.0 m bed,
 void fraction 0.40, air density 1.20 kg/m³, air mass flow 0.05 kg/s and fan
 efficiency 0.60 gives:
 
-| Representative grain diameter | Pressure drop | Ideal fan electric power |
+| Representative grain diameter | Pressure drop | Bed-only fan electrical input (η = 0.60) |
 |---:|---:|---:|
 | 0.6 mm (filter sand) | 27.1 kPa | 1.88 kW |
 | 1.4 mm (coarse sand) | 6.10 kPa | 0.424 kW |
@@ -69,7 +69,7 @@ particle density and void fraction. The pressure drop is highly sensitive to
 particle diameter (the viscous Ergun term scales with 1/dp²). The 0.6 mm case
 has particle Reynolds number about 10.5, below the commonly reported lower
 range of the Wakao-style heat-transfer correlation, so its h estimate is
-flagged as uncertain. These are idealized calculations, not blower selection
+flagged as uncertain. These are idealized calculations; the tabulated fan value is Δp·V̇/η and excludes external circuit losses. It is not blower selection
 data: real ducts, screens, manifolds, bends, filters, heater cores, non-spherical
 grains, size distribution, packing and channeling can materially change the
 result.
@@ -108,3 +108,38 @@ The current branch additionally tests:
 - side-by-side execution of protected direct, electric hot-air and embedded-tube arrangements from the same initial bed state.
 
 Current GitHub Actions head `fb92b8af7f2d7acabda0b1f7853ecb367b01684d`: **87 tests passed; Ruff lint passed**. This is software verification only. It does not replace experimental validation, supplier-specific element curves, measured overall U-values, or certified electrical and mechanical design.
+
+
+## Independent audit regression gates (2026-12-05)
+
+Added regression checks for:
+- coarse time steps in air/solid and tube/solid exchange: solid and outlet
+  temperatures remain between the initial solid and inlet-fluid temperatures
+  for a monotonic single-direction exchange;
+- adaptive internal substepping in both transient exchange solvers;
+- zero-flow electric air-heater interlock: requested heater power is not
+  energized when airflow is zero;
+- explicit override required for silica/quartz scenarios reaching 550 °C;
+- rejection of automatic Wakao-style correlation extrapolation outside
+  particle Reynolds 15–8500 unless the caller supplies an explicit h value;
+- sizing status `PRESSURE_DROP_EXCESSIVE` above the default 5 kPa bed-only
+  pressure-drop limit and explicit labelling of the fan/capacity estimate scope.
+
+These are regression and guardrail tests, not experimental validation. The
+remaining physical-model blockers (temperature-dependent properties,
+particle sphericity/size distribution, axial/radial conduction, radiation,
+realistic heater field and manufacturer-specific operating curves) remain open.
+
+
+Further audit regressions added after the initial remediation:
+- non-spherical particle sphericity increases Ergun pressure drop and packed
+  particle surface area through an explicit input;
+- silica/quartz transition guard and sizing override propagation;
+- protected direct-heater long-step energy transfer is bounded using the
+  hottest solid node and an exponential U·A/C transfer limit;
+- separate charging/discharging power, air-flow and bed-only fan estimates;
+- heater electrical input is calculated from charging power; omitted charging
+  power is explicitly assumed equal to discharge power and reported;
+- architecture comparison documentation now states that embedded-tube
+  upstream thermal-source energy is not modelled and cannot be compared as
+  total electrical input against the two electric-heater architectures.

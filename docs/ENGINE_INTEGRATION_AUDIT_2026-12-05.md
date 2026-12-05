@@ -39,7 +39,7 @@ For branch `feat/multi-technology-storage-core`, commit `613af46d7eb76c5c973ca23
 - Core dependencies are NumPy >=2.0, pandas >=2.3.3, pvlib >=0.14,<0.16, SciPy >=1.14 and threadpoolctl >=3.5.0. Optional extras include Numba, matplotlib, pymoo and weather utilities. This is substantially heavier than the ESO core and requires a separate dependency/packaging evaluation.
 - The project uses pvlib for PV modelling and can load custom weather and load profiles. Its README says the location quick-start fetches TMY weather from PVGIS; defaults and external data access must be disabled/replaced for offline, reproducible benchmarks.
 - BREOS v0.8.1 release notes include fixes to battery temperature scaling and timestamp/load-profile alignment. This is a reminder to pin the exact version and preserve provenance; do not assume earlier BREOS outputs are interchangeable.
-- Its configuration reference documents `dc_coupled=True` and says `False` is unsupported. Its native battery degradation model is field-calibrated for LFP; BLAST options have their own chemistry-specific model definitions.
+- The current configuration reference uses `battery_coupling = "ac"` to select an AC-coupled battery inverter; DC coupling remains the default. The v0.8.1 source includes dedicated tests for AC coupling, AC dispatch and AC-coupled optimization. Its native battery degradation model is field-calibrated for LFP; BLAST options have their own chemistry-specific model definitions.
 - Therefore BREOS is a credible comparison candidate for both PV + DC-coupled and PV + AC-coupled battery scenarios, but not a universal model for every chemistry or battery ageing mechanism.
 
 ### OpenTerrace licence discrepancy

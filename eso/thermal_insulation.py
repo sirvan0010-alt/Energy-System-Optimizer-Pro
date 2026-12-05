@@ -4,7 +4,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import isfinite, log
 
-from .sand_properties import SandThermalConductivityCurve
+from .sand_properties import (
+    SandBedEffectiveConductivityCurve,
+    SandThermalConductivityCurve,
+)
 from .sand_thermal_conductivity import (
     packed_bed_effective_conductivity_at_temperature,
     packed_bed_effective_conductivity_with_radiation_at_temperature,
@@ -304,6 +307,7 @@ def calculate_sand_bed_cylindrical_heat_loss(
     radiation_gap_length_m: float | None = None,
     grain_emissivity: float | None = None,
     radiation_view_factor: float = 1.0,
+    effective_bed_conductivity_curve: SandBedEffectiveConductivityCurve | None = None,
 ) -> SandBedCylindricalHeatLossResult:
     """Couple temperature-dependent ZBS bed conduction to multilayer insulation.
 
@@ -328,10 +332,26 @@ def calculate_sand_bed_cylindrical_heat_loss(
         raise ValueError(
             "radiation_gap_length_m and grain_emissivity must be provided together"
         )
+    if (particle_conductivity_curve is None) == (
+        effective_bed_conductivity_curve is None
+    ):
+        raise ValueError(
+            "Provide exactly one of particle_conductivity_curve or "
+            "effective_bed_conductivity_curve"
+        )
+    if effective_bed_conductivity_curve is not None and radiation_gap_length_m is not None:
+        raise ValueError(
+            "Do not add a separate radiation-gap term to measured effective bed conductivity"
+        )
 
+    bed_curve = (
+        particle_conductivity_curve
+        if particle_conductivity_curve is not None
+        else effective_bed_conductivity_curve
+    )
     lower_bed_temperature_c = max(
         ambient_temperature_c,
-        particle_conductivity_curve.minimum_temperature_c,
+        bed_curve.minimum_temperature_c,
     )
     if lower_bed_temperature_c >= core_temperature_c:
         raise ValueError(
@@ -340,6 +360,12 @@ def calculate_sand_bed_cylindrical_heat_loss(
     log_radius_ratio = log(bed_outer_radius_m / inner_radius_m)
 
     def bed_conductivity(mean_temperature_c: float) -> float:
+        if effective_bed_conductivity_curve is not None:
+            return effective_bed_conductivity_curve.thermal_conductivity_w_m_k(
+                mean_temperature_c
+            )
+        if particle_conductivity_curve is None:
+            raise ValueError("Particle conductivity curve is required for ZBS calculation")
         if radiation_gap_length_m is not None and grain_emissivity is not None:
             result = packed_bed_effective_conductivity_with_radiation_at_temperature(
                 particle_conductivity_curve,

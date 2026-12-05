@@ -396,3 +396,33 @@ def test_embedded_tube_uses_variable_cp_enthalpy_and_closes_balance():
         step.heat_to_sand_kwh_th - step.wall_loss_kwh_th, abs=1e-8
     )
     assert abs(step.energy_balance_residual_kwh) < 1e-9
+
+
+
+def test_electric_air_heater_uses_temperature_dependent_air_properties():
+    from eso.sand_heating import (
+        ElectricAirHeaterSpec,
+        simulate_electric_air_heated_sand_bed,
+    )
+
+    bed = SandBedSpec(
+        sand_mass_kg=100.0,
+        bed_height_m=1.0,
+        node_count=8,
+        maximum_solid_temperature_c=500.0,
+        use_temperature_dependent_air_properties=True,
+    )
+    heater = ElectricAirHeaterSpec(
+        rated_electrical_power_kw=5.0,
+        maximum_outlet_air_temperature_c=600.0,
+        pressure_drop_pa=1000.0,
+    )
+    result = simulate_electric_air_heated_sand_bed(
+        [100.0], [0.05], [5.0], bed, heater, timestep_hours=0.01
+    )
+    step = result.heater_steps[0]
+    assert step.outlet_air_temperature_c > 100.0
+    assert step.delivered_heat_kw_th > 0.0
+    assert step.fan_electric_power_kw > 0.0
+    assert step.status == "OK"
+    assert result.bed.max_abs_energy_balance_residual_kwh < 1e-8

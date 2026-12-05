@@ -31,7 +31,7 @@
 - [x] Thermal conversion diagnostics: heat-pump ambient heat uptake and boiler conversion losses
 - [x] PV + wind interval-energy input, battery, grid/outage and thermal-store dispatch integration
 - [x] Allow storage-size optimizer to accept a configured system template so heat sources, grid limits and dispatch settings are retained during candidate evaluation
-- [x] Add deterministic 1,000-scenario randomized integrated electrical/thermal/storage balance test (CI pending for latest code)
+- [x] Add deterministic 1,000-scenario randomized integrated electrical/thermal/storage balance test (CI PASS on commit 1fcbae059d73c5a42bfa276fa03809192865b17e)
 - [ ] Add serialized scenario schema with schema version, model versions and input hashes
 - [ ] Add timestamped interval objects (UTC, half-open intervals, N+1 state arrays) to runtime APIs
 - [ ] Add per-step status and diagnostics consistently to every component model
@@ -223,8 +223,8 @@ Future processing stages: safe file intake and inventory; text/table/drawing ext
 - [ ] Financial report: CAPEX/OPEX, replacement, tariffs and sensitivity
 - [ ] Automation report and I/O list
 - [ ] Czech and English localization, units and accessibility
-- [ ] Decide final desktop GUI (evaluate PySide6 or other suitable option)
-- [ ] Windows packaging spike with bundled interpreter and offline core
+- [ ] Decide final desktop GUI (evaluate PySide6 or other suitable option; see `docs/WINDOWS_PACKAGING_SPIKE.md`)
+- [ ] Windows packaging spike with bundled interpreter and offline core (PySide6 6.12.1 + PyInstaller 6.22.3 one-folder POC workflow added; first Windows run pending)
 - [ ] Clean Windows VM install/uninstall and offline tests
 - [ ] Measure installer size, cold start, memory and runtime
 - [ ] Code signing, SmartScreen reputation and reproducible build process

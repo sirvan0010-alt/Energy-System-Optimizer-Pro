@@ -248,3 +248,9 @@ class SandThermalConductivityCurve:
         raise ValueError(
             "Could not interpolate particle conductivity inside the declared range"
         )
+
+
+
+@dataclass(frozen=True)
+class SandBedEffectiveConductivityCurve(SandThermalConductivityCurve):
+    """Measured effective conductivity of a packed bed, not intrinsic grain k."""

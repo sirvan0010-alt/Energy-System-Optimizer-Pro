@@ -84,19 +84,27 @@ property curve for pool-filter quartz.
    compatibility, energy closure and behavior at both ends of the supported
    temperature range.
 
-## Recommended implementation sequence
+## Implementation status and remaining sequence
 
-- First add a property-data schema and a source-quality classification; do not
-  change the default numerical behavior yet.
+The first foundation step is now implemented in `eso/sand_properties.py`
+(PR #7): a traceable cp(T) dataset schema, source-quality classification,
+bounded linear interpolation, piecewise-linear enthalpy integration and
+bounded enthalpy-to-temperature inversion. Unit tests cover the mathematical
+behavior. The existing packed-bed solver is deliberately unchanged and still
+uses the legacy constant-cp screening assumption.
+
+Remaining steps:
+
 - Add an optional H32 illustrative curve marked `GRAPH_DIGITIZED_APPROXIMATE`
-  only if the user can see its source and limitation.
-- Add a separate NREL silica type-460 dataset only when the actual Figure 4
-  values can be digitized and reviewed; record it as `DSC_MEASURED_SOURCE`
-  with the NREL material grade and the 300–1,200 °C range.
-- Add enthalpy-based solid-node storage behind an opt-in model mode and retain
-  the constant-cp mode for regression comparisons.
-- Only after these tests pass should the temperature-dependent property mode
-  be considered for annual simulation or dispatch.
+  only when its graph readings and limitations are visible to the user.
+- Add a separate NREL silica type-460 dataset only after the actual Figure 4
+  values have been digitized and independently reviewed; record the exact
+  NREL material grade and the 300–1,200 °C range.
+- Integrate enthalpy-based solid-node storage behind an opt-in model mode.
+  The energy update, wall losses, stored-energy calculation and residual must
+  all use the same enthalpy function. Keep constant-cp mode for regression.
+- Validate the new solver mode against analytical limits and independent
+  reference data before considering annual simulation or dispatch.
 
 ## Explicit non-claims
 

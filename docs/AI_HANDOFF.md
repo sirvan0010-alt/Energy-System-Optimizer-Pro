@@ -709,3 +709,31 @@ PVWatts V8 Windows smoke test passed: https://github.com/sirvan0010-alt/Energy-S
 7. Only after these tests define the unified adapter API and optimizer integration. Keep optional heavy engines out of the core installation.
 8. Keep OpenTerrace blocked pending written licence clarification.
 9. Never add hydrogen to this project unless the owner explicitly reverses the decision.
+
+
+---
+
+## 14. Aktualizace stavu po 2026-12-05 — BREOS a externí review
+
+### Aktuální ověřený branch head
+- Branch: `feat/multi-technology-storage-core`
+- Head před přidáním tohoto záznamu: `f58b597b90b996f4c22ea07a647a83372ec92c8b`
+- PR #1: open, draft, nemerged; `main` zůstává nedotčen.
+- Na uvedeném headu byly ověřeny jako **PASS**:
+  - PR CI: run `47452072158`
+  - Optional BREOS smoke: run `47452072199`
+  - Optional SAM/PySAM smoke: run `47452072371`
+  - Push CI: run `47452065804`
+- Tyto výsledky jsou důkazem úspěšného běhu testů a smoke workflow, nikoli nezávislé fyzikální validace. Po každé další změně se musí znovu ověřit CI pro nový head.
+
+### Externí nezávislé review
+Přidán samostatný soubor `docs/CLAUDE_SINGLE_REVIEW_PROMPT_2026-12-05.md`. Obsahuje jednu ucelenou otázku pro Claude: kriticky posoudit celý technický plán, výběr enginů, fyzikální benchmarky, integrační architekturu, licence a Windows distribuci a navrhnout nejkratší bezpečnou roadmapu. Claude nebyl tímto krokem osloven; soubor je připraven ke zkopírování.
+
+### Další prioritní práce
+1. Získat a archivovat skutečný hodinový TMY dataset PVGIS pro referenční lokalitu Prostějov; uložit přesnou polohu, datum stažení, databázi, verzi API, vybrané roky po měsících, časový offset, jednotky a SHA-256 souboru.
+2. Vytvořit normalizovaný, verzovaný weather fixture, který bude dodán identicky do SAM/PySAM a BREOS. Nepoužívat živé API při testu; benchmark musí být offline a reprodukovatelný.
+3. Nejprve ověřit samotnou PV výrobu bez baterie. Porovnat hodinové DC/AC toky a roční energii; nepovažovat rozdíl mezi odlišnými fyzikálními modely za chybu bez analýzy jejich předpokladů.
+4. Až poté přidat samostatný předepsaný bateriový dispatch a sjednotit elektrické hranice AC/DC.
+5. Teprve po PV/battery benchmarku pokračovat EnergyPlus stratifikovanou vodní nádrží a Modelica Buildings FMU.
+
+PVGIS 6 je k datu tohoto záznamu publikován jako beta 6.0.2. TMY API má novější schéma a explicitní irradiance time offset; před fixture je nutné zaznamenat přesné schéma a uložit surovou odpověď. TMY je typický syntetický rok složený z vybraných měsíců, nikoli konkrétní historický rok ani garance skutečného počasí.

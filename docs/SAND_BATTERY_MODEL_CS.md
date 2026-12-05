@@ -95,7 +95,7 @@ numerického výpočtu uzavírá účetní bilance energie. Sama o sobě nepotvr
 
 Počet axiálních uzlů není automaticky zárukou konvergence. Je nutné porovnat
 výstupní teplotu vzduchu, tvar a polohu teplotní fronty i uloženou energii při
-postupném zjemňování sítě. Referenční výpočet se 400 uzly je pouze numerické
+postupném zjemňování sítě. Referenční výpočet s 500 uzly je pouze numerické
 srovnání, nikoliv analytické řešení ani experimentální pravda.
 
 ## 8. Související dokumenty

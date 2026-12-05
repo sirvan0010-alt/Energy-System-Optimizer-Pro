@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import exp, isfinite, pi
 
-from .sand_battery import SandBedSpec, SandBedSimulation, simulate_sand_bed
+from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
 
 
 @dataclass(frozen=True)

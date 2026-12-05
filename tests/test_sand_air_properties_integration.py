@@ -65,7 +65,15 @@ def test_temperature_dependent_air_properties_keep_sand_energy_balance_closed():
     )
     assert result.total_air_heat_to_solid_kwh_th > 0
     assert result.max_abs_energy_balance_residual_kwh < 1e-9
-    assert any("AIR_PROPERTY_TABLE_CLAMPED" in warning for warning in result.warnings)
+    assert not any("AIR_PROPERTY_TABLE_CLAMPED" in warning for warning in result.warnings)
+
+    cold_result = simulate_sand_bed(
+        [20.0], [0.05], spec, timestep_hours=0.01
+    )
+    assert any(
+        "AIR_PROPERTY_TABLE_CLAMPED" in warning
+        for warning in cold_result.warnings
+    )
 
 
 def test_temperature_dependent_air_model_rejects_temperature_above_source_range():
@@ -77,4 +85,4 @@ def test_temperature_dependent_air_model_rejects_temperature_above_source_range(
         use_temperature_dependent_air_properties=True,
     )
     with pytest.raises(ValueError, match="ends at 1200 K"):
-        simulate_sand_bed([1000.0], [0.05], spec, timestep_hours=0.01)
+        simulate_sand_bed([2000.0], [0.05], spec, timestep_hours=0.01)

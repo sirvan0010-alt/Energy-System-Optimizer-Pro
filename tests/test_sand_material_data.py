@@ -1,8 +1,8 @@
-import pytest
 from pathlib import Path
 
-from eso.sand_material_data import load_sand_material_property_curves
+import pytest
 
+from eso.sand_material_data import load_sand_material_property_curves
 
 HEADER = (
     "sample_id,batch_id,material_name,material_grade,property_name,"

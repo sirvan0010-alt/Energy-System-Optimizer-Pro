@@ -28,7 +28,7 @@
 
 **Aktuální větev:** `feat/sand-enthalpy-node-integration`  
 **Navazující PR:** #3–#8 jsou stacked; před slučováním je nutné zkontrolovat jejich základní větve a merge-base.  
-**Aktuální klasifikace:** experimentální výpočetní model, nikoli certifikovaný návrh nádoby, topení ani bezpečnostního systému.
+**Aktuální klasifikace:** experimentální výpočetní model, nikoli certifikovaný návrh nádoby, topení ani bezpečnostního systému. Rešerše fyzikálních korelací a zdrojů: [SAND_BED_MODEL_REFERENCES_CZ.md](SAND_BED_MODEL_REFERENCES_CZ.md).
 
 ## 1.1 Materiál a dohledatelnost vlastností
 
@@ -102,6 +102,8 @@
 
 - [x] Entalpický stav každého uzlu při proudění vzduchu.
 - [x] Entalpické aktualizace pro přímý elektrický ohřev a vestavěnou trubku.
+- [x] Oprava importů Ruff; CI na commitu `a290289190e885010d875bf8e3ab4ec3c10c8158` prošlo: testy, prostorová konvergence i lint.
+- [x] Rešerše a rozhodnutí k `lambda_eff`, ZBS, sálání, Wakao korelaci, Ergunově rovnici a vlastnostem vzduchu zaznamenány v samostatném zdrojovém dokumentu.
 - [x] Základní bilance tepla do písku, ztrát stěnou a změny uložené energie v modelu lože.
 - [ ] Nezávisle zkontrolovat bilanci všech architektur ohřevu a vybíjení.
 - [ ] Rozdělit vstupní energii, uloženou energii, ztráty při přenosu, ztráty stěnou a pomocnou elektřinu.
@@ -147,7 +149,7 @@ Bod 1 lze označit za dokončený pouze tehdy, když:
 8. Jsou popsány bezpečnostní limity a poruchové stavy.
 9. CI projde na přesném commitu a dokumentace odpovídá implementaci.
 
-**Aktuální stav bodu 1:** rozpracováno. Základ (c_p(T))/entalpie, víceuzlový přestup a Ergunova tlaková ztráta existují. Vícevrstvá izolace, teplotně závislé vlastnosti vzduchu, ověřený (lambda_mathrm{eff}(T)), explicitní sálání, ventilátorová křivka a LMTD/pinch výměník dokončeny nejsou. Skutečné materiálové měření a experimentální validace chybí.
+**Aktuální stav bodu 1:** rozpracováno. Poslední potvrzené CI pro kódový stav na commitu `a290289190e885010d875bf8e3ab4ec3c10c8158` je úspěšné (testy, prostorová konvergenční studie, Ruff). Pozdější dokumentační commit `c2dc08191879c1d91a1733677741e2b32d6c4032` přidal rešerši; CI je nutné ověřit i na aktuálním konci větve. Základ (c_p(T))/entalpie, víceuzlový přestup a Ergunova tlaková ztráta existují. Vícevrstvá izolace, teplotně závislé vlastnosti vzduchu, ověřený (lambda_mathrm{eff}(T)), explicitní sálání, ventilátorová křivka a LMTD/pinch výměník dokončeny nejsou. Skutečné materiálové měření a experimentální validace chybí.
 
 ---
 

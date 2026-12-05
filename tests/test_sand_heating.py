@@ -3,7 +3,6 @@ import math
 import pytest
 
 from eso.sand_battery import SandBedSpec
-from eso.sand_properties import SandHeatCapacityCurve
 from eso.sand_heating import (
     ElectricAirHeaterSpec,
     EmbeddedTubeSpec,
@@ -16,6 +15,7 @@ from eso.sand_heating import (
     simulate_protected_direct_heater_sand_bed,
     size_cylindrical_element,
 )
+from eso.sand_properties import SandHeatCapacityCurve
 
 
 def test_sic_element_catalogue_sizing_is_explicitly_a_surface_loading_estimate():

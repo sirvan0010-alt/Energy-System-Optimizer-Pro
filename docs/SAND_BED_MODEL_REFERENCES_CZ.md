@@ -148,3 +148,10 @@ kde pro protiproud a souběh jsou koncové teplotní rozdíly definovány podle 
 `eso/air_properties.py` nyní integruje lineárně interpolovanou tabulku (c_p(T)) do měrné entalpie vzduchu a umí ji invertovat na teplotu. Hlavní packed-bed řešič aktualizuje teplotu vzduchu z entalpického toku a vypočítává intervalový výstup z průměrné entalpie. Externí elektrický vzduchový ohřívač používá stejnou entalpickou funkci pro limitní i skutečnou výstupní teplotu.
 
 Nízkoteplotní rozšíření pod 300 K používá konstantní (c_p) při 300 K a musí být označeno jako screeningová aproximace. Nad 1200 K je extrapolace odmítnuta. Korelace přestupu Nu/Pr a efektivní tepelná kapacita pro výpočet účinnosti výměny zatím používají vlastnosti na střední teplotě filmu; lokální uzlové vlastnosti jsou další zpřesnění.
+
+
+## 13. Spojený radiální model pískového lože a izolace
+
+`calculate_sand_bed_cylindrical_heat_loss` v `eso/thermal_insulation.py` řeší ustálenou radiální tepelnou ztrátu přes válcovou vrstvu pískového lože, jejíž λ_eff se počítá ze ZBS modelu a z dodané křivky λ_p(T), následovanou vícevrstvou izolací a vnější konvekcí. Vnitřní teplota je předepsaná; průsečík toku ložem a izolací se řeší bisekcí.
+
+**Omezení:** model je radiální a ustálený, používá jednu střední teplotu pro ZBS vodivost a konstantní vodivosti izolačních vrstev. Neřeší axiální tepelné ztráty, víko/dno, tepelné mosty, časovou kapacitu stěny ani radiální teplotní pole. Je to první fyzikálně propojený screeningový model, nikoli kompletní transientní řešič.

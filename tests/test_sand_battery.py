@@ -248,3 +248,21 @@ def test_coarse_timestep_discharge_cannot_cool_sand_below_inlet_temperature():
     assert 20 <= step.solid_temperatures_c[0] <= 500
     assert 20 <= step.air_outlet_temperature_c <= 500
     assert abs(step.energy_balance_residual_kwh) < 1e-9
+
+
+
+def test_quartz_transition_risk_requires_explicit_override():
+    with pytest.raises(ValueError, match="alpha-beta transition risk zone"):
+        SandBedSpec(
+            sand_mass_kg=100,
+            bed_height_m=1,
+            maximum_solid_temperature_c=600,
+        ).validate()
+    reviewed = SandBedSpec(
+        sand_mass_kg=100,
+        bed_height_m=1,
+        maximum_solid_temperature_c=600,
+        allow_quartz_transition_override=True,
+    )
+    reviewed.validate()
+    assert any("573" in warning for warning in reviewed.warnings)

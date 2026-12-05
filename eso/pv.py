@@ -203,7 +203,6 @@ def simulate_pv_pvwatts(tmy: PvgisTmy, spec: PVSystemSpec) -> PVSimulation:
             wind_speed=wind_speed_series,
             noct=spec.noct_c,
             module_efficiency=spec.module_efficiency,
-            effective_irradiance=poa["poa_global"],
             transmittance_absorptance=spec.transmittance_absorptance,
             array_height=spec.array_height,
             mount_standoff=spec.mount_standoff_inches,

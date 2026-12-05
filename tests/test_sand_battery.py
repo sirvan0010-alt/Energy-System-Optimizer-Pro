@@ -282,3 +282,26 @@ def test_non_spherical_particles_increase_ergun_pressure_drop():
         particle_sphericity=0.7,
     )
     assert ergun_pressure_drop_pa(0.05, irregular) > ergun_pressure_drop_pa(0.05, spherical)
+
+
+
+def test_audit_reference_case_20_nodes_one_hour_cannot_exceed_500c_inlet():
+    spec = SandBedSpec(
+        sand_mass_kg=893,
+        bed_height_m=1.5,
+        node_count=20,
+        initial_temperature_c=20,
+        maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0,
+        air_solid_heat_transfer_w_m2_k=500,
+    )
+    result = simulate_sand_bed(
+        [500],
+        [0.0332],
+        spec,
+        timestep_hours=1.0,
+    )
+    assert max(result.final_solid_temperatures_c) <= 500
+    assert min(result.final_solid_temperatures_c) >= 20
+    assert 20 <= result.steps[0].air_outlet_temperature_c <= 500
+    assert abs(result.max_abs_energy_balance_residual_kwh) < 1e-8

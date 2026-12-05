@@ -5,9 +5,9 @@ pressure-vessel, electrical-protection or equipment-selection tools.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from math import exp, isfinite, pi, sqrt
 from collections.abc import Sequence
+from dataclasses import dataclass
+from math import exp, isfinite, pi
 
 from .sand_battery import SandBedSpec, SandBedSimulation, simulate_sand_bed
 

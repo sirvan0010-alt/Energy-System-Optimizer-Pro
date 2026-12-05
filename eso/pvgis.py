@@ -4,9 +4,9 @@ from __future__ import annotations
 import math
 import re
 from calendar import monthrange
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from collections.abc import Mapping
 from typing import Any
 
 _SERIES_FIELDS = {
@@ -75,8 +75,10 @@ def _numeric_series(
     container: Mapping[str, Any], key: str, expected: int
 ) -> tuple[tuple[float | None, ...], tuple[int, ...]]:
     item = container.get(key)
+    if item is None:
+        raise ValueError(f"PVGIS series {key!r} is missing")
     if not isinstance(item, Mapping):
-        raise ValueError(f"PVGIS series {key!r} is missing or malformed")
+        raise TypeError(f"PVGIS series {key!r} must be an object")
     values = item.get("values")
     if not isinstance(values, list):
         raise TypeError(f"PVGIS series {key!r} values must be a list")
@@ -135,8 +137,10 @@ def parse_pvgis_tmy(payload: Mapping[str, Any], *, expected_hours: int = 8760) -
         raise TypeError("PVGIS payload has no typical_meteorological_year object")
     required = tuple(_SERIES_FIELDS.values())
     first = container.get(required[0])
+    if first is None:
+        raise ValueError("PVGIS GHI series is missing")
     if not isinstance(first, Mapping):
-        raise ValueError("PVGIS GHI series is missing or malformed")
+        raise TypeError("PVGIS GHI series must be an object")
     source_times_raw = first.get("time")
     if not isinstance(source_times_raw, list):
         raise TypeError("PVGIS source timestamps must be a list")

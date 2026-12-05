@@ -41,7 +41,7 @@ the actual temperature range.
 - Node temperatures, outlet-air temperature and signed heat transfer.
 - First-order external wall heat losses integrated exponentially to avoid
   explicit-Euler overshoot in long no-flow steps.
-- Ergun packed-bed pressure-drop estimate and ideal fan electrical power.
+- Ergun packed-bed pressure-drop estimate and bed-only fan electrical input (Δp·V̇/η).
 - Per-step energy-balance residual and over-temperature status.
 
 Positive `air_heat_to_solid_kwh_th` charges the sand; negative values mean the

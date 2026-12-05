@@ -30,15 +30,15 @@ class PvgisTmy:
 
     source_timestamps_utc: tuple[datetime, ...]
     tmy_timestamps_utc: tuple[datetime, ...]
-    ghi_w_m2: tuple[float, ...]
-    dhi_w_m2: tuple[float, ...]
-    dni_w_m2: tuple[float, ...]
-    direct_horizontal_w_m2: tuple[float, ...]
-    temperature_c: tuple[float, ...]
-    wind_speed_m_s: tuple[float, ...]
-    wind_direction_deg: tuple[float, ...]
-    pressure_pa: tuple[float, ...]
-    downwelling_thermal_radiation_w_m2: tuple[float, ...]
+    ghi_w_m2: tuple[float | None, ...]
+    dhi_w_m2: tuple[float | None, ...]
+    dni_w_m2: tuple[float | None, ...]
+    direct_horizontal_w_m2: tuple[float | None, ...]
+    temperature_c: tuple[float | None, ...]
+    wind_speed_m_s: tuple[float | None, ...]
+    wind_direction_deg: tuple[float | None, ...]
+    pressure_pa: tuple[float | None, ...]
+    downwelling_thermal_radiation_w_m2: tuple[float | None, ...]
     irradiance_time_offset_seconds: float
     weighting_scheme: str | None
     finkelstein_schafer_method: str | None

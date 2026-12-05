@@ -1,0 +1,160 @@
+# Vývojový plán před GUI — Energy System Optimizer Pro
+
+**Účel dokumentu:** závazný pracovní plán technického vývoje backendu před zahájením finálního grafického rozhraní. Tento dokument je průběžně aktualizovaný stavový plán; nezaškrtnutý bod se nepovažuje za hotový jen proto, že existuje část kódu.
+
+**Pravidlo dokončení:** každá technologie musí mít popsané rovnice a jednotky, dohledatelný původ dat, validaci vstupů, limity, energetickou bilanci, analytické/regresní testy a jasně uvedená omezení. CI musí projít na přesném aktuálním commitu. Syntetické testovací křivky nejsou důkazem vlastností skutečného materiálu.
+
+## Pořadí 13 hlavních vývojových bodů
+
+| # | Oblast | Výstup před GUI |
+|---:|---|---|
+| 1 | Písková baterie | Ověřitelný materiálový, tepelný, proudový, výměníkový a bezpečnostní model |
+| 2 | Elektrické baterie | Chronologický model SOC, výkonu, účinnosti, teploty, degradace a životního cyklu |
+| 3 | Vodní a další tepelné akumulace | Víceuzlová stratifikovaná nádrž, tepelné ztráty, výměníky; následně PCM/pevná média |
+| 4 | Fotovoltaika | Výroba podle počasí, geometrie, zastínění, teploty, střídače a ověřených vstupů |
+| 5 | Vítr a mikro-voda | Časové profily zdroje, výkonové křivky, omezení, účinnost a validace |
+| 6 | Zdroje tepla | Tepelná čerpadla, elektrokotle, LPG, dřevo a pelety včetně výkonových map a palivových bilancí |
+| 7 | Budova a distribuce tepla | Tepelné ztráty, setrvačnost, vnitřní teplota, TUV, hydraulické okruhy a teplotní limity |
+| 8 | Spotřeba a elektromobil | Časové profily spotřebičů, EV, nabíjecí okna, SOC a řízené zátěže |
+| 9 | Společné simulační jádro | Jednotný kontrakt komponent, časové intervaly, stavy, diagnostika a bilance |
+| 10 | Dispečer a automatizace | Rozdělování energie, priority, tarify, predikce, provozní limity a bezpečné integrační rozhraní |
+| 11 | Scénáře a optimalizace | Reprodukovatelné porovnání variant a vícekriteriální optimalizace |
+| 12 | Ekonomika | CAPEX/OPEX, cash-flow, NPV, IRR, LCOS/TCO a citlivostní analýza |
+| 13 | Data, API a výstupy backendu | Verze projektů, importy, provenience, stabilní API/CLI, reporty a kontrola připravenosti pro GUI |
+
+---
+
+# Bod 1 — Dokončení fyzikálního modelu pískové baterie
+
+**Aktuální větev:** `feat/sand-enthalpy-node-integration`  
+**Navazující PR:** #3–#8 jsou stacked; před slučováním je nutné zkontrolovat jejich základní větve a merge-base.  
+**Aktuální klasifikace:** experimentální výpočetní model, nikoli certifikovaný návrh nádoby, topení ani bezpečnostního systému.
+
+## 1.1 Materiál a dohledatelnost vlastností
+
+- [x] Datový objekt materiálové křivky (c_p(T)), integrace entalpie a inverze teplota–entalpie.
+- [x] Kvalitativní štítky dat: měřený zdroj, digitalizovaný graf, screeningový předpoklad.
+- [x] Ilustrační zrnitostní presety; jejich hodnoty jsou výslovně označeny jako předpoklady, nikoli certifikát dodavatele.
+- [ ] Definovat konkrétní kandidátní materiály a požadovanou specifikaci: chemické složení, čistota SiO₂, minerální fáze, zrnitostní křivka, tvar zrn, sypná/částicová hustota, vlhkost a nečistoty.
+- [ ] Získat primární datasheety nebo laboratorní DSC/TGA měření pro každý materiál a teplotní rozsah.
+- [ ] Zaznamenávat zdroj, verzi, datum, metodu měření, nejistotu, rozsah platnosti a hash původních dat.
+- [ ] Nepoužívat křivku čistého alfa-křemene jako automatickou náhradu za bazénový filtrační písek nebo směsný minerální materiál.
+- [ ] Doplnit materiálové testy monotonicity, konečnosti, pokrytí teplotního rozsahu a bezpečné extrapolace (výchozí chování: extrapolaci odmítnout).
+
+## 1.2 Tepelná vodivost lože — (lambda_mathrm{eff}(T))
+
+- [ ] Navrhnout a zdokumentovat model efektivní vodivosti pevného lože.
+- [ ] Oddělit příspěvek vedení přes kontakty zrn, vedení plynem v pórech a radiační přenos.
+- [ ] Zohlednit porozitu, velikost a tvar zrn, kontaktní tlak/strukturu a teplotní rozsah.
+- [ ] Uvést použité korelace a jejich rozsah platnosti; mimo něj vracet varování nebo odmítnout výpočet.
+- [ ] Zavést interval nejistoty nebo scénáře nízká/střední/vysoká vodivost, pokud chybí měření.
+- [ ] Ověřit limity proti analytickým případům a publikovaným experimentálním datům.
+- [ ] Umožnit pozdější kalibraci z měření teplotního pole reálného zásobníku.
+
+## 1.3 Sálání mezi zrny
+
+- [ ] Zvolit fyzikálně obhajitelnou aproximaci radiačního přenosu v porézním loži.
+- [ ] Zahrnout emisivitu, charakteristickou velikost zrn, teplotu v kelvinech a optickou/porézní strukturu.
+- [ ] Vyhnout se prostému přičtení radiačního členu bez kontroly dvojího započítání v (lambda_mathrm{eff}).
+- [ ] Ověřit nízkoteplotní limit, vysokoteplotní trend a citlivost na emisivitu.
+- [ ] Porovnat model s experimentálními nebo odbornými referenčními daty.
+
+## 1.4 Vzduch a proudění
+
+- [x] Základní tlaková ztráta podle Ergunovy rovnice.
+- [x] Screeningový přestup tepla vzduch–částice s korelací Wakao-style.
+- [x] Základní kontrola intervalu Reynoldsova čísla.
+- [ ] Nahradit konstantní vlastnosti vzduchu funkcemi teploty (alespoň hustota, měrná tepelná kapacita, viskozita a tepelná vodivost).
+- [ ] Rozlišit povrchovou a intersticiální rychlost a důsledně dokumentovat použitou definici v Reynoldsově čísle.
+- [ ] Ověřit Ergunův model na analytických mezních případech a nezávislých datech.
+- [ ] Prověřit korelaci přestupu tepla podle Reynoldsova, Prandtlova a geometrického rozsahu.
+- [ ] Vyhodnotit vliv kanálkování, nerovnoměrného rozdělení průtoku a obtoku lože; zatím uvádět jako omezení, dokud nebude validovaný model.
+
+## 1.5 Ventilátor a pomocná spotřeba
+
+- [x] Základní hydraulický výkon (Delta p,dot V) a účinnostní přepočet na elektrický příkon.
+- [ ] Zavést skutečnou charakteristiku ventilátoru: tlak–průtok, účinnost, pracovní bod a regulaci otáček.
+- [ ] Započítat tlakové ztráty lože, potrubí, filtrů, armatur a výměníků bez dvojího započtení.
+- [ ] Ověřit výpočet pomocné energie v kWh_e a její zahrnutí do systémové bilance.
+- [ ] Ošetřit nulový průtok, mimořádný odpor, uzavřenou klapku a poruchu ventilátoru.
+
+## 1.6 Izolace a tepelné ztráty
+
+- [x] Základní souhrnný součinitel prostupu tepla stěnou.
+- [ ] Vícevrstvá radiální/axiální skladba izolace s tepelnými odpory vrstev a kontaktními odpory.
+- [ ] Vedení přes plášť, víko, dno, podpěry a tepelné mosty.
+- [ ] Vnější konvekce a sálání do okolí.
+- [ ] Teplotně závislá vodivost izolačních materiálů.
+- [ ] Přechodový model stěny, pokud jeho význam pro časovou konstantu nelze zanedbat.
+- [ ] Analytické ověření rovinné/válcové/sférické stěny podle použité geometrie.
+
+## 1.7 Výměník a dodávka tepla
+
+- [ ] Nahradit samotný limit (UADelta T) modelem výměníku s LMTD tam, kde jsou splněny předpoklady.
+- [ ] Definovat uspořádání proudů, vstupní/výstupní teploty a tepelné kapacity proudů.
+- [ ] Řešit pinch-point a minimální teplotní přiblížení.
+- [ ] Omezit přenos podle průtoku, dostupné teploty zásobníku, UA a maximálního výkonu.
+- [ ] Správně ošetřit křížení teplot, nulový nebo záporný logaritmický argument a malé rozdíly teplot.
+- [ ] Oddělit model výměníku od modelu samotného lože.
+- [ ] Ověřit výměník na analytických protiproudých/souběžných případech a mezních stavech.
+
+## 1.8 Úplná entalpická bilance
+
+- [x] Entalpický stav každého uzlu při proudění vzduchu.
+- [x] Entalpické aktualizace pro přímý elektrický ohřev a vestavěnou trubku.
+- [x] Základní bilance tepla do písku, ztrát stěnou a změny uložené energie v modelu lože.
+- [ ] Nezávisle zkontrolovat bilanci všech architektur ohřevu a vybíjení.
+- [ ] Rozdělit vstupní energii, uloženou energii, ztráty při přenosu, ztráty stěnou a pomocnou elektřinu.
+- [ ] U výměníku oddělit teplo odebrané z lože od tepla skutečně dodaného sekundárnímu okruhu.
+- [ ] Ověřit znaménkové konvence při nabíjení i vybíjení.
+- [ ] Přidat testy saturace, vybití, nulového průtoku, obráceného toku a změny časového kroku.
+- [ ] Zajistit, aby bilanční reziduum nebylo tautologickou identitou sestavenou ze stejných mezivýsledků; kontrolní bilance musí vycházet z nezávislých fyzických toků.
+
+## 1.9 Bezpečnost a poruchové stavy
+
+- [x] Základní omezení maximální teploty pevné fáze.
+- [x] Upozornění na oblast rizika přeměny alfa/beta křemene od 550 °C v současném screeningovém modelu.
+- [ ] Model vlhkosti a sušení; žádný automatický předpoklad, že materiál je suchý.
+- [ ] Bezpečnostní analýza tvorby a odvodu páry, tlaku a konstrukčních rizik.
+- [ ] Limity pláště, izolace, těsnění, topných těles, kabeláže a průchodek.
+- [ ] Poruchy čidel, ventilátoru, čerpadla, topného tělesa a výpadku napájení.
+- [ ] Nezávislé bezpečnostní blokace popsat jako požadavky na externí certifikované řízení; simulátor je nenahrazuje.
+- [ ] Připravit FMEA/HAZID seznam rizik pro referenční koncepci.
+
+## 1.10 Numerická konvergence a validace
+
+- [x] Existuje CI prostorová konvergenční studie uzlového modelu a testy energetického rezidua.
+- [ ] Rozšířit konvergenci na teplotní profil, polohu a šířku termokliny, výstupní teplotu a výkon.
+- [ ] Testovat kombinace počtu uzlů a časového kroku; prostorová a časová chyba musí být oddělena.
+- [ ] Zvolit kritéria přijatelné chyby podle použití modelu, ne pouze podle shody uložené energie.
+- [ ] Přidat analytické benchmarky s uzavřeným řešením.
+- [ ] Přidat nezávislé referenční benchmarky z publikací nebo ověřeného softwaru.
+- [ ] Připravit datový formát pro kalibraci podle měřeného zařízení: geometrie, hmotnost, průtok, tlak, vícebodové teploty a elektrický příkon.
+- [ ] Vést kalibrační data odděleně od validačních dat.
+- [ ] Zveřejnit protokol nejistoty a seznam neověřených předpokladů.
+
+## 1.11 Kritéria dokončení bodu 1
+
+Bod 1 lze označit za dokončený pouze tehdy, když:
+
+1. Každý použitý materiálový parametr má zdroj a klasifikaci kvality.
+2. Model (lambda_mathrm{eff}(T)), sálání, proudění a tlakové ztráty má popsaný rozsah platnosti.
+3. Ventilátor a výměník respektují skutečné výkonové/průtokové limity.
+4. Izolace zahrnuje dominantní cesty tepelných ztrát.
+5. Nabíjení i vybíjení mají nezávisle ověřené úplné energetické bilance.
+6. Konvergence je doložena pro výstupní teplotu i teplotní profil.
+7. Existují analytické a nezávislé referenční testy.
+8. Jsou popsány bezpečnostní limity a poruchové stavy.
+9. CI projde na přesném commitu a dokumentace odpovídá implementaci.
+
+**Aktuální stav bodu 1:** rozpracováno. Základ (c_p(T))/entalpie, víceuzlový přestup a Ergunova tlaková ztráta existují. Vícevrstvá izolace, teplotně závislé vlastnosti vzduchu, ověřený (lambda_mathrm{eff}(T)), explicitní sálání, ventilátorová křivka a LMTD/pinch výměník dokončeny nejsou. Skutečné materiálové měření a experimentální validace chybí.
+
+---
+
+## Pravidla průběžné aktualizace
+
+- Po každé dokončené práci aktualizovat tento dokument a hlavní `docs/ROADMAP.md`.
+- Stav označit jako hotový až po implementaci, testech a úspěšném CI.
+- U každého bodu evidovat commit/PR, testy, zdroje dat a známá omezení.
+- Pokud se objeví nová závislost nebo chyba, doplnit ji do backlogu před pokračováním.
+- Nepřeskakovat na GUI, dokud není dokončeno všech 13 bodů a splněna závěrečná backendová akceptace.

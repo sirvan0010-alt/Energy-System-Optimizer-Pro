@@ -20,5 +20,7 @@ jobs:
         run: pytest
       - name: Sand spatial convergence study
         run: python scripts/sand_convergence_study.py
+      - name: Sand multi-scenario convergence matrix
+        run: python scripts/sand_convergence_matrix.py
       - name: Lint
         run: ruff check eso app tests scripts --output-format=github

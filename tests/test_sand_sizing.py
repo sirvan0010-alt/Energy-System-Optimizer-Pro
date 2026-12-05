@@ -140,3 +140,22 @@ def test_sizing_discloses_when_charge_power_is_assumed_equal_to_discharge():
     ))
     assert result.charge_power_assumed_equal_to_discharge
     assert any("assumed equal" in warning for warning in result.warnings)
+
+
+def test_sizing_status_rejects_charge_pressure_excess_when_discharge_is_below_limit():
+    result = design_sand_battery(SandBatteryDesignRequest(
+        usable_capacity_kwh_th=50.0,
+        usable_temperature_swing_k=300.0,
+        bed_height_m=2.0,
+        discharge_power_kw_th=5.0,
+        charge_power_kw_th=15.0,
+        air_temperature_drop_k=150.0,
+        charge_air_temperature_drop_k=80.0,
+        maximum_pressure_drop_pa=5000.0,
+        material_key="coarse_silica_0_8_2",
+        void_fraction=0.40,
+        particle_sphericity=1.0,
+    ))
+    assert result.estimated_bed_pressure_drop_pa <= 5000.0
+    assert result.estimated_charge_bed_pressure_drop_pa > 5000.0
+    assert result.status == "PRESSURE_DROP_EXCESSIVE"

@@ -2,7 +2,9 @@ import pytest
 
 from eso.packed_bed_transport import (
     calculate_axial_transport_conductivity,
+    calculate_wakao_kagei_axial_transport,
     rosseland_radiative_conductivity_w_m_k,
+    wakao_kagei_axial_gas_conductivity_w_m_k,
 )
 
 
@@ -45,3 +47,18 @@ def test_rosseland_radiation_requires_optically_thick_confirmation():
         rosseland_radiative_conductivity_w_m_k(800.0, 100.0)
     )
     assert result.total_axial_w_m_k > 0.2
+
+
+
+def test_wakao_kagei_axial_dispersion_correlation():
+    gas_axial = wakao_kagei_axial_gas_conductivity_w_m_k(0.04, 0.5, 0.7)
+    assert gas_axial == pytest.approx(0.287)
+    result = calculate_wakao_kagei_axial_transport(
+        gas_thermal_conductivity_w_m_k=0.04,
+        particle_reynolds_number=0.5,
+        prandtl_number=0.7,
+        solid_axial_conductivity_w_m_k=0.2,
+        mean_temperature_k=500.0,
+    )
+    assert result.total_axial_w_m_k == pytest.approx(0.487)
+    assert result.gas_axial_model.startswith("Wakao-Kagei-1982")

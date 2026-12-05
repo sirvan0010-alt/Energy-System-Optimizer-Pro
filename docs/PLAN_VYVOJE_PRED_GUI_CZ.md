@@ -82,7 +82,8 @@
 
 - [x] Základní hydraulický výkon `Δp · V̇` a účinnostní přepočet na elektrický příkon.
 - [x] Přidán model výrobcem zadané křivky ventilátoru tlak–průtok–účinnost a řešení průsečíku s Ergunovou charakteristikou lože.
-- [ ] Napojit provozní bod ventilátoru do časové simulace a doplnit otáčky/řízení ventilátoru.
+- [x] Provozní bod ventilátoru podle výrobní křivky je napojen do hodinové provozní simulace; mimo rozsah křivky se průtok nastaví na nulu a stav se označí.
+- [ ] Doplnit řízení otáček, dynamiku potrubní sítě a tlakové ztráty všech konkrétních filtrů/armatur.
 - [ ] Započítat tlakové ztráty lože, potrubí, filtrů, armatur a výměníků bez dvojího započtení.
 - [ ] Ověřit výpočet pomocné energie v kWh_e a její zahrnutí do systémové bilance.
 - [ ] Ošetřit nulový průtok, mimořádný odpor, uzavřenou klapku a poruchu ventilátoru.
@@ -94,7 +95,8 @@
 - [x] Vícevrstvá izolace podporuje konstantní i zdrojově označené teplotně závislé křivky vodivosti vrstev.
 - [ ] Doplnit kontaktní odpory, tepelné mosty, víko/dno, vnější sálání a přechodovou tepelnou kapacitu stěny.
 - [x] Napojen radiální odpor lože vypočtený z λ_eff(T) na vícevrstvou izolaci ve steady-state válcovém modelu.
-- [ ] Přechodová vazba na uzlový model v čase.
+- [x] Ustálený radiální odpor lože a vícevrstvé izolace je každým časovým krokem přepočítán podle teplot jednotlivých axiálních uzlů a převeden na ekvivalentní boční UA pro dynamický model.
+- [ ] Nahradit ekvivalentní UA plným 2D osově-symetrickým modelem s radiálními uzly, tepelnou kapacitou stěny, víkem/dnem a tepelnými mosty.
 - [ ] Vedení přes plášť, víko, dno, podpěry a tepelné mosty.
 - [ ] Vnější konvekce a sálání do okolí.
 - [ ] Teplotně závislá vodivost izolačních materiálů.
@@ -108,7 +110,8 @@
 - [x] Ošetřeno křížení teplot, nulový UA, nulový výkon a limitní malé rozdíly teplot.
 - [x] Model výměníku je oddělen od modelu samotného lože.
 - [x] Přidány analytické testy energetické bilance obou stran, rozdílu protiproud/souběh a pinch limitu.
-- [ ] Integrovat LMTD do modulární tepelné elektrárny; doplnit primární médium, jeho průtok, cp a reálnou vstupní teplotu.
+- [x] LMTD výměník je integrován do vzduchové provozní simulace při vybíjení; zadává se sekundární průtok, cp, vratná teplota, UA a pinch.
+- [ ] Rozšířit o proměnné cp(T), tlakové ztráty, dynamiku výměníku a další primární okruhy.
 - [ ] Doplnit teplotně závislé cp, tlakové ztráty a přechodové chování výměníku.
 
 ## 1.8 Úplná entalpická bilance
@@ -118,7 +121,8 @@
 - [x] Oprava importů Ruff; CI na commitu `a290289190e885010d875bf8e3ab4ec3c10c8158` prošlo: testy, prostorová konvergence i lint.
 - [x] Rešerše a rozhodnutí k `lambda_eff`, ZBS, sálání, Wakao korelaci, Ergunově rovnici a vlastnostem vzduchu zaznamenány v samostatném zdrojovém dokumentu.
 - [x] Základní bilance tepla do písku, ztrát stěnou a změny uložené energie v modelu lože.
-- [ ] Nezávisle zkontrolovat bilanci všech architektur ohřevu a vybíjení.
+- [x] Přidány nezávislé systémové bilance pro přímý elektrický ohřev, elektrický ohřev vzduchu, vestavěný výměník a vybíjení přes vzduchový okruh/LMTD.
+- [ ] Doplnit bilanční adaptéry pro další zdroje, tepelné čerpadlo, hydraulické okruhy a měřená experimentální data.
 - [ ] Rozdělit vstupní energii, uloženou energii, ztráty při přenosu, ztráty stěnou a pomocnou elektřinu.
 - [ ] U výměníku oddělit teplo odebrané z lože od tepla skutečně dodaného sekundárnímu okruhu.
 - [ ] Ověřit znaménkové konvence při nabíjení i vybíjení.
@@ -131,7 +135,8 @@
 - [x] Upozornění na oblast rizika přeměny alfa/beta křemene od 550 °C v současném screeningovém modelu.
 - [x] Přidán softwarový safety-check modul pro teplotní, tlakové, gradientové, vlhkostní, průtokové a senzorové stavy.
 - [x] Přidána předběžná česká FMEA/HAZID tabulka nebezpečí.
-- [ ] Fyzikální model vlhkosti, sušení a odvodu páry; žádný automatický předpoklad, že materiál je suchý.
+- [x] Přidán přechodový model ohřevu vody, latentního tepla odpaření, přehřátí páry, zbytkové vody a kapacity odvodu páry; nevyužité teplo je explicitní výstup.
+- [ ] Doplnit lokální transport vlhkosti, difuzi, kondenzaci, tlak páry a dvoufázové proudění; současný model je otevřený/odvětrávaný lumped screening.
 - [ ] Bezpečnostní analýza tvorby a odvodu páry, tlaku a konstrukčních rizik.
 - [ ] Limity pláště, izolace, těsnění, topných těles, kabeláže a průchodek.
 - [ ] Poruchy čidel, ventilátoru, čerpadla, topného tělesa a výpadku napájení.
@@ -143,6 +148,8 @@
 - [x] Existuje CI prostorová konvergenční studie uzlového modelu a testy energetického rezidua.
 - [x] Existující studie sleduje teplotní profil, polohu/šířku termokliny, výstupní teplotu a uloženou energii.
 - [x] Rozšířen skript na prostorové sítě až 2000 uzlů a samostatnou časovou konvergenci při stejném fyzickém trvání.
+- [x] Přidána víceparametrová konvergenční matice pro dvě velikosti zásobníku, tři zrnitosti, tři průtoky a nabíjecí/vybíjecí cyklus.
+- [ ] Spustit a archivovat kompletní matici v CI; numerická konvergence není experimentální validace.
 - [x] Rozšířená prostorová a časová studie spuštěna v CI; výsledky jsou publikovány v `SAND_BATTERY_GRID_CONVERGENCE_CS.md`.
 - [ ] Stanovit akceptační limity pro různé třídy použití (rychlá simulace vs detailní návrh).
 - [x] Prostorová a časová chyba jsou odděleny v samostatných studiích při stejném fyzickém trvání.

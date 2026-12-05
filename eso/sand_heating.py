@@ -386,6 +386,7 @@ class HeatedAirSandSimulation:
     total_heater_electricity_kwh: float
     total_auxiliary_fan_electricity_kwh: float
     total_fan_pressure_drop_pa: tuple[float, ...]
+    air_mass_flow_kg_s: tuple[float, ...]
 
 
 def simulate_electric_air_heated_sand_bed(
@@ -460,6 +461,7 @@ def simulate_electric_air_heated_sand_bed(
             )
         ),
         total_fan_pressure_drop_pa=total_pressure,
+        air_mass_flow_kg_s=tuple(float(value) for value in air_mass_flow_kg_s),
     )
 
 

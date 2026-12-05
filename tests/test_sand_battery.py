@@ -369,3 +369,30 @@ def test_particle_reynolds_definition_is_superficial_and_excludes_sphericity():
     assert particle_reynolds_number(0.12, spherical) == pytest.approx(
         particle_reynolds_number(0.12, irregular)
     )
+
+
+def test_outlet_temperature_spatial_resolution_is_checked_across_node_counts():
+    base = {
+        "sand_mass_kg": 300,
+        "bed_height_m": 1.5,
+        "initial_temperature_c": 100,
+        "maximum_solid_temperature_c": 500,
+        "wall_u_value_w_m2_k": 0,
+        "particle_diameter_m": 0.01,
+        "air_solid_heat_transfer_w_m2_k": 10,
+    }
+    outlet_temperatures = []
+    for nodes in (10, 20, 40, 80):
+        result = simulate_sand_bed(
+            [450.0] * 20,
+            [0.5] * 20,
+            SandBedSpec(**base, node_count=nodes),
+            timestep_hours=0.05,
+        )
+        outlet_temperatures.append(result.steps[-1].air_outlet_temperature_c)
+    coarse_resolution_change = abs(outlet_temperatures[1] - outlet_temperatures[0])
+    finer_resolution_change = abs(outlet_temperatures[2] - outlet_temperatures[1])
+    finest_resolution_change = abs(outlet_temperatures[3] - outlet_temperatures[2])
+    assert all(math.isfinite(value) for value in outlet_temperatures)
+    assert finer_resolution_change < coarse_resolution_change
+    assert finest_resolution_change < finer_resolution_change

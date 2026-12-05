@@ -278,13 +278,6 @@ def simulate_hybrid(
         lpg_heat = lpg_fuel = 0.0
         status = "OK"
 
-        def available_electricity() -> float:
-            battery_available = min(
-                battery_spec.max_discharge_kw * timestep_hours,
-                max(0.0, battery - battery_min) * battery_spec.discharge_efficiency,
-            )
-            return renewable_remaining + battery_available + grid_remaining
-
         def draw_heat_electricity(electric_kwh: float) -> None:
             nonlocal renewable_remaining, battery, battery_discharge, grid_import
             nonlocal grid_remaining
@@ -306,7 +299,13 @@ def simulate_hybrid(
                 break
             if source == "heat_pump" and spec.heat_pump is not None:
                 hp_cop, cop_clamped = spec.heat_pump.cop_at(outdoor)
-                max_heat_from_electricity = available_electricity() * hp_cop
+                battery_available = min(
+                    battery_spec.max_discharge_kw * timestep_hours,
+                    max(0.0, battery - battery_min) * battery_spec.discharge_efficiency,
+                )
+                max_heat_from_electricity = (
+                    renewable_remaining + battery_available + grid_remaining
+                ) * hp_cop
                 hp_request = min(
                     heat_remaining,
                     spec.heat_pump.rated_capacity_kw_th * timestep_hours,
@@ -323,7 +322,13 @@ def simulate_hybrid(
                     status = "CLAMPED"
             elif source == "electric_boiler" and spec.electric_boiler is not None:
                 efficiency = spec.electric_boiler.efficiency
-                max_heat_from_electricity = available_electricity() * efficiency
+                battery_available = min(
+                    battery_spec.max_discharge_kw * timestep_hours,
+                    max(0.0, battery - battery_min) * battery_spec.discharge_efficiency,
+                )
+                max_heat_from_electricity = (
+                    renewable_remaining + battery_available + grid_remaining
+                ) * efficiency
                 eb_request = min(
                     heat_remaining,
                     spec.electric_boiler.rated_capacity_kw_th * timestep_hours,

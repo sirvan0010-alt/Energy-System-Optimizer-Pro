@@ -6,6 +6,7 @@ installation data must replace generic assumptions before detailed design.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import pairwise
 from math import isfinite
 
 
@@ -46,7 +47,7 @@ class HeatPumpSpec:
             return points[0][1], outdoor_temperature_c < points[0][0]
         if outdoor_temperature_c >= points[-1][0]:
             return points[-1][1], outdoor_temperature_c > points[-1][0]
-        for (t0, c0), (t1, c1) in zip(points, points[1:]):
+        for (t0, c0), (t1, c1) in pairwise(points):
             if t0 <= outdoor_temperature_c <= t1:
                 fraction = (outdoor_temperature_c - t0) / (t1 - t0)
                 return c0 + fraction * (c1 - c0), False

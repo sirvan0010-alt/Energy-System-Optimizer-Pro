@@ -10,7 +10,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import isfinite
 
-from .fan_performance import FanOperatingPoint, FanPerformanceCurve, solve_sand_bed_fan_operating_point
+from .fan_performance import (
+    FanOperatingPoint,
+    FanPerformanceCurve,
+    solve_sand_bed_fan_operating_point,
+)
 from .heat_exchanger import HeatExchangerResult, calculate_lmtd_heat_exchanger
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
 

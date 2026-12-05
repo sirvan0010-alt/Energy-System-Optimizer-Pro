@@ -49,14 +49,14 @@ def test_cp_curve_is_applied_to_each_node_and_energy_balance_closes():
 def test_constant_cp_curve_matches_legacy_constant_cp_solver():
     curve = constant_cp_screening_curve(0.84, 0.0, 600.0)
     common = {
-        sand_mass_kg=120.0,
-        bed_height_m=1.0,
-        node_count=6,
-        initial_temperature_c=80.0,
-        ambient_temperature_c=20.0,
-        maximum_solid_temperature_c=500.0,
-        wall_u_value_w_m2_k=0.1,
-        air_solid_heat_transfer_w_m2_k=30.0,
+        "sand_mass_kg": 120.0,
+        "bed_height_m": 1.0,
+        "node_count": 6,
+        "initial_temperature_c": 80.0,
+        "ambient_temperature_c": 20.0,
+        "maximum_solid_temperature_c": 500.0,
+        "wall_u_value_w_m2_k": 0.1,
+        "air_solid_heat_transfer_w_m2_k": 30.0,
     }
     legacy = simulate_sand_bed([300.0, 20.0], [0.04, 0.04],
         SandBedSpec(**common, specific_heat_kj_kg_k=0.84), timestep_hours=0.02)

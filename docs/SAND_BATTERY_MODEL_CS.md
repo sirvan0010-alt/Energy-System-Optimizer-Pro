@@ -102,4 +102,5 @@ srovnání, nikoliv analytické řešení ani experimentální pravda.
 
 - [Český přehled dat o tepelných vlastnostech písku](SAND_BATTERY_PROPERTY_DATA_REVIEW_CS.md)
 - [Původní technický popis modelu v angličtině](SAND_BATTERY_MODEL.md)
-- [Architektury ohřevu a katalog topných prvků](SAND_BATTERY_HEATING_ARCHITECTURES.md)
+- [Český popis architektur ohřevu a katalogu topných prvků](SAND_BATTERY_HEATING_ARCHITECTURES_CS.md)
+- [Původní popis architektur v angličtině](SAND_BATTERY_HEATING_ARCHITECTURES.md)

@@ -6,7 +6,7 @@
 
 
 
-**Český vývojový plán před GUI (13 hlavních bodů):** [docs/PLAN_VYVOJE_PRED_GUI_CZ.md](PLAN_VYVOJE_PRED_GUI_CZ.md). Tento dokument je průběžně aktualizovaný stavový plán; bod 1 je dokončení fyzikálního modelu pískové baterie.
+**Český vývojový plán před GUI (13 hlavních bodů):** [docs/PLAN_VYVOJE_PRED_GUI_CZ.md](PLAN_VYVOJE_PRED_GUI_CZ.md). Tento dokument je průběžně aktualizovaný stavový plán; bod 1 je dokončení fyzikálního modelu pískové baterie. Rešerše modelů pískového lože: [docs/SAND_BED_MODEL_REFERENCES_CZ.md](SAND_BED_MODEL_REFERENCES_CZ.md).
 
 ## Non-negotiable scope decisions
 

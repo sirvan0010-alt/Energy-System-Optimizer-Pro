@@ -72,7 +72,7 @@ pro slévárenský kontext, nikoliv jako univerzální náhrada filtračního p�
 
 ## 4. Stav implementace
 
-V navazující větvi vzniká základní datový typ pro křivky cp(T), jejich
+V navazující větvi je implementován základní datový typ pro křivky cp(T), jejich
 původ a kvalitu dat. Základ podporuje lineární interpolaci, integraci
 entalpie a zpětný výpočet teploty. Zatím se tím nemění výchozí výpočet
 pískového lože: ten nadále používá konstantní cp.

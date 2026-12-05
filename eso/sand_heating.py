@@ -375,6 +375,7 @@ def heat_air_electrically(
         unmet_heat_kw_th=max(0.0, requested_heat_kw - delivered),
         pressure_drop_pa=spec.total_pressure_drop_pa,
         fan_electric_power_kw=fan_kw,
+        status="AIR_PROPERTY_TABLE_CLAMPED" if property_clamped else "OK",
     )
 
 

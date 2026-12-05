@@ -155,3 +155,20 @@ Nízkoteplotní rozšíření pod 300 K používá konstantní (c_p) při 300 K 
 `calculate_sand_bed_cylindrical_heat_loss` v `eso/thermal_insulation.py` řeší ustálenou radiální tepelnou ztrátu přes válcovou vrstvu pískového lože, jejíž λ_eff se počítá ze ZBS modelu a z dodané křivky λ_p(T), následovanou vícevrstvou izolací a vnější konvekcí. Vnitřní teplota je předepsaná; průsečík toku ložem a izolací se řeší bisekcí. Volitelně lze do λ_eff přidat párový šedý radiační odhad s explicitní mezerou a view factorem.
 
 **Omezení:** model je radiální a ustálený, používá jednu střední teplotu pro ZBS vodivost a konstantní vodivosti izolačních vrstev. Neřeší axiální tepelné ztráty, víko/dno, tepelné mosty, časovou kapacitu stěny ani radiální teplotní pole. Je to první fyzikálně propojený screeningový model, nikoli kompletní transientní řešič.
+
+
+## Nové zdroje pro axiální disperzi a nezávislý benchmark λ(T)
+
+### Axiální disperze plynu
+
+- Wakao, N.; Kagei, S. (1982), *Heat and Mass Transfer in Packed Beds*, Gordon and Breach. Kniha obsahuje experimentální a modelové zpracování axiální tepelné disperze v náplňových ložích. Bibliografický záznam: https://books.google.com/books?id=Ya5hzOgC05wC
+- Fernández-Torrijos, M.; Sobrino, C.; Almendros-Ibáñez, J. A. (2017), *Simplified model of a dual-media molten-salt thermocline tank with a multiple layer wall*, Solar Energy 151, 146–161, DOI: https://doi.org/10.1016/j.solener.2017.04.072. Článek uvádí dvoufázovou formulaci a vztahy pro axiální vodivost tekutiny/pevné fáze; jeho aplikační systém je roztavená sůl a křemenec, proto se vztah nepovažuje za automaticky validovaný pro vzduch a filtrační písek.
+- Přehled korelací: *Effective thermal conductivities in packed beds: Review of correlations and its influence on system performance* (Applied Thermal Engineering, 2020): https://www.sciencedirect.com/science/article/pii/S135943111933532X
+
+V kódu jsou nyní dostupné dvě oddělené cesty: piecewise fluid-phase model podle nízko-/vyššího Re a Wakao–Kagei vztah pro axiální disperzi plynu λ_ax = λ_g (7 + 0,5 Re Pr). Uživatel musí zvolit korelaci odpovídající fluidu, geometrii a rozsahu Re. Axiální vodivost pevné fáze zůstává samostatný explicitní vstup; nesmí se automaticky zaměnit s radiální ZBS vodivostí.
+
+### Naměřená referenční křivka silica-sand bed
+
+- Verheijen, O. S. (2003), *Thermal and chemical behavior of glass forming batches*, TU Eindhoven PhD thesis, DOI: https://doi.org/10.6100/IR565202. Sekce 4.5.1, rovnice 4.41, uvádí měřenou efektivní vodivost silica-sand bed s bulk density 1605 kg/m³: λ_eff = 0,235 + 3,07×10⁻⁴ T, T v K, v rozsahu přibližně 273–1273 K. PDF: https://pure.tue.nl/ws/portalfiles/portal/2075516/200311763.pdf
+
+Tato křivka je v repozitáři implementována pouze jako literatura benchmark pro test korelace ZBS. Není to intrinsická vodivost částice a není to konkrétní bazénový filtrační písek.

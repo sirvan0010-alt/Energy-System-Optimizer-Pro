@@ -28,7 +28,7 @@
 
 **Aktuální větev:** `feat/sand-enthalpy-node-integration`  
 **Navazující PR:** #3–#8 jsou stacked; před slučováním je nutné zkontrolovat jejich základní větve a merge-base.  
-**Aktuální klasifikace:** experimentální výpočetní model, nikoli certifikovaný návrh nádoby, topení ani bezpečnostního systému. Rešerše fyzikálních korelací a zdrojů: [SAND_BED_MODEL_REFERENCES_CZ.md](SAND_BED_MODEL_REFERENCES_CZ.md).
+**Aktuální klasifikace:** experimentální výpočetní model, nikoli certifikovaný návrh nádoby, topení ani bezpečnostního systému. Rešerše fyzikálních korelací a zdrojů: [SAND_BED_MODEL_REFERENCES_CZ.md](SAND_BED_MODEL_REFERENCES_CZ.md). Materiálové důkazy a chybějící údaje konkrétní šarže: [SAND_BATTERY_MATERIAL_DATA_CZ.md](SAND_BATTERY_MATERIAL_DATA_CZ.md). Přehled technického dokončení a otevřených validačních bran: [SAND_BATTERY_COMPLETION_STATUS_CZ.md](SAND_BATTERY_COMPLETION_STATUS_CZ.md).
 
 ## 1.1 Materiál a dohledatelnost vlastností
 

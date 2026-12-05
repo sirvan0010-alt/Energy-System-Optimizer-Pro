@@ -23,8 +23,10 @@ class EnergyBalanceLedger:
 
     def validate(self) -> None:
         for name, value in self.__dict__.items():
-            if not isfinite(value) or value < 0:
-                raise ValueError(f"{name} must be finite and >= 0")
+            if not isfinite(value):
+                raise ValueError(f"{name} must be finite")
+            if name != "stored_energy_change_kwh_th" and value < 0:
+                raise ValueError(f"{name} must be >= 0")
 
     @property
     def total_energy_input_kwh(self) -> float:

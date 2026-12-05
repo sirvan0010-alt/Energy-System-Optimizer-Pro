@@ -532,18 +532,18 @@ def simulate_sand_bed(
             )
             prandtl = air_cp_j_kg_k * gas_viscosity / gas_conductivity
             transport_kwargs = {
-                mean_temperature_k=film_temperature_c + 273.15,
-                particle_reynolds_number=reynolds,
-                prandtl_number=prandtl,
-                gas_thermal_conductivity_w_m_k=gas_conductivity,
-                void_fraction=spec.void_fraction,
-                solid_axial_conductivity_w_m_k=(
+                "mean_temperature_k": film_temperature_c + 273.15,
+                "particle_reynolds_number": reynolds,
+                "prandtl_number": prandtl,
+                "gas_thermal_conductivity_w_m_k": gas_conductivity,
+                "void_fraction": spec.void_fraction,
+                "solid_axial_conductivity_w_m_k": (
                     spec.solid_axial_conductivity_w_m_k
                 ),
-                rosseland_extinction_coefficient_m_inv=(
+                "rosseland_extinction_coefficient_m_inv": (
                     spec.rosseland_extinction_coefficient_m_inv
                 ),
-                optically_thick_assumption_confirmed=(
+                "optically_thick_assumption_confirmed": (
                     spec.optically_thick_radiation
                 ),
             }

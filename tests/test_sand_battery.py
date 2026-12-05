@@ -189,3 +189,60 @@ def test_low_reynolds_extrapolation_is_reported_to_user():
     assert particle_reynolds_number(0.05, spec) < 15
     result = simulate_sand_bed([300], [0.05], spec, timestep_hours=0.1)
     assert any("outside" in warning for warning in result.warnings)
+
+
+def test_quartz_enthalpy_mode_differs_from_constant_cp_and_preserves_legacy_default():
+    constant = SandBedSpec(
+        sand_mass_kg=100, bed_height_m=1, node_count=8,
+        initial_temperature_c=100, maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0,
+    )
+    variable = SandBedSpec(
+        sand_mass_kg=100, bed_height_m=1, node_count=8,
+        initial_temperature_c=100, maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0, specific_heat_model="quartz_nist",
+    )
+    assert constant.specific_heat_model == "constant"
+    assert variable.ideal_sensible_capacity_kwh_th != pytest.approx(
+        constant.ideal_sensible_capacity_kwh_th, rel=0.01
+    )
+    legacy = simulate_sand_bed([400], [0.02], constant, timestep_hours=0.1)
+    legacy_again = simulate_sand_bed([400], [0.02], constant, timestep_hours=0.1)
+    assert legacy.final_solid_temperatures_c == legacy_again.final_solid_temperatures_c
+
+
+def test_variable_enthalpy_model_closes_energy_balance_during_charge_discharge_and_wall_loss():
+    spec = SandBedSpec(
+        sand_mass_kg=200, bed_height_m=1.2, node_count=10,
+        initial_temperature_c=300, maximum_solid_temperature_c=650,
+        wall_u_value_w_m2_k=0.35, specific_heat_model="quartz_nist",
+    )
+    result = simulate_sand_bed(
+        [600, 100, 20], [0.03, 0.025, 0.02], spec,
+        timestep_hours=0.01, ambient_temperature_c=[20, 15, 10],
+        flow_direction=[1, -1, 1],
+    )
+    assert result.max_abs_energy_balance_residual_kwh < 1e-8
+    assert result.steps[0].air_heat_to_solid_kwh_th > 0
+    assert result.steps[1].air_heat_to_solid_kwh_th < 0
+    assert result.total_wall_loss_kwh_th > 0
+
+
+def test_variable_cp_model_handles_zero_flow_idle_cooling_stably():
+    spec = SandBedSpec(
+        sand_mass_kg=100, bed_height_m=1, node_count=1,
+        initial_temperature_c=600, maximum_solid_temperature_c=700,
+        wall_u_value_w_m2_k=2.0, specific_heat_model="quartz_nist",
+    )
+    result = simulate_sand_bed([20], [0], spec, timestep_hours=72)
+    assert result.final_solid_temperatures_c[0] < 600
+    assert result.final_solid_temperatures_c[0] > 20
+    assert result.max_abs_energy_balance_residual_kwh < 1e-8
+
+
+def test_invalid_specific_heat_model_is_rejected():
+    with pytest.raises(ValueError):
+        SandBedSpec(
+            sand_mass_kg=100, bed_height_m=1,
+            specific_heat_model="invented_model",
+        ).validate()

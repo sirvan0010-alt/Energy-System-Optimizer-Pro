@@ -134,7 +134,13 @@ Future processing stages: safe file intake and inventory; text/table/drawing ext
 - [ ] Fireplace and hydronic insert batch-burn/buffer model
 - [ ] Stratified water tank (10–20 nodes initially), inlet mixing, conduction, inversion mixing and ports
 - [ ] DHW draw profiles, hygiene/Legionella schedule and anti-scald constraints
-- [ ] Sand 1D transient model only after water model validation; keep current lumped model labelled screening
+- [x] Add isolated 1D packed-bed sand prototype with axial solid nodes, quasi-steady air flow, reverse-flow discharge, wall losses, Ergun pressure drop and fan-power estimate; analytical limiting-case and convergence tests (experimental prototype only; see `docs/SAND_BATTERY_MODEL.md` and `docs/SAND_BATTERY_VALIDATION.md`)
+- [x] Document sand-battery heating architectures (closed-loop hot air, embedded indirect tubes, protected direct elements, air channels and hybrid layouts) plus source-backed industrial heater families and catalogue fields (`docs/SAND_BATTERY_HEATING_ARCHITECTURES.md`)
+- [x] Add source-linked SiC/tubular heater catalogue, cylindrical element surface-loading sizing, electric air-heater energy model and packed-bed coupling; add embedded tube-exchanger transient screening model with reverse flow, pressure loss and auxiliary power (`eso/sand_heating.py`)
+- [x] Add protected direct-resistance channel model, element-bank sizing, optional supply voltage/phase/current metadata and side-by-side comparison of protected direct, hot-air and embedded-tube architectures
+- [x] Add unit tests for heater sizing, power/temperature limits, hot-air coupling, tube charge/discharge and energy-balance closure (`tests/test_sand_heating.py`)
+- [ ] Validate packed-bed sand model against digitized published or in-house quartz/sand-air experimental temperature traces; add temperature-dependent material properties and high-temperature effects before equipment sizing
+- [ ] Integrate validated packed-bed model into whole-system dispatch through an explicit airflow/heater/heat-exchanger/blower adapter; retain lumped sand store for fast screening
 - [ ] PCM enthalpy/phase-fraction model with material-specific curves
 - [ ] Building thermal mass and envelope heat-loss model
 - [ ] Hydronic circuits, emitters, fans, pumps, mixing valves and distribution losses

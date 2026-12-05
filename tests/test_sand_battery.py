@@ -1,0 +1,248 @@
+import math
+
+import pytest
+
+from eso.sand_battery import (
+    SandBedSpec,
+    air_solid_heat_transfer_coefficient_w_m2_k,
+    ergun_pressure_drop_pa,
+    get_sand_material,
+    particle_reynolds_number,
+    simulate_sand_bed,
+)
+
+
+def test_pool_filter_material_preset_is_explicitly_screening_data():
+    material = get_sand_material("pool_filter_0_4_0_8")
+    assert material.particle_diameter_m == pytest.approx(0.0006)
+    assert "screening assumptions" in material.note
+
+
+def test_bed_geometry_and_ideal_capacity_are_consistent():
+    spec = SandBedSpec(sand_mass_kg=1000, bed_height_m=2, maximum_solid_temperature_c=300)
+    assert spec.bulk_density_kg_m3 == pytest.approx(1590)
+    assert spec.packed_volume_m3 == pytest.approx(1000 / 1590)
+    assert spec.diameter_m > 0
+    assert spec.ideal_sensible_capacity_kwh_th == pytest.approx(1000 * 0.84 * 280 / 3600)
+
+
+def test_hot_air_charges_and_cold_air_discharges_with_reversed_flow():
+    spec = SandBedSpec(sand_mass_kg=100, bed_height_m=1, node_count=10,
+        initial_temperature_c=100, maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0, air_solid_heat_transfer_w_m2_k=35)
+    result = simulate_sand_bed([300, 20], [0.05, 0.05], spec,
+        timestep_hours=0.05, flow_direction=[1, -1])
+    assert result.steps[0].air_heat_to_solid_kwh_th > 0
+    assert result.steps[1].air_heat_to_solid_kwh_th < 0
+    assert result.steps[0].air_outlet_temperature_c < 300
+    assert result.steps[1].air_outlet_temperature_c > 20
+    assert result.steps[1].solid_temperatures_c[-1] < result.steps[1].solid_temperatures_c[0]
+
+
+def test_energy_balance_closes_with_air_exchange_and_wall_losses():
+    spec = SandBedSpec(sand_mass_kg=500, bed_height_m=1.5, node_count=12,
+        initial_temperature_c=250, ambient_temperature_c=20,
+        maximum_solid_temperature_c=500, wall_u_value_w_m2_k=0.3)
+    result = simulate_sand_bed([500, 100, 20], [0.04, 0.03, 0.02], spec,
+        timestep_hours=0.02, ambient_temperature_c=[20, 15, 10])
+    assert result.max_abs_energy_balance_residual_kwh < 1e-10
+    assert all(abs(row.energy_balance_residual_kwh) < 1e-10 for row in result.steps)
+
+
+def test_wall_cooling_is_stable_for_long_time_steps_and_matches_exact_solution():
+    spec = SandBedSpec(sand_mass_kg=100, bed_height_m=1, node_count=1,
+        initial_temperature_c=500, maximum_solid_temperature_c=800, wall_u_value_w_m2_k=2)
+    result = simulate_sand_bed([20], [0], spec, timestep_hours=100)
+    capacity_j_k = 100 * 840
+    ua = spec.wall_u_value_w_m2_k * spec.external_area_m2
+    expected = 20 + 480 * math.exp(-ua * 100 * 3600 / capacity_j_k)
+    assert result.final_solid_temperatures_c[0] == pytest.approx(expected)
+    assert result.final_solid_temperatures_c[0] >= 20
+
+
+def test_ergun_pressure_drop_and_fan_power_penalize_finer_particles():
+    fine = SandBedSpec(sand_mass_kg=500, bed_height_m=2, particle_diameter_m=0.0006)
+    coarse = SandBedSpec(sand_mass_kg=500, bed_height_m=2, particle_diameter_m=0.0035)
+    assert ergun_pressure_drop_pa(0.05, fine) > ergun_pressure_drop_pa(0.05, coarse)
+    result = simulate_sand_bed([300], [0.05], fine, timestep_hours=1)
+    assert result.steps[0].fan_pressure_drop_pa > 0
+    assert result.steps[0].fan_electric_power_kw > 0
+    assert result.total_fan_electricity_kwh > 0
+
+
+def test_auto_heat_transfer_correlation_responds_to_flow_and_grain_size():
+    fine = SandBedSpec(sand_mass_kg=500, bed_height_m=2, particle_diameter_m=0.0006)
+    coarse = SandBedSpec(sand_mass_kg=500, bed_height_m=2, particle_diameter_m=0.0035)
+    h_fine = air_solid_heat_transfer_coefficient_w_m2_k(0.05, fine)
+    h_coarse = air_solid_heat_transfer_coefficient_w_m2_k(0.05, coarse)
+    h_high_flow = air_solid_heat_transfer_coefficient_w_m2_k(0.10, coarse)
+    assert h_fine > h_coarse
+    assert h_high_flow > h_coarse
+
+
+def test_time_step_convergence_against_one_node_analytical_schumann_limit():
+    spec = SandBedSpec(sand_mass_kg=20, bed_height_m=1, node_count=1,
+        initial_temperature_c=100, maximum_solid_temperature_c=500, wall_u_value_w_m2_k=0)
+    flow, inlet, duration = 0.01, 300.0, 1.0
+    c_dot = flow * spec.air_specific_heat_j_kg_k
+    h = air_solid_heat_transfer_coefficient_w_m2_k(flow, spec)
+    area = 6 * (spec.sand_mass_kg / spec.particle_density_kg_m3) / spec.particle_diameter_m
+    ua = h * area
+    conductance = c_dot * (1 - math.exp(-ua / c_dot))
+    capacity_j_k = spec.sand_mass_kg * spec.specific_heat_kj_kg_k * 1000
+    expected = inlet + (100 - inlet) * math.exp(-conductance * duration * 3600 / capacity_j_k)
+    errors = []
+    for dt in (0.10, 0.025, 0.005):
+        count = round(duration / dt)
+        result = simulate_sand_bed([inlet] * count, [flow] * count, spec, timestep_hours=dt)
+        errors.append(abs(result.final_solid_temperatures_c[0] - expected))
+    assert errors[2] < errors[1] < errors[0]
+    assert errors[2] / abs(expected - 100) < 0.01
+
+
+def test_node_count_sensitivity_converges_and_energy_is_conserved():
+    base = {
+        "sand_mass_kg": 300,
+        "bed_height_m": 1.5,
+        "initial_temperature_c": 100,
+        "maximum_solid_temperature_c": 500,
+        "wall_u_value_w_m2_k": 0,
+        "particle_diameter_m": 0.01,
+        "air_solid_heat_transfer_w_m2_k": 10,
+    }
+    stored_energies = []
+    for nodes in (10, 20, 40, 80):
+        result = simulate_sand_bed(
+            [450] * 20,
+            [0.5] * 20,
+            SandBedSpec(**base, node_count=nodes),
+            timestep_hours=0.05,
+        )
+        stored_energies.append(result.steps[-1].stored_energy_kwh_th)
+        assert result.max_abs_energy_balance_residual_kwh < 1e-9
+        assert all(math.isfinite(value) for value in result.final_solid_temperatures_c)
+    coarse_error = abs(stored_energies[2] - stored_energies[1])
+    fine_error = abs(stored_energies[3] - stored_energies[2])
+    assert fine_error < coarse_error
+
+
+def test_quartz_transition_warning_and_overtemperature_status():
+    spec = SandBedSpec(sand_mass_kg=100, bed_height_m=1, node_count=5,
+        initial_temperature_c=500, maximum_solid_temperature_c=800, wall_u_value_w_m2_k=0)
+    assert any("573" in warning for warning in spec.warnings)
+    result = simulate_sand_bed([1200], [0.1], spec, timestep_hours=1)
+    assert result.steps[0].status == "OVER_TEMPERATURE"
+
+
+def test_validation_rejects_nonphysical_inputs():
+    with pytest.raises(ValueError):
+        SandBedSpec(sand_mass_kg=100, bed_height_m=1, void_fraction=1).validate()
+    with pytest.raises(ValueError):
+        simulate_sand_bed([300], [-0.1], SandBedSpec(100, 1))
+    with pytest.raises(ValueError):
+        simulate_sand_bed([300], [0.1], SandBedSpec(100, 1), flow_direction=[0])
+
+
+def test_equal_mass_and_temperature_range_have_same_ideal_capacity_for_all_grain_sizes():
+    capacities = []
+    for diameter in (0.0006, 0.0014, 0.0035):
+        spec = SandBedSpec(
+            sand_mass_kg=500,
+            bed_height_m=2,
+            particle_diameter_m=diameter,
+            maximum_solid_temperature_c=500,
+        )
+        capacities.append(spec.ideal_sensible_capacity_kwh_th)
+    assert max(capacities) - min(capacities) < 1e-12
+
+
+def test_better_insulation_reduces_idle_thermal_loss():
+    common = {
+        "sand_mass_kg": 500,
+        "bed_height_m": 2,
+        "node_count": 10,
+        "initial_temperature_c": 500,
+        "maximum_solid_temperature_c": 800,
+    }
+    insulated = simulate_sand_bed(
+        [20] * 24,
+        [0] * 24,
+        SandBedSpec(**common, wall_u_value_w_m2_k=0.1),
+        timestep_hours=1,
+    )
+    poorly_insulated = simulate_sand_bed(
+        [20] * 24,
+        [0] * 24,
+        SandBedSpec(**common, wall_u_value_w_m2_k=1.0),
+        timestep_hours=1,
+    )
+    assert insulated.total_wall_loss_kwh_th < poorly_insulated.total_wall_loss_kwh_th
+    assert insulated.final_solid_temperatures_c[0] > poorly_insulated.final_solid_temperatures_c[0]
+
+
+def test_low_reynolds_extrapolation_is_reported_to_user():
+    spec = SandBedSpec(
+        sand_mass_kg=500,
+        bed_height_m=2,
+        particle_diameter_m=0.0006,
+    )
+    assert particle_reynolds_number(0.05, spec) < 15
+    result = simulate_sand_bed([300], [0.05], spec, timestep_hours=0.1)
+    assert any("outside" in warning for warning in result.warnings)
+
+
+def test_quartz_enthalpy_mode_differs_from_constant_cp_and_preserves_legacy_default():
+    constant = SandBedSpec(
+        sand_mass_kg=100, bed_height_m=1, node_count=8,
+        initial_temperature_c=100, maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0,
+    )
+    variable = SandBedSpec(
+        sand_mass_kg=100, bed_height_m=1, node_count=8,
+        initial_temperature_c=100, maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0, specific_heat_model="quartz_nist",
+    )
+    assert constant.specific_heat_model == "constant"
+    assert variable.ideal_sensible_capacity_kwh_th != pytest.approx(
+        constant.ideal_sensible_capacity_kwh_th, rel=0.01
+    )
+    legacy = simulate_sand_bed([400], [0.02], constant, timestep_hours=0.1)
+    legacy_again = simulate_sand_bed([400], [0.02], constant, timestep_hours=0.1)
+    assert legacy.final_solid_temperatures_c == legacy_again.final_solid_temperatures_c
+
+
+def test_variable_enthalpy_model_closes_energy_balance_during_charge_discharge_and_wall_loss():
+    spec = SandBedSpec(
+        sand_mass_kg=200, bed_height_m=1.2, node_count=10,
+        initial_temperature_c=300, maximum_solid_temperature_c=650,
+        wall_u_value_w_m2_k=0.35, specific_heat_model="quartz_nist",
+    )
+    result = simulate_sand_bed(
+        [600, 100, 20], [0.03, 0.025, 0.02], spec,
+        timestep_hours=0.01, ambient_temperature_c=[20, 15, 10],
+        flow_direction=[1, -1, 1],
+    )
+    assert result.max_abs_energy_balance_residual_kwh < 1e-8
+    assert result.steps[0].air_heat_to_solid_kwh_th > 0
+    assert result.steps[1].air_heat_to_solid_kwh_th < 0
+    assert result.total_wall_loss_kwh_th > 0
+
+
+def test_variable_cp_model_handles_zero_flow_idle_cooling_stably():
+    spec = SandBedSpec(
+        sand_mass_kg=100, bed_height_m=1, node_count=1,
+        initial_temperature_c=600, maximum_solid_temperature_c=700,
+        wall_u_value_w_m2_k=2.0, specific_heat_model="quartz_nist",
+    )
+    result = simulate_sand_bed([20], [0], spec, timestep_hours=72)
+    assert result.final_solid_temperatures_c[0] < 600
+    assert result.final_solid_temperatures_c[0] > 20
+    assert result.max_abs_energy_balance_residual_kwh < 1e-8
+
+
+def test_invalid_specific_heat_model_is_rejected():
+    with pytest.raises(ValueError):
+        SandBedSpec(
+            sand_mass_kg=100, bed_height_m=1,
+            specific_heat_model="invented_model",
+        ).validate()

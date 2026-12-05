@@ -47,7 +47,9 @@
 - [x] Přidán explicitní šedý radiační příspěvek s uživatelsky zadanou mezerou a view factorem; lze jej volitelně přičíst k ZBS vodivosti a použít v radiálním modelu.
 - [x] Přidána funkce `packed_bed_effective_conductivity_at_temperature`: λ_eff(T) se počítá z dodané dohledatelné křivky vodivosti částic a teplotně závislé vodivosti vzduchu.
 - [x] Napojena λ_eff(T) na samostatný ustálený radiální model pískového lože + vícevrstvé izolace.
-- [ ] Napojit radiální model na přechodový packed-bed řešič; doplnit časovou kapacitu stěny, tepelné mosty a oddělené axiální disperzní korelace. Nesmí se bez rozlišení směru zaměnit radiální vodivost a axiální disperze.
+- [x] Kvazistacionární radiální odpor lože a vícevrstvé izolace je propojen s dynamickými axiálními uzly; ekvivalentní boční UA se aktualizuje podle okamžitého teplotního profilu.
+- [x] Přidán samostatný axiální transportní model: vedení pevné fáze je explicitní vstup, plynová axiální disperze má samostatnou korelaci a Rosselandův radiační člen je volitelný pouze při potvrzeném opticky tlustém režimu.
+- [ ] Nahradit ekvivalentní UA plným 2D osově-symetrickým modelem a experimentálně určit axiální i radiální parametry; doplnit kapacitu stěny, tepelné mosty a koncové ztráty.
 - [ ] Oddělit příspěvek vedení přes kontakty zrn, vedení plynem v pórech a radiační přenos.
 - [ ] Zohlednit porozitu, velikost a tvar zrn, kontaktní tlak/strukturu a teplotní rozsah.
 - [ ] Uvést použité korelace a jejich rozsah platnosti; mimo něj vracet varování nebo odmítnout výpočet.
@@ -58,7 +60,8 @@
 ## 1.3 Sálání mezi zrny
 
 - [x] Implementován samostatný šedý povrchový model radiačního přenosu mezi dvěma zrny/povrchy s emisivitou, view factorem a explicitní délkou mezery; jde zatím o screeningový pár, nikoliv hotový model porézního lože.
-- [ ] Nahradit párový screening homogenizovaným a experimentálně validovaným radiačním modelem porézního lože (optická tloušťka, geometrie a vícečetné view factors); ověřit, že se radiace nezapočítává dvakrát.
+- [x] Přidán volitelný Rosselandův opticky tlustý radiační člen s explicitním Rosselandovým extinkčním koeficientem; vyžaduje potvrzení opticky tlustého předpokladu.
+- [ ] Nahradit párový screening plně homogenizovaným a experimentálně validovaným radiačním modelem porézního lože (optická tloušťka, geometrie a vícečetné view factors); ověřit, že se radiace nezapočítává dvakrát.
 - [ ] Zahrnout emisivitu, charakteristickou velikost zrn, teplotu v kelvinech a optickou/porézní strukturu.
 - [ ] Vyhnout se prostému přičtení radiačního členu bez kontroly dvojího započítání v `lambda_eff`.
 - [ ] Ověřit nízkoteplotní limit, vysokoteplotní trend a citlivost na emisivitu.
@@ -153,12 +156,14 @@
 - [x] Rozšířená prostorová a časová studie spuštěna v CI; výsledky jsou publikovány v `SAND_BATTERY_GRID_CONVERGENCE_CS.md`.
 - [ ] Stanovit akceptační limity pro různé třídy použití (rychlá simulace vs detailní návrh).
 - [x] Prostorová a časová chyba jsou odděleny v samostatných studiích při stejném fyzickém trvání.
-- [ ] Rozšířit kombinované testy na různé průtoky, geometrie, zrnitosti, teploty a cykly nabíjení/vybíjení.
+- [x] Přidán skript konvergenční matice pro dvě velikosti zásobníku, tři zrnitosti, tři průtoky a kombinovaný nabíjecí/vybíjecí cyklus.
+- [ ] Spustit matici v CI, rozšířit ji o další teplotní hladiny a porovnat s experimentálními profily.
 - [ ] Zvolit kritéria přijatelné chyby podle použití modelu, ne pouze podle shody uložené energie.
 - [ ] Přidat analytické benchmarky s uzavřeným řešením.
 - [ ] Přidat nezávislé referenční benchmarky z publikací nebo ověřeného softwaru.
 - [x] Připravena česká kalibrační metodika a CSV šablona pro měřené zařízení (teploty, průtok, tlak, výkon, vlhkost a stavy).
-- [ ] Implementovat import, fitting parametrů a validaci na skutečných měřených bězích.
+- [x] Implementován striktní CSV import, kontrola časových řad, zachování chybějících hodnot a metriky MAE/RMSE/bias/max.
+- [ ] Implementovat identifikovatelný fitting fyzikálních parametrů a validaci na skutečných měřených bězích.
 - [ ] Vést kalibrační data odděleně od validačních dat.
 - [ ] Zveřejnit protokol nejistoty a seznam neověřených předpokladů.
 
@@ -176,7 +181,7 @@ Bod 1 lze označit za dokončený pouze tehdy, když:
 8. Jsou popsány bezpečnostní limity a poruchové stavy. Softwarové safety-checky a předběžná FMEA existují, ale nejsou bezpečnostním PLC ani konstrukčním posouzením.
 9. CI projde na přesném commitu a dokumentace odpovídá implementaci.
 
-**Aktuální stav bodu 1:** rozpracováno, nikoli uzavřeno. Implementován ZBS stagnující model, zdrojově označená křivka vodivosti částic, výpočet `lambda_eff(T)` a volitelný šedý radiační příspěvek s explicitní mezerou/view factorem. Tyto modely jsou propojeny se samostatným ustáleným radiálním výpočtem pískového lože a vícevrstvé izolace; izolační vrstvy mohou mít konstantní i teplotně závislou vodivost. Přidán samostatný LMTD/pinch výměník, ventilátorová křivka s Ergunovým pracovním bodem, softwarové bezpečnostní kontroly, předběžná FMEA/HAZID a kalibrační CSV šablona. Vzduchové vlastnosti jsou teplotně závislé; přenos energie vzduchu v packed-bed řešiči i elektrickém ohřívači používá integrované `cp(T)` a inverzi entalpie. Pro Nu/Pr/Cdot se zatím používá střední teplota filmu na krok; nízkoteplotní rozšíření pod 300 K je screeningové a nad 1200 K se extrapolace odmítá. Rozšířená prostorová/časová konvergenční studie na jednom scénáři prošla; při 500 uzlech je max. chyba teplotního profilu proti 2000 uzlům 19,62 °C, při 1000 uzlech 4,69 °C a při 1500 uzlech 1,17 °C. Časový krok 0,25 h vykázal max. chybu profilu 0,025 °C proti 0,03125 h v testovaném scénáři. Tyto výsledky jsou numerická konvergence, nikoli fyzikální/experimentální validace. CI běh `47580768414` na kódovém commitu `e9526f7d6fa2f83e8b72572d4e9061ead952503a` prošel: 178 testů PASS, prostorová i časová konvergenční studie PASS a Ruff PASS. Pytest hlásil 5 varování z existující závislosti pvlib/pandas (`DatetimeIndex.dayofyear` deprecation), nikoli selhání testů. Zásadní blokery: chybí měřená křivka `lambda_p(T)` konkrétního filtračního písku, validovaný homogenizovaný model sálání v porézním loži, transientní vazba radiální vodivosti a stěny do packed-bed řešiče, napojení LMTD a ventilátoru do provozní simulace, úplná nezávislá bilance všech architektur a experimentální kalibrace. Bod 1 proto zatím nelze označit za dokončený.
+**Aktuální stav bodu 1:** rozpracováno, nikoli fyzikálně uzavřeno. Výpočetní jádro nyní obsahuje zdrojově označené materiálové křivky, ZBS stagnující vodivost, screening mezizrnového sálání, volitelný Rosselandův radiační člen a samostatný axiální transportní model. Radiální odpor lože a vícevrstvé izolace je kvazistacionárně přepočítáván v každém kroku podle teplot axiálních uzlů a připojen k dynamickému modelu ekvivalentním bočním UA; nejde ještě o plný 2D radiální model se stěnovou kapacitou a koncovými ztrátami. Charakteristika ventilátoru řídí průtok v provozním modelu a při vybíjení je výstupní vzduch napojen na LMTD výměník se sekundárním okruhem. Přidány nezávislé systémové bilanční adaptéry pro přímý elektrický ohřev, elektrický ohřev vzduchu, vestavěný výměník a vybíjení přes LMTD. Přidán otevřený/odvětrávaný model vlhkosti a sušení, víceparametrový konvergenční skript a striktní import měřených CSV s validačními metrikami. Tyto části jsou softwarové modely a jejich testy; nejsou náhradou měření reálné nádoby. Veřejné zdroje dokládají typické složení a zrnitost filtračních písků a experimentální data jiných křemičitých písků, nikoli však vysokoteplotní λ(T) konkrétní šarže našeho materiálu. Syntetické křivky v testech zůstávají označené jako ASSUMED_SCREENING. Rozšířená konvergenční matice je připravena, ale musí být spuštěna a archivována v CI. Zásadní blokery před fyzikálním uzavřením: skutečná laboratorní charakterizace použitého filtračního písku, experimentální určení axiální disperze/emisivity/extinkce, plnější 2D radiální model, reálná křivka ventilátoru a kompletní tlaková síť, lokální model vlhkosti a tlaku páry, kalibrace na skutečném zařízení a nezávislá validace na oddělených cyklech. Bod 1 proto zatím nelze označit za dokončený.
 
 ---
 

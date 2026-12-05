@@ -24,6 +24,7 @@ class SandMoistureSpec:
     dry_sand_cp_kj_kg_k: float
     maximum_vent_mass_flow_kg_s: float
     steam_outlet_temperature_c: float = 100.0
+    maximum_sand_temperature_c: float = 500.0
 
     def validate(self) -> None:
         positive = (
@@ -48,6 +49,13 @@ class SandMoistureSpec:
             or self.steam_outlet_temperature_c < 100
         ):
             raise ValueError("steam_outlet_temperature_c must be finite and >= 100 °C")
+        if (
+            not isfinite(self.maximum_sand_temperature_c)
+            or self.maximum_sand_temperature_c <= 100
+        ):
+            raise ValueError("maximum_sand_temperature_c must be finite and > 100 °C")
+        if self.initial_temperature_c > self.maximum_sand_temperature_c:
+            raise ValueError("initial temperature exceeds maximum_sand_temperature_c")
 
 
 @dataclass(frozen=True)
@@ -96,6 +104,7 @@ def simulate_moisture_step(
     if (
         not isfinite(state.sand_temperature_c)
         or state.sand_temperature_c < spec.initial_temperature_c
+        or state.sand_temperature_c > spec.maximum_sand_temperature_c
         or (
             state.liquid_water_kg > 1e-12
             and state.sand_temperature_c > 100.0
@@ -167,10 +176,14 @@ def simulate_moisture_step(
         dry_capacity_kj_k = (
             spec.dry_sand_mass_kg * spec.dry_sand_cp_kj_kg_k
         )
-        delta_t = remaining_kj / dry_capacity_kj_k
-        temperature += delta_t
-        sensible_change_kj += remaining_kj
-        remaining_kj = 0.0
+        maximum_sensible_kj = max(
+            0.0,
+            dry_capacity_kj_k * (spec.maximum_sand_temperature_c - temperature),
+        )
+        used_kj = min(remaining_kj, maximum_sensible_kj)
+        temperature += used_kj / dry_capacity_kj_k
+        sensible_change_kj += used_kj
+        remaining_kj -= used_kj
 
     # If vent capacity is the bottleneck, energy is not silently converted to
     # pressure: the unaccepted portion is reported as unused heat.
@@ -184,7 +197,12 @@ def simulate_moisture_step(
     status = (
         "VENT_CAPACITY_LIMIT"
         if water > 0 and temperature >= 100.0 and unused_kj > 1e-9
-        else ("DRY" if water <= 1e-12 else "EVAPORATING_OR_HEATING")
+        else (
+            "MAXIMUM_SAND_TEMPERATURE_LIMIT"
+            if temperature >= spec.maximum_sand_temperature_c - 1e-9
+            and unused_kj > 1e-9
+            else ("DRY" if water <= 1e-12 else "EVAPORATING_OR_HEATING")
+        )
     )
     return SandMoistureStep(
         state=new_state,

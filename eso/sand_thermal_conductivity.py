@@ -6,7 +6,7 @@ as a separate gray-surface gap estimate; it is not silently folded into ZBS.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import isfinite, log, sqrt
 
 from .air_properties import REFERENCE_PRESSURE_PA, air_properties_at_temperature
@@ -133,6 +133,8 @@ class PackedBedConductivityResult:
     material_grade: str
     material_data_quality: str
     air_property_temperature_clamped: bool
+    radiative_conductivity_w_m_k: float = 0.0
+    radiation_model: str | None = None
     correlation: str = "Zehner-Bauer-Schluender stagnant cell model"
 
 
@@ -175,4 +177,47 @@ def packed_bed_effective_conductivity_at_temperature(
         material_grade=particle_curve.material_grade,
         material_data_quality=particle_curve.data_quality,
         air_property_temperature_clamped=air.source_temperature_clamped,
+    )
+
+
+
+def packed_bed_effective_conductivity_with_radiation_at_temperature(
+    particle_curve: SandThermalConductivityCurve,
+    temperature_c: float,
+    void_fraction: float,
+    *,
+    radiation_gap_length_m: float,
+    grain_emissivity: float,
+    radiation_view_factor: float = 1.0,
+    pressure_pa: float = REFERENCE_PRESSURE_PA,
+    shape_factor: float = ZBS_SPHERE_SHAPE_FACTOR,
+) -> PackedBedConductivityResult:
+    """Screening sum of stagnant ZBS conduction and explicit gray-gap radiation.
+
+    The radiation gap length and view factor are user-supplied geometric
+    assumptions. This is not a homogenized packed-bed radiation correlation
+    and must be calibrated or replaced for design-grade work.
+    """
+    base = packed_bed_effective_conductivity_at_temperature(
+        particle_curve,
+        temperature_c,
+        void_fraction,
+        pressure_pa=pressure_pa,
+        shape_factor=shape_factor,
+    )
+    radiative_k = radiative_gap_conductivity_w_m_k(
+        temperature_c,
+        temperature_c,
+        grain_emissivity,
+        grain_emissivity,
+        radiation_gap_length_m,
+        view_factor=radiation_view_factor,
+    )
+    return replace(
+        base,
+        effective_conductivity_w_m_k=(
+            base.effective_conductivity_w_m_k + radiative_k
+        ),
+        radiative_conductivity_w_m_k=radiative_k,
+        radiation_model="gray-surface gap screening; user-supplied gap length",
     )

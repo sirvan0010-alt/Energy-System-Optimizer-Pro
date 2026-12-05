@@ -33,7 +33,7 @@ def state(**overrides):
 def test_normal_state_passes_configured_safety_checks():
     result = evaluate_sand_safety(limits(), state(), node_spacing_m=0.5)
     assert result.status == "OK"
-    assert result.safe_to_operate is False
+    assert result.safe_to_operate is True
     assert result.trip_reasons == ()
 
 
@@ -57,7 +57,7 @@ def test_unknown_moisture_at_high_temperature_is_warning_not_false_safe_claim():
         limits(), state(moisture_mass_fraction=None), node_spacing_m=0.5
     )
     assert result.status == "WARNING"
-    assert result.safe_to_operate is True
+    assert result.safe_to_operate is False
     assert "MOISTURE_NOT_CHARACTERIZED_AT_HIGH_TEMPERATURE" in result.warnings
 
 

@@ -171,7 +171,7 @@ def simulate_pv_pvwatts(tmy: PvgisTmy, spec: PVSystemSpec) -> PVSimulation:
     dni_extra = pvlib.irradiance.get_extra_radiation(irradiance_times)
     relative_airmass = pvlib.atmosphere.get_relative_airmass(
         solar_position["apparent_zenith"]
-    ).fillna(0.0)
+    )
     poa = pvlib.irradiance.get_total_irradiance(
         surface_tilt=spec.surface_tilt_deg,
         surface_azimuth=spec.surface_azimuth_deg,

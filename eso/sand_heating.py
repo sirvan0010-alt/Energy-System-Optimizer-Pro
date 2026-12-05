@@ -9,7 +9,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil, exp, isfinite, pi, sqrt
 
-from .air_properties import air_properties_at_temperature
+from .air_properties import (
+    air_properties_at_temperature,
+    air_specific_enthalpy_j_kg,
+    air_temperature_from_specific_enthalpy_k,
+)
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
 
 
@@ -300,53 +304,53 @@ def heat_air_electrically(
     if use_temperature_dependent_air_properties:
         if not isfinite(air_pressure_pa) or air_pressure_pa <= 0:
             raise ValueError("air_pressure_pa must be finite and > 0")
-        maximum_mean_k = (
-            0.5 * (
-                inlet_air_temperature_c + spec.maximum_outlet_air_temperature_c
-            ) + 273.15
+        inlet_temperature_k = inlet_air_temperature_c + 273.15
+        maximum_outlet_temperature_k = (
+            spec.maximum_outlet_air_temperature_c + 273.15
         )
-        if maximum_mean_k > 1200.0:
+        if maximum_outlet_temperature_k > 1200.0:
             raise ValueError(
                 "Air property source ends at 1200 K; heater outlet limit is too high."
             )
-        max_properties = air_properties_at_temperature(
-            max(300.0, maximum_mean_k),
+        inlet_enthalpy = air_specific_enthalpy_j_kg(
+            inlet_temperature_k,
+            allow_low_temperature_extension=True,
+        )
+        maximum_outlet_enthalpy = air_specific_enthalpy_j_kg(
+            maximum_outlet_temperature_k,
+            allow_low_temperature_extension=True,
+        )
+        max_heat_kw = max(
+            0.0,
+            air_mass_flow_kg_s
+            * (maximum_outlet_enthalpy - inlet_enthalpy)
+            / 1000.0,
+        )
+        delivered = min(available_heat_kw, max_heat_kw)
+        outlet_enthalpy = (
+            inlet_enthalpy + delivered * 1000.0 / air_mass_flow_kg_s
+        )
+        outlet = (
+            air_temperature_from_specific_enthalpy_k(
+                outlet_enthalpy,
+                allow_low_temperature_extension=True,
+            ) - 273.15
+        )
+        mean_temperature_c = 0.5 * (inlet_air_temperature_c + outlet)
+        mean_properties = air_properties_at_temperature(
+            mean_temperature_c + 273.15,
             pressure_pa=air_pressure_pa,
             allow_temperature_clamp=True,
         )
-        property_clamped = max_properties.source_temperature_clamped
-        max_heat_kw = (
-            air_mass_flow_kg_s
-            * max_properties.specific_heat_j_kg_k
-            * max(0.0, spec.maximum_outlet_air_temperature_c - inlet_air_temperature_c)
-            / 1000.0
+        inlet_properties = air_properties_at_temperature(
+            inlet_temperature_k,
+            pressure_pa=air_pressure_pa,
+            allow_temperature_clamp=True,
         )
-        delivered = min(available_heat_kw, max_heat_kw)
-        outlet = inlet_air_temperature_c
-        mean_properties = max_properties
-        for _ in range(20):
-            mean_temperature_c = 0.5 * (inlet_air_temperature_c + outlet)
-            mean_temperature_k = mean_temperature_c + 273.15
-            if mean_temperature_k > 1200.0:
-                raise ValueError(
-                    "Air property source ends at 1200 K; heater outlet is outside range."
-                )
-            mean_properties = air_properties_at_temperature(
-                mean_temperature_k,
-                pressure_pa=air_pressure_pa,
-                allow_temperature_clamp=True,
-            )
-            property_clamped = (
-                property_clamped or mean_properties.source_temperature_clamped
-            )
-            next_outlet = inlet_air_temperature_c + (
-                delivered * 1000.0
-                / (air_mass_flow_kg_s * mean_properties.specific_heat_j_kg_k)
-            )
-            if abs(next_outlet - outlet) < 1e-8:
-                outlet = next_outlet
-                break
-            outlet = next_outlet
+        property_clamped = (
+            mean_properties.source_temperature_clamped
+            or inlet_properties.source_temperature_clamped
+        )
         air_density_used = mean_properties.density_kg_m3
     else:
         max_heat_kw = (

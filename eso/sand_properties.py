@@ -1,10 +1,8 @@
 """Material-specific heat-capacity data and enthalpy utilities for sand storage."""
 
-from __future__ import annotations
-
-from dataclasses import dataclass
-from itertools import pairwise
-from math import isfinite
+import dataclasses
+import itertools
+import math
 
 
 DATA_QUALITY_LEVELS = frozenset({
@@ -14,7 +12,7 @@ DATA_QUALITY_LEVELS = frozenset({
 })
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class SandHeatCapacityCurve:
     """A bounded cp(T) dataset with traceable material and source metadata.
 
@@ -50,7 +48,7 @@ class SandHeatCapacityCurve:
             raise ValueError("At least two cp(T) points are required")
         previous_temperature = None
         for temperature, heat_capacity in self.points_c_kj_kg_k:
-            if not isfinite(temperature) or not isfinite(heat_capacity):
+            if not math.isfinite(temperature) or not isfinite(heat_capacity):
                 raise ValueError("cp(T) points must contain finite values")
             if heat_capacity <= 0:
                 raise ValueError("Specific heat capacity must be > 0")
@@ -84,7 +82,7 @@ class SandHeatCapacityCurve:
         points = self.points_c_kj_kg_k
         if temperature_c == points[-1][0]:
             return points[-1][1]
-        for (t0, cp0), (t1, cp1) in pairwise(points):
+        for (t0, cp0), (t1, cp1) in itertools.pairwise(points):
             if t0 <= temperature_c <= t1:
                 fraction = (temperature_c - t0) / (t1 - t0)
                 return cp0 + fraction * (cp1 - cp0)

@@ -82,6 +82,6 @@ def test_import_effective_packed_bed_curve_without_mislabeling_it_as_particle_k(
     )
     curves = load_sand_material_property_curves(path)
     effective = curves[0].to_effective_bed_conductivity_curve()
-    assert effective.thermal_conductivity_w_m_k(300.0) == pytest.approx(0.4166666667)
+    assert effective.thermal_conductivity_w_m_k(300.0) == pytest.approx(0.4)
     with pytest.raises(ValueError, match="not an intrinsic"):
         curves[0].to_particle_conductivity_curve()

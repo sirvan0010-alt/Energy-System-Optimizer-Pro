@@ -54,10 +54,10 @@ def thermocline_metrics(
 
 
 def main() -> None:
-    # Charge-only snapshot avoids comparing a fully discharged bed whose
-    # final stored energy is approximately zero at every spatial resolution.
+    # A half-hour charge window keeps the reference bed away from full saturation.
     inlet = [450.0] * 2
     flow = [0.12] * 2
+    timestep_hours = 0.25
     base = SandBedSpec(
         sand_mass_kg=500.0,
         bed_height_m=2.0,
@@ -76,7 +76,7 @@ def main() -> None:
             inlet,
             flow,
             replace(base, node_count=count),
-            timestep_hours=1.0,
+            timestep_hours=timestep_hours,
         )
 
     reference = runs[400]
@@ -86,6 +86,21 @@ def main() -> None:
     reference_profile = reference.final_solid_temperatures_c
     reference_energy = reference.steps[-1].stored_energy_kwh_th
     reference_width, reference_position = thermocline_metrics(reference_profile)
+    maximum_capacity = (
+        base.sand_mass_kg
+        * base.specific_heat_kj_kg_k
+        * (base.maximum_solid_temperature_c - base.ambient_temperature_c)
+        / 3600.0
+    )
+    if reference_width is None or reference_position is None:
+        raise RuntimeError("Reference case does not contain a measurable thermocline")
+    if reference_energy >= 0.8 * maximum_capacity:
+        raise RuntimeError(
+            "Reference case is too close to full saturation for a useful grid study"
+        )
+    if max(reference_profile) - min(reference_profile) < 20.0:
+        raise RuntimeError("Reference temperature profile is too close to uniform")
+
     rows = []
     for count in node_counts:
         result = runs[count]
@@ -132,12 +147,13 @@ def main() -> None:
 
     print(json.dumps({
         "scenario": {
-            "description": "2 h charge-only snapshot at 450 C inlet",
+            "description": "0.5 h charge-only snapshot at 450 C inlet",
             "mass_kg": base.sand_mass_kg,
             "bed_height_m": base.bed_height_m,
             "particle_diameter_m": base.particle_diameter_m,
             "mass_flow_kg_s": 0.12,
-            "timestep_hours": 1.0,
+            "duration_hours": len(inlet) * timestep_hours,
+            "timestep_hours": timestep_hours,
         },
         "reference": (
             "400-node grid only; not an analytical or experimentally validated truth"

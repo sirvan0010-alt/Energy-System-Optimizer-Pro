@@ -50,6 +50,10 @@ def test_electric_air_heater_calculates_temperature_rise_and_caps_power():
     assert capped.actual_electrical_power_kw < 10
     assert capped.unmet_heat_kw_th > 0
 
+    above_rated = heat_air_electrically(100, 0.1, 20, spec)
+    assert above_rated.actual_electrical_power_kw == pytest.approx(10)
+    assert above_rated.unmet_heat_kw_th == pytest.approx(9.8)
+
 
 def test_electric_air_heater_couples_to_packed_bed_and_accounts_energy():
     bed = SandBedSpec(
@@ -64,6 +68,8 @@ def test_electric_air_heater_couples_to_packed_bed_and_accounts_energy():
         rated_electrical_power_kw=8,
         maximum_outlet_air_temperature_c=450,
         pressure_drop_pa=150,
+        manifold_pressure_drop_pa=80,
+        external_heat_exchanger_pressure_drop_pa=120,
     )
     result = simulate_electric_air_heated_sand_bed(
         [20, 20], [0.05, 0.05], [4, 4], bed, heater,
@@ -71,7 +77,9 @@ def test_electric_air_heater_couples_to_packed_bed_and_accounts_energy():
     )
     assert result.total_heater_electricity_kwh == pytest.approx(0.16)
     assert result.bed.total_air_heat_to_solid_kwh_th > 0
-    assert result.total_fan_pressure_drop_pa[0] > result.bed.steps[0].fan_pressure_drop_pa
+    assert result.total_fan_pressure_drop_pa[0] == pytest.approx(
+        result.bed.steps[0].fan_pressure_drop_pa + 350
+    )
     assert result.total_auxiliary_fan_electricity_kwh > 0
 
 
@@ -92,6 +100,8 @@ def test_embedded_tube_exchanger_heats_sand_and_closes_energy_balance():
         fluid_density_kg_m3=1.2,
         fluid_specific_heat_j_kg_k=1005,
         fluid_dynamic_viscosity_pa_s=1.81e-5,
+        manifold_pressure_drop_pa=100,
+        external_heat_exchanger_pressure_drop_pa=50,
     )
     result = simulate_embedded_tube_sand_bed(
         [350], [0.05], bed, tube, timestep_hours=0.02

@@ -72,6 +72,8 @@ def test_ergun_pressure_drop_and_fan_power_penalize_finer_particles():
     result = simulate_sand_bed([300], [0.05], fine_with_explicit_h, timestep_hours=1)
     assert result.steps[0].fan_pressure_drop_pa > 0
     assert result.steps[0].fan_electric_power_kw > 0
+    assert result.steps[0].status == "PRESSURE_DROP_EXCESSIVE"
+    assert any("PRESSURE_DROP_EXCESSIVE" in warning for warning in result.warnings)
     assert result.total_fan_electricity_kwh > 0
 
 

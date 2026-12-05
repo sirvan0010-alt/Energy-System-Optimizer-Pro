@@ -345,11 +345,9 @@ def simulate_sand_bed(
                 raise ValueError(
                     f"ambient_temperature_c[{index}] is outside the cp(T) dataset range"
                 )
-        for index, value in enumerate(inlet_air_temperature_c):
-            if not curve.minimum_temperature_c <= float(value) <= curve.maximum_temperature_c:
-                raise ValueError(
-                    f"inlet_air_temperature_c[{index}] is outside the cp(T) dataset range"
-                )
+        # The cp(T) dataset describes the solid storage material only.
+        # Air inlet temperatures may legitimately lie outside that dataset;
+        # only solid-node temperatures are converted through h_sand(T).
     if flow_direction is None:
         flow_direction = [1] * n
     if len(flow_direction) != n or any(direction not in (-1, 1) for direction in flow_direction):

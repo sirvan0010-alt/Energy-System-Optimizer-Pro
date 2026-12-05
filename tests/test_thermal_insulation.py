@@ -131,3 +131,35 @@ def test_sand_bed_radial_loss_rejects_uncovered_particle_temperature_range():
             0.2, 0.4, 1.0, 700.0, 20.0, curve, 0.4,
             (CylindricalInsulationLayer("wool", 0.1, 0.05),), 10.0
         )
+
+
+
+def test_insulation_layer_can_use_temperature_dependent_conductivity_curve():
+    curve = SandThermalConductivityCurve(
+        material_name="Synthetic insulation",
+        material_grade="screening fixture",
+        points_c_w_m_k=((20.0, 0.04), (500.0, 0.08)),
+        source_title="Synthetic test data",
+        source_reference="No manufacturer measurement",
+        measurement_method="Assumed linear fixture",
+        data_quality="ASSUMED_SCREENING",
+        uncertainty_note="Only for numerical tests.",
+    )
+    variable_layer = CylindricalInsulationLayer(
+        "temperature-dependent insulation",
+        0.1,
+        thermal_conductivity_curve=curve,
+    )
+    constant_layer = CylindricalInsulationLayer(
+        "constant low conductivity insulation", 0.1, 0.04
+    )
+    variable_result = calculate_multilayer_cylindrical_heat_loss(
+        0.5, 2.0, 300.0, 20.0, (variable_layer,), 10.0
+    )
+    constant_result = calculate_multilayer_cylindrical_heat_loss(
+        0.5, 2.0, 300.0, 20.0, (constant_layer,), 10.0
+    )
+    assert variable_result.heat_loss_w > constant_result.heat_loss_w
+    assert variable_result.energy_balance_residual_w == pytest.approx(
+        0.0, abs=1e-8
+    )

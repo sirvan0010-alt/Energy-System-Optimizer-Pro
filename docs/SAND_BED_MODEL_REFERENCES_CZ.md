@@ -15,6 +15,14 @@ Závěr důležitý pro ESO:
 
 **Rozhodnutí:** neimplementovat jedinou univerzální hodnotu `lambda_eff`. Model musí explicitně pojmenovat směr, režim a korelaci a vracet varování mimo doložený rozsah.
 
+### ZBS rovnice — přesný tvar použitý v kódu
+
+V `eso/sand_thermal_conductivity.py` je implementována stagnující ZBS rovnice reprodukovaná v technické literatuře o packed-bed reaktorech:
+- https://www.fischer-tropsch.org/DOE/DOE_reports/95717546/de95717546_sec2.pdf (rovnice 2-17, str. 28)
+- exponent tvarového parametru v kódu je (10/9); pro kulové částice (C=1.25).
+
+Kód vrací (lambda_e^0) (stagnující efektivní vodivost). Není to axiální disperze při proudění a není v ní automaticky zahrnuto sálání. ZBS parametrizace je citlivá na geometrii a kontakt částic; pro nepravidelný písek je zatím screening.
+
 ### van Antwerpen, du Toit, Rousseau (2010)
 **A review of correlations to model the packing structure and effective thermal conductivity in packed beds of mono-sized spherical particles.** Nuclear Engineering and Design 240 (2010), 1803–1818. DOI: https://doi.org/10.1016/j.nucengdes.2010.03.009
 
@@ -40,6 +48,8 @@ Publikace analyzuje vícevrstvý model přenosu vedením a sáláním v loži s 
 
 ### Breitbach a Barthels (1980)
 **The Radiant Heat Transfer in the High Temperature Reactor Core After Failure of the Afterheat Removal Systems.** Nuclear Technology 49 (1980), 392–399. DOI: https://doi.org/10.13182/NT80-A17687
+
+**Implementace v ESO:** `radiative_gap_conductivity_w_m_k` počítá ekvivalentní vodivost dvou šedých povrchů z přesné linearizace (sigma(T_1^4-T_2^4)), s emisivitou, view factorem a uživatelem zadanou mezerou. Jde o izolovaný párový screeningový model, nikoliv zatím o homogenizovanou vodivost lože.
 
 **Rozhodnutí:** radiační přenos budeme modelovat pouze při explicitních předpokladech emisivity, absolutní teploty, optické tloušťky a geometrie. Prosté přičtení `4 sigma T^3 d_p` bez vysvětlení geometrického faktoru a kontaktů není přijatelný univerzální model.
 

@@ -1,0 +1,40 @@
+schema_version: "1.0"
+catalog_id: generation_components
+status: generic_archetypes_no_manufacturer_defaults
+components:
+  - id: photovoltaic_array
+    name: Photovoltaic array
+    role: electrical_generator
+    outputs: [electricity_dc]
+    model: pv_module_inverter_weather_and_orientation
+  - id: wind_turbine
+    name: Wind turbine
+    role: electrical_generator
+    variants: [horizontal_axis, vertical_axis]
+    inputs: [wind_resource]
+    outputs: [electricity_ac_or_dc_via_converter]
+    required_parameters:
+      - rated_power_kw
+      - hub_height_m
+      - rotor_diameter_m
+      - cut_in_speed_m_s
+      - rated_speed_m_s
+      - cut_out_speed_m_s
+      - manufacturer_power_curve
+      - turbine_count
+    optional_parameters:
+      - measurement_height_m
+      - wind_shear_exponent
+      - availability_profile
+      - downstream_electrical_losses
+      - inverter_or_converter_efficiency_if_not_in_power_curve
+    constraints:
+      - "Do not use regional annual mean wind speed as a substitute for a site wind time series."
+      - "Power curve must identify source, version, units and reference air-density conditions."
+      - "Hub height, terrain, obstacles, turbulence, noise, setbacks and permits require separate assessment."
+  - id: micro_hydro_turbine
+    name: Micro-hydropower turbine
+    role: electrical_generator
+    inputs: [water_flow, hydraulic_head]
+    outputs: [electricity_ac_or_dc_via_converter]
+    required_parameters: [flow_time_series, net_head, efficiency_curve, ecological_flow]

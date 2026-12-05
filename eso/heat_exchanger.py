@@ -145,6 +145,8 @@ def calculate_lmtd_heat_exchanger(
             q, hot_inlet_temperature_c, cold_inlet_temperature_c,
             hot_capacity, cold_capacity, flow_arrangement
         )
+        if d1 <= 0 or d2 <= 0:
+            return q
         return q - ua_w_k * _lmtd(d1, d2)
 
     if residual(duty_cap) <= 0:

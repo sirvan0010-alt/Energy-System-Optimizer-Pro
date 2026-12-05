@@ -82,7 +82,7 @@ For branch `feat/multi-technology-storage-core`, commit `613af46d7eb76c5c973ca23
 
 1. Build a pinned real-weather PV benchmark: one location, one TMY/EPW source, exact timezone and units, fixed module/inverter/tilt/azimuth/loss assumptions, and hourly SAM-versus-ESO output comparison.
 2. Expand battery cases using independently specified efficiency/product data. Cover at least two SOC windows, multiple C-rates and more than one temperature; compare per-step energy balance and throughput as well as SOC.
-3. Audit BREOS API and run one equivalent PV+battery case. Record unsupported configurations and any model differences.
+3. Initial BREOS 0.8.1 Windows API smoke test has passed for PV calculation and both DC-/AC-coupled battery execution. Results and limitations are recorded in `docs/BREOS_POC_RESULTS_2026-12-05.md`. Next, build an identical-weather/load comparison against SAM; do not treat the synthetic smoke run as accuracy validation.
 4. Build a minimal EnergyPlus stratified hot-water tank reference case. Compare it with the existing ESO one-node model under identical boundary conditions.
 5. Prototype one Modelica Buildings tank exported as an FMU; record solver, FMU standard, binary dependencies, runtime, and Windows packaging impact.
 6. Test Modelica Sand against its declared Buildings 9.0.0 dependency and a current toolchain before deciding whether it can be maintained.

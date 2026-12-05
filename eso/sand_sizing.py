@@ -20,7 +20,9 @@ class SandBatteryDesignRequest:
     usable_temperature_swing_k: float
     bed_height_m: float
     discharge_power_kw_th: float
+    charge_power_kw_th: float | None = None
     air_temperature_drop_k: float = 150.0
+    charge_air_temperature_drop_k: float = 150.0
     material_key: str = "coarse_silica_0_8_2"
     void_fraction: float = 0.40
     particle_sphericity: float = 1.0
@@ -40,11 +42,16 @@ class SandBatteryDesignRequest:
             "bed_height_m",
             "discharge_power_kw_th",
             "air_temperature_drop_k",
+            "charge_air_temperature_drop_k",
         )
         for name in positive:
             value = getattr(self, name)
             if not isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be finite and > 0")
+        if self.charge_power_kw_th is not None and (
+            not isfinite(self.charge_power_kw_th) or self.charge_power_kw_th <= 0
+        ):
+            raise ValueError("charge_power_kw_th must be finite and > 0 or None")
         if not isfinite(self.void_fraction) or not 0 < self.void_fraction < 1:
             raise ValueError("void_fraction must be finite and in (0, 1)")
         if not isfinite(self.particle_sphericity) or not 0 < self.particle_sphericity <= 1:
@@ -77,7 +84,13 @@ class SandBatteryDesign:
     vessel_internal_diameter_m: float
     bed_height_m: float
     target_discharge_power_kw_th: float
+    target_charge_power_kw_th: float
+    charge_power_assumed_equal_to_discharge: bool
     required_air_mass_flow_kg_s: float
+    required_charge_air_mass_flow_kg_s: float
+    required_charge_air_volume_flow_m3_h: float
+    estimated_charge_bed_pressure_drop_pa: float
+    charge_bed_only_fan_electric_power_kw: float
     required_air_volume_flow_m3_h: float
     estimated_bed_pressure_drop_pa: float
     estimated_ideal_fan_electric_power_kw: float
@@ -154,9 +167,37 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
     fan_power_kw = (
         pressure_drop * air_volume_flow_m3_s / request.fan_efficiency / 1000.0
     )
-    heater_input_kw = request.discharge_power_kw_th / request.heater_efficiency
+
+    charge_power = (
+        request.discharge_power_kw_th
+        if request.charge_power_kw_th is None
+        else request.charge_power_kw_th
+    )
+    charge_air_mass_flow = (
+        charge_power * 1000.0
+        / (
+            provisional_spec.air_specific_heat_j_kg_k
+            * request.charge_air_temperature_drop_k
+        )
+    )
+    charge_air_volume_flow_m3_s = (
+        charge_air_mass_flow / provisional_spec.air_density_kg_m3
+    )
+    charge_pressure_drop = ergun_pressure_drop_pa(
+        charge_air_mass_flow, provisional_spec
+    )
+    charge_fan_power_kw = (
+        charge_pressure_drop * charge_air_volume_flow_m3_s
+        / request.fan_efficiency / 1000.0
+    )
+    heater_input_kw = charge_power / request.heater_efficiency
 
     warnings = list(provisional_spec.warnings)
+    if request.charge_power_kw_th is None:
+        warnings.append(
+            "No separate charging power was supplied; charging power is assumed "
+            "equal to discharge power for this screening estimate."
+        )
     if (
         request.maximum_pressure_drop_pa is not None
         and pressure_drop > request.maximum_pressure_drop_pa
@@ -200,7 +241,13 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
         vessel_internal_diameter_m=vessel_diameter,
         bed_height_m=request.bed_height_m,
         target_discharge_power_kw_th=request.discharge_power_kw_th,
+        target_charge_power_kw_th=charge_power,
+        charge_power_assumed_equal_to_discharge=request.charge_power_kw_th is None,
         required_air_mass_flow_kg_s=air_mass_flow,
+        required_charge_air_mass_flow_kg_s=charge_air_mass_flow,
+        required_charge_air_volume_flow_m3_h=charge_air_volume_flow_m3_s * 3600.0,
+        estimated_charge_bed_pressure_drop_pa=charge_pressure_drop,
+        charge_bed_only_fan_electric_power_kw=charge_fan_power_kw,
         required_air_volume_flow_m3_h=air_volume_flow_m3_s * 3600.0,
         estimated_bed_pressure_drop_pa=pressure_drop,
         estimated_ideal_fan_electric_power_kw=fan_power_kw,

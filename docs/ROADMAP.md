@@ -135,6 +135,7 @@ Future processing stages: safe file intake and inventory; text/table/drawing ext
 - [ ] Stratified water tank (10–20 nodes initially), inlet mixing, conduction, inversion mixing and ports
 - [ ] DHW draw profiles, hygiene/Legionella schedule and anti-scald constraints
 - [x] Add isolated 1D packed-bed sand prototype with axial solid nodes, quasi-steady air flow, reverse-flow discharge, wall losses, Ergun pressure drop and fan-power estimate; analytical limiting-case and convergence tests (experimental prototype only; see `docs/SAND_BATTERY_MODEL.md` and `docs/SAND_BATTERY_VALIDATION.md`)
+- [x] Document sand-battery heating architectures (closed-loop hot air, embedded indirect tubes, protected direct elements, air channels and hybrid layouts) plus source-backed industrial heater families and catalogue fields (`docs/SAND_BATTERY_HEATING_ARCHITECTURES.md`)
 - [ ] Validate packed-bed sand model against digitized published or in-house quartz/sand-air experimental temperature traces; add temperature-dependent material properties and high-temperature effects before equipment sizing
 - [ ] Integrate validated packed-bed model into whole-system dispatch through an explicit airflow/heater/heat-exchanger/blower adapter; retain lumped sand store for fast screening
 - [ ] PCM enthalpy/phase-fraction model with material-specific curves

@@ -68,7 +68,7 @@ class SandBatteryDesign:
 
     sand_mass_kg: float
     ideal_capacity_kwh_th: float
-    estimated_usable_capacity_kwh_th: float
+    user_derated_capacity_kwh_th: float
     packed_volume_m3: float
     cross_section_area_m2: float
     vessel_internal_diameter_m: float
@@ -85,6 +85,11 @@ class SandBatteryDesign:
     bed_only_fan_electric_power_kw: float
     user_supplied_utilization_factor: float
     capacity_basis: str
+
+    @property
+    def estimated_usable_capacity_kwh_th(self) -> float:
+        """Deprecated compatibility alias; this is not transiently deliverable heat."""
+        return self.user_derated_capacity_kwh_th
 
 
 def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
@@ -183,7 +188,7 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
     return SandBatteryDesign(
         sand_mass_kg=sand_mass,
         ideal_capacity_kwh_th=provisional_spec.ideal_sensible_capacity_kwh_th,
-        estimated_usable_capacity_kwh_th=(
+        user_derated_capacity_kwh_th=(
             provisional_spec.ideal_sensible_capacity_kwh_th * request.utilization_factor
         ),
         packed_volume_m3=packed_volume,

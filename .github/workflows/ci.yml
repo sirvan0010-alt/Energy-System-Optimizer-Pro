@@ -22,5 +22,7 @@ jobs:
         run: python scripts/sand_convergence_study.py
       - name: Sand multi-scenario convergence matrix
         run: python scripts/sand_convergence_matrix.py
+      - name: Show Ruff import fixes
+        run: ruff check --select I --fix --diff eso app tests scripts || true
       - name: Lint
         run: ruff check eso app tests scripts --output-format=github

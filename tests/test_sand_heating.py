@@ -6,6 +6,8 @@ from eso.sand_battery import SandBedSpec
 from eso.sand_heating import (
     ElectricAirHeaterSpec,
     EmbeddedTubeSpec,
+    ProtectedDirectHeaterSpec,
+    compare_sand_heating_architectures,
     get_heating_element_family,
     heat_air_electrically,
     simulate_electric_air_heated_sand_bed,
@@ -16,12 +18,14 @@ from eso.sand_heating import (
 
 def test_sic_element_catalogue_sizing_is_explicitly_a_surface_loading_estimate():
     family = get_heating_element_family("sic_globar_sg_sr")
-    result = size_cylindrical_element(25, 1.0, 5.0, family)
+    result = size_cylindrical_element(25, 1.0, 5.0, family, element_count=4)
     expected_area = math.pi * 2.5 * 100
-    assert result.active_surface_area_cm2 == pytest.approx(expected_area)
-    assert result.minimum_power_kw == pytest.approx(expected_area * 3 / 1000)
-    assert result.maximum_power_kw == pytest.approx(expected_area * 8 / 1000)
-    assert result.selected_power_kw == pytest.approx(expected_area * 5 / 1000)
+    assert result.active_surface_area_cm2_per_element == pytest.approx(expected_area)
+    assert result.total_active_surface_area_cm2 == pytest.approx(expected_area * 4)
+    assert result.minimum_power_kw_per_element == pytest.approx(expected_area * 3 / 1000)
+    assert result.maximum_power_kw_per_element == pytest.approx(expected_area * 8 / 1000)
+    assert result.selected_power_kw_per_element == pytest.approx(expected_area * 5 / 1000)
+    assert result.total_selected_power_kw == pytest.approx(expected_area * 5 * 4 / 1000)
 
 
 def test_element_sizing_rejects_out_of_family_geometry_and_loading():
@@ -38,8 +42,11 @@ def test_electric_air_heater_calculates_temperature_rise_and_caps_power():
         efficiency=0.98,
         maximum_outlet_air_temperature_c=500,
         pressure_drop_pa=250,
+        supply_voltage_v=400,
+        phase_count=3,
     )
     result = heat_air_electrically(100, 0.1, 5, spec)
+    assert spec.rated_current_a == pytest.approx(10_000 / (math.sqrt(3) * 400))
     assert result.actual_electrical_power_kw == pytest.approx(5)
     assert result.delivered_heat_kw_th == pytest.approx(4.9)
     assert result.outlet_air_temperature_c > 100
@@ -154,3 +161,68 @@ def test_embedded_tube_geometry_and_flow_validation():
     )
     with pytest.raises(ValueError):
         simulate_embedded_tube_sand_bed([100], [0.1], bed, bad_tube)
+
+
+def test_protected_direct_heater_charges_sand_with_power_and_sheath_limits():
+    bed = SandBedSpec(
+        sand_mass_kg=100,
+        bed_height_m=1,
+        node_count=10,
+        initial_temperature_c=50,
+        maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0,
+    )
+    heater = ProtectedDirectHeaterSpec(
+        rated_electrical_power_kw=6,
+        number_of_elements=3,
+        heat_transfer_area_per_element_m2=0.15,
+        overall_heat_transfer_w_m2_k=80,
+        maximum_sheath_temperature_c=650,
+    )
+    from eso.sand_heating import simulate_protected_direct_heater_sand_bed
+
+    result = simulate_protected_direct_heater_sand_bed(
+        [4, 8], bed, heater, timestep_hours=0.02
+    )
+    assert result.steps[0].delivered_heat_kw_th > 0
+    assert result.steps[1].actual_electrical_power_kw <= 6
+    assert result.total_electrical_energy_kwh <= 0.24
+    assert result.max_abs_energy_balance_residual_kwh < 1e-10
+
+
+def test_three_architectures_can_be_run_from_same_initial_sand_state():
+    bed = SandBedSpec(
+        sand_mass_kg=100,
+        bed_height_m=1,
+        node_count=8,
+        initial_temperature_c=50,
+        maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0,
+    )
+    direct = ProtectedDirectHeaterSpec(
+        rated_electrical_power_kw=5,
+        number_of_elements=2,
+        heat_transfer_area_per_element_m2=0.2,
+        overall_heat_transfer_w_m2_k=60,
+        maximum_sheath_temperature_c=600,
+    )
+    air = ElectricAirHeaterSpec(
+        rated_electrical_power_kw=5,
+        maximum_outlet_air_temperature_c=450,
+    )
+    tube = EmbeddedTubeSpec(
+        tube_outer_diameter_m=0.025,
+        tube_inner_diameter_m=0.021,
+        total_tube_length_m=20,
+        overall_heat_transfer_w_m2_k=25,
+        fluid_density_kg_m3=1.2,
+        fluid_specific_heat_j_kg_k=1005,
+        fluid_dynamic_viscosity_pa_s=1.81e-5,
+    )
+    result = compare_sand_heating_architectures(
+        [3], [20], [0.05], [350], [0.04], bed, direct, air, tube,
+        timestep_hours=0.01,
+    )
+    assert result.protected_direct.steps[0].delivered_heat_kw_th > 0
+    assert result.electric_hot_air.bed.total_air_heat_to_solid_kwh_th > 0
+    assert result.embedded_tube.total_heat_to_sand_kwh_th > 0

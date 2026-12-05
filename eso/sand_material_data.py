@@ -7,6 +7,7 @@ from math import isfinite
 from pathlib import Path
 
 from .sand_properties import (
+    SandBedEffectiveConductivityCurve,
     SandHeatCapacityCurve,
     SandThermalConductivityCurve,
 )
@@ -98,6 +99,23 @@ class SandMaterialPropertyCurve:
         if self.property_name != "particle_conductivity_w_m_k":
             raise ValueError("Curve is not an intrinsic particle-conductivity dataset")
         return SandThermalConductivityCurve(
+            material_name=self.material_name,
+            material_grade=self.material_grade,
+            points_c_w_m_k=self.points_c_value,
+            source_title=self.source_title,
+            source_reference=self.source_reference,
+            measurement_method=self.measurement_method,
+            data_quality=self.data_quality,
+            uncertainty_note=self.uncertainty_note,
+        )
+
+    def to_effective_bed_conductivity_curve(
+        self,
+    ) -> SandBedEffectiveConductivityCurve:
+        self.validate()
+        if self.property_name != "packed_bed_effective_conductivity_w_m_k":
+            raise ValueError("Curve is not a packed-bed effective-conductivity dataset")
+        return SandBedEffectiveConductivityCurve(
             material_name=self.material_name,
             material_grade=self.material_grade,
             points_c_w_m_k=self.points_c_value,

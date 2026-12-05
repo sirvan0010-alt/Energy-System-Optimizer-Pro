@@ -52,3 +52,13 @@ Pro bazénový filtrační písek nelze bez identifikace konkrétního výrobku 
 - Syntetické křivky v testech jsou výslovně označeny ASSUMED_SCREENING a slouží pouze k testování numeriky.
 - Žádná veřejná hodnota z jiného písku není vydávána za naměřenou hodnotu našeho filtračního písku.
 - Import naměřené křivky musí uchovat zdroj, šarži, metodu, jednotky a nejistotu; extrapolace mimo rozsah měření je zakázána.
+
+
+## Import naměřených materiálových křivek
+
+- Prázdná šablona: `data/templates/sand_material_characterization.csv`.
+- Importer: `eso/sand_material_data.py`.
+- Podporované křivky: měrná tepelná kapacita (c_p(T)), intrinsická vodivost zrna (lambda_p(T)) a efektivní vodivost naplněného lože (lambda_{eff}(T)).
+- Každá křivka musí mít ID vzorku, výrobní šarži, frakci, jednotku, zdroj, metodu měření, kvalitu dat a nejistotu.
+- Importer kontroluje jednotky, shodu metadat, monotónnost teplot a chybějící údaje. Nepřidává body, nedoplňuje chybějící hodnoty a nepovoluje extrapolaci při následné interpolaci.
+- `to_particle_conductivity_curve()` lze použít pouze pro intrinsickou vodivost zrn. Naměřená efektivní vodivost lože se nesmí vydávat za intrinsickou vodivost zrn ani ji dosadit do ZBS jako (lambda_p).

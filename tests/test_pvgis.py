@@ -43,6 +43,10 @@ def test_source_month_year_switch_and_offset_are_preserved_separately():
     assert result.ghi_w_m2 == (0.0, 100.0, 200.0)
     assert result.temperature_c == (-2.0, 1.0, 3.0)
     assert result.irradiance_time_offset_seconds == pytest.approx(650.6)
+    assert len(result.missing_value_indices["ghi_w_m2"]) == 23
+    assert len(result.missing_value_indices["dhi_w_m2"]) == 23
+    assert len(result.missing_value_indices["direct_horizontal_w_m2"]) == 23
+    assert result.missing_value_indices["dni_w_m2"] == ()
 
 
 def test_rejects_missing_or_misaligned_series():
@@ -73,6 +77,18 @@ def test_rejects_non_finite_and_physically_invalid_values():
     data["typical_meteorological_year"]["wind_velocity"]["values"][1] = -1
     with pytest.raises(ValueError, match="negative"):
         parse_pvgis_tmy(data, expected_hours=3)
+
+
+def test_preserves_missing_values_and_reports_quality_indices():
+    data = payload()
+    data["typical_meteorological_year"]["global_horizontal_irradiance"]["values"][1] = None
+    data["typical_meteorological_year"]["diffuse_horizontal_irradiance"]["values"][1] = None
+    result = parse_pvgis_tmy(data, expected_hours=3)
+    assert result.ghi_w_m2[1] is None
+    assert result.dhi_w_m2[1] is None
+    assert result.missing_value_indices["ghi_w_m2"] == (1,)
+    assert result.missing_value_indices["dhi_w_m2"] == (1,)
+    assert result.missing_value_indices["wind_speed_m_s"] == ()
 
 
 def test_rejects_nonstandard_tmy_length_by_default():

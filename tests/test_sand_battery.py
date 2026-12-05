@@ -51,7 +51,7 @@ def test_energy_balance_closes_with_air_exchange_and_wall_losses():
 
 def test_wall_cooling_is_stable_for_long_time_steps_and_matches_exact_solution():
     spec = SandBedSpec(sand_mass_kg=100, bed_height_m=1, node_count=1,
-        initial_temperature_c=500, maximum_solid_temperature_c=800, wall_u_value_w_m2_k=2)
+        initial_temperature_c=500, maximum_solid_temperature_c=800, allow_quartz_transition_override=True, wall_u_value_w_m2_k=2)
     result = simulate_sand_bed([20], [0], spec, timestep_hours=100)
     capacity_j_k = 100 * 840
     ua = spec.wall_u_value_w_m2_k * spec.external_area_m2
@@ -132,7 +132,7 @@ def test_node_count_sensitivity_converges_and_energy_is_conserved():
 
 def test_quartz_transition_warning_and_overtemperature_status():
     spec = SandBedSpec(sand_mass_kg=100, bed_height_m=1, node_count=5,
-        initial_temperature_c=500, maximum_solid_temperature_c=800, wall_u_value_w_m2_k=0)
+        initial_temperature_c=500, maximum_solid_temperature_c=800, allow_quartz_transition_override=True, wall_u_value_w_m2_k=0)
     assert any("573" in warning for warning in spec.warnings)
     result = simulate_sand_bed([1200], [0.1], spec, timestep_hours=1)
     assert result.steps[0].status == "OVER_TEMPERATURE"
@@ -167,6 +167,7 @@ def test_better_insulation_reduces_idle_thermal_loss():
         "node_count": 10,
         "initial_temperature_c": 500,
         "maximum_solid_temperature_c": 800,
+        "allow_quartz_transition_override": True,
     }
     insulated = simulate_sand_bed(
         [20] * 24,
@@ -210,7 +211,7 @@ def test_coarse_timestep_air_exchange_cannot_overshoot_inlet_temperature():
         bed_height_m=1,
         node_count=1,
         initial_temperature_c=20,
-        maximum_solid_temperature_c=600,
+        maximum_solid_temperature_c=600, allow_quartz_transition_override=True,
         wall_u_value_w_m2_k=0,
         air_solid_heat_transfer_w_m2_k=500,
     )
@@ -232,7 +233,7 @@ def test_coarse_timestep_discharge_cannot_cool_sand_below_inlet_temperature():
         bed_height_m=1,
         node_count=1,
         initial_temperature_c=500,
-        maximum_solid_temperature_c=600,
+        maximum_solid_temperature_c=600, allow_quartz_transition_override=True,
         wall_u_value_w_m2_k=0,
         air_solid_heat_transfer_w_m2_k=500,
     )

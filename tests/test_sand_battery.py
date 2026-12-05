@@ -269,3 +269,16 @@ def test_quartz_transition_risk_requires_explicit_override():
     )
     reviewed.validate()
     assert any("573" in warning for warning in reviewed.warnings)
+
+
+
+def test_non_spherical_particles_increase_ergun_pressure_drop():
+    spherical = SandBedSpec(
+        sand_mass_kg=500, bed_height_m=2, particle_diameter_m=0.0014,
+        particle_sphericity=1.0,
+    )
+    irregular = SandBedSpec(
+        sand_mass_kg=500, bed_height_m=2, particle_diameter_m=0.0014,
+        particle_sphericity=0.7,
+    )
+    assert ergun_pressure_drop_pa(0.05, irregular) > ergun_pressure_drop_pa(0.05, spherical)

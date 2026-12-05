@@ -30,6 +30,8 @@
 - [x] Heat-pump, electric-boiler and LPG-boiler screening component models
 - [x] Thermal conversion diagnostics: heat-pump ambient heat uptake and boiler conversion losses
 - [x] PV + wind interval-energy input, battery, grid/outage and thermal-store dispatch integration
+- [x] Allow storage-size optimizer to accept a configured system template so heat sources, grid limits and dispatch settings are retained during candidate evaluation
+- [x] Add deterministic 1,000-scenario randomized integrated electrical/thermal/storage balance test (CI pending for latest code)
 - [ ] Add serialized scenario schema with schema version, model versions and input hashes
 - [ ] Add timestamped interval objects (UTC, half-open intervals, N+1 state arrays) to runtime APIs
 - [ ] Add per-step status and diagnostics consistently to every component model
@@ -47,15 +49,17 @@ External engines are reference/golden-data sources first, not default runtime de
 - [x] Fetch and archive default SARAH-3 and explicit ERA5 PVGIS TMY responses, request metadata and SHA-256 (Prostějov reference point)
 - [x] Verify source-hour labels, monthly source-year switches, 8,760-hour non-leap chronology and signed irradiance-offset semantics; add offline parser and full-fixture SHA tests
 - [x] Run diagnostic pvlib/SAM PVWatts comparison on identical archived ERA5 TMY, orientation, system inputs and interval data
-- [ ] Explain residual ~2% annual difference and hourly peak errors; define independent acceptance tolerances
+- [x] Record diagnostic PVGIS ERA5 pvlib/SAM comparison: Variant B annual residual +1.9937%, Variant A -5.3083%; preserve hourly RMSE/peak metrics and classify as cross-engine diagnostic, not accuracy validation
+- [ ] Decompose remaining differences (transposition/effective irradiance, module/IAM/spectral behavior, inverter and losses) and pre-register independent acceptance tolerances
 - [x] Add first analytical PV checks: horizontal-plane POA/GHI identity and zero-irradiance night/NOCT behavior
 - [ ] Expand analytical PV cases and compare ESO output against independent engine and measured data
 - [x] Calibrated diagnostic SAM-vs-ESO battery SOC comparison (not independent validation)
 - [ ] Repeat battery comparison with independent datasheet efficiencies, multiple C-rates, SOC windows, temperatures and random dispatch
 - [ ] Add battery energy-flow and storage-state reference comparisons independent of SAM calibration
 - [x] Source-level audit of EnergyPlus stratified hot-water tank and preparation of WATER-A/WATER-B reference case specifications (see `docs/ENGINE_AUDIT_DECISIONS_2026-12-05.md`); executable IDF/Windows POC still pending
-- [ ] Compare multi-node ESO tank against EnergyPlus and analytical no-flow/standing-loss cases
-- [ ] Resolve OpenTerrace licence conflict upstream before considering any use (BLOCKED; no integration or bundling)
+- [ ] Implement and validate ESO-owned multi-node water-tank model against analytical no-flow/standing-loss cases
+- [ ] Compare the validated ESO multi-node tank against EnergyPlus WATER-A/WATER-B reference outputs (EnergyPlus is an oracle, not the product model)
+- [ ] Resolve OpenTerrace licence conflict upstream before considering any use (BLOCKED; no integration or bundling; MIT metadata alone is insufficient)
 - [x] Source-level audit of Modelica Buildings and Modelica Sand; Buildings FMU and Sand compatibility/runtime POCs remain pending
 - [ ] Freeze reference fixtures with source version, inputs, input hash, units, timestamps and model configuration
 - [x] Record preliminary ADOPT / ADAPT / REFERENCE_ONLY / REJECT decisions for all audited engines in `docs/ENGINE_AUDIT_DECISIONS_2026-12-05.md`
@@ -80,6 +84,15 @@ External engines are reference/golden-data sources first, not default runtime de
 - [ ] DHW, EV charging and controllable-load profiles
 - [ ] Fuel price, availability and delivery constraints
 - [ ] Versioned project JSON schema, migrations and validation
+
+
+### Project-document import concept — design only, implementation deferred
+
+The product backlog includes a future workflow in which users can upload project documentation and technical records supplied by their designer. This is a concept only and must not be implemented during the current validation phase.
+
+Potential inputs: PDF drawings and technical reports, IFC/BIM, DXF/DWG where licensing and parser support permit, XLSX/CSV schedules, PENB/energy certificates, equipment schedules, bills and measured load data.
+
+Future processing stages: safe file intake and inventory; text/table/drawing extraction; geometry and envelope candidate model; provenance for every extracted value; confidence and uncertainty labels; explicit distinction between source values, machine-extracted values and estimates; user review/correction; versioned building model; then energy-system scenario generation. Unknown dimensions must never be silently inferred. The output is a conceptual energy-system proposal, not a certified building design or construction documentation.
 
 ## Phase 2 — Component models and chronological simulation
 

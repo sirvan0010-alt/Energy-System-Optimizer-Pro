@@ -14,10 +14,10 @@ def test_dry_sand_can_continue_heating_above_boiling_point_across_steps():
         maximum_vent_mass_flow_kg_s=0.0,
     )
     state = initial_moisture_state(spec)
-    first = simulate_moisture_step(spec, state, 5.0, 1.0)
+    first = simulate_moisture_step(spec, state, 1.0, 1.0)
     assert first.state.sand_temperature_c > 100.0
-    second = simulate_moisture_step(
-        spec, first.state, 1.0, 1.0
-    )
-    assert second.state.sand_temperature_c > first.state.sand_temperature_c
+    second = simulate_moisture_step(spec, first.state, 1.0, 1.0)
+    assert second.state.sand_temperature_c == 500.0
+    assert second.unused_heat_kwh_th > 0
+    assert second.status == "MAXIMUM_SAND_TEMPERATURE_LIMIT"
     assert abs(second.energy_balance_residual_kwh) < 1e-10

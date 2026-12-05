@@ -189,3 +189,6 @@ The tube model treats the user-supplied overall heat-transfer coefficient as an 
 - The embedded tube model is a simplified transient exchanger approximation, not a full conjugate heat-transfer or tube-stress model.
 - Directly burying live bare elements in ordinary filter sand is not a supported safe configuration.
 - Experimental validation against a real instrumented storage bed remains a release gate.
+
+
+The electric-air circuit pressure budget is split into heater core, ducts, manifolds, embedded pipes, external heat exchanger, and valves/fittings. The embedded-tube circuit separately accepts manifold, external heat-exchanger, and valves/fittings losses in addition to the tube-friction and minor-loss calculation. These are explicit inputs until component-specific manufacturer curves or geometry are available.

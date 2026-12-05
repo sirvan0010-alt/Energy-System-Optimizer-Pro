@@ -1,7 +1,8 @@
-# Prostorová konvergence modelu pískového lože – výsledky
+# Prostorová a časová konvergence modelu pískového lože — výsledky
 
 Datum běhu: 5. 12. 2026  
-Skript: `scripts/sand_convergence_study.py`
+Skript: `scripts/sand_convergence_study.py`  
+CI běh: `47580373574`, commit s rozšířenou studií `37b5ed62378ff36aa5e1c7ad1b93170538b38143`.
 
 ## Proč tento test existuje
 
@@ -10,9 +11,10 @@ frontu uvnitř písku. Nestačí porovnat pouze celkovou uloženou energii.
 Výstupní teplota vzduchu může vypadat stabilně, přestože je vnitřní teplotní
 profil stále výrazně závislý na počtu uzlů.
 
-Původní dlouhý nabíjecí scénář lože téměř nasytil a potlačil rozdíly v energii.
-Byl proto nahrazen půlhodinovým nabíjením a skript nyní odmítne referenční
-případ, který je příliš blízko nasycení nebo má téměř rovnoměrnou teplotu.
+Studie nyní odděluje prostorovou a časovou chybu:
+- prostorová studie používá referenční síť 2000 uzlů;
+- časová studie používá pevnou síť 1000 uzlů a referenční krok 0,03125 h;
+- oba referenční případy jsou pouze numerické reference, nikoliv analytické řešení nebo experimentální pravda.
 
 ## Testovaný scénář
 
@@ -23,58 +25,81 @@ případ, který je příliš blízko nasycení nebo má téměř rovnoměrnou t
 - počáteční teplota písku: 100 °C;
 - vstupní teplota vzduchu: 450 °C;
 - hmotnostní průtok vzduchu: 0,12 kg/s;
-- délka scénáře: 0,5 h, dva kroky po 0,25 h;
-- ztráty stěnou v tomto testu: vypnuté;
-- referenční síť: 500 uzlů.
+- délka scénáře: 0,5 h;
+- prostorová studie: dva kroky po 0,25 h;
+- časová studie: 0,5 h při různých časových krocích;
+- ztráty stěnou v tomto testu: vypnuté.
 
 Při konstantní měrné tepelné kapacitě 0,84 kJ/(kg·K) vychází ideální
 kapacita od 20 do 500 °C na 56,0 kWh. Referenční výpočet uložil
 30,438 kWh, tedy přibližně 54,4 % této kapacity. Testovací lože proto
 není plně nasycené.
 
-## Výsledky
+## Prostorová konvergence
 
-Chyby jsou vztaženy k výpočtu s 500 uzly. Ten je pouze nejjemnější dostupnou
-numerickou referencí, nikoliv analytickým řešením nebo experimentální pravdou.
+Chyby jsou vztaženy k výpočtu s 2000 uzly.
 
 | Uzly | Max. chyba výstupní teploty vzduchu | Max. chyba profilu písku | RMSE profilu | Chyba šířky fronty 10–90 % |
 |---:|---:|---:|---:|---:|
-| 20 | 0,0558 °C | 111,43 °C | 48,43 °C | 0,2941 výšky lože |
-| 40 | 0,00019 °C | 94,35 °C | 35,56 °C | 0,1846 výšky lože |
-| 80 | 0,0000000053 °C | 70,80 °C | 23,96 °C | 0,1081 výšky lože |
-| 160 | přibližně 0 °C | 44,62 °C | 13,54 °C | 0,05363 výšky lože |
-| 320 | přibližně 0 °C | 16,17 °C | 4,48 °C | 0,01596 výšky lože |
-| 400 | přibližně 0 °C | 7,57 °C | 2,05 °C | 0,00712 výšky lože |
-| 500 | 0 °C | 0 °C | 0 °C | 0 |
+| 20 | 0,05584 °C | 126,25 °C | 51,26 °C | 0,30979 výšky lože |
+| 40 | 0,000190 °C | 102,54 °C | 39,18 °C | 0,20033 výšky lože |
+| 80 | 0,0000000053 °C | 87,24 °C | 28,07 °C | 0,12379 výšky lože |
+| 160 | přibližně 0 °C | 62,60 °C | 18,09 °C | 0,06934 výšky lože |
+| 320 | přibližně 0 °C | 35,45 °C | 9,32 °C | 0,03167 výšky lože |
+| 400 | přibližně 0 °C | 27,15 °C | 6,93 °C | 0,02283 výšky lože |
+| 500 | přibližně 0 °C | 19,62 °C | 4,90 °C | 0,01571 výšky lože |
+| 800 | přibližně 0 °C | 8,07 °C | 1,94 °C | 0,00600 výšky lože |
+| 1000 | přibližně 0 °C | 4,69 °C | 1,12 °C | 0,00341 výšky lože |
+| 1500 | přibližně 0 °C | 1,17 °C | 0,275 °C | 0,000834 výšky lože |
+| 2000 | 0 °C | 0 °C | 0 °C | 0 |
 
-## Co z výsledků vyplývá
+Maximální energetické reziduum napříč prostorovými běhy bylo řádově
+(10^{-12}) kWh. Všechny kroky měly stav `OK`.
 
-1. **Výstupní teplota vzduchu sama o sobě nestačí.** Od 40 uzlů se
-   v tomto scénáři výstupní teplota prakticky shoduje s referencí, ale
-   chyba vnitřního profilu písku zůstává desítky stupňů.
-2. **Energetická bilance sama o sobě nestačí.** Uložená energie se mezi
-   jemnějšími sítěmi liší jen nepatrně, přestože tvar teplotní fronty
-   se stále mění.
-3. **Výchozích 20 uzlů je pouze orientační rozlišení.** Pro tento scénář
-   neposkytuje dostatečně přesný vnitřní teplotní profil.
-4. **Ani 400 uzlů není totožných s referencí 500 uzlů.** Maximální rozdíl
-   profilu je stále přibližně 7,57 °C.
-5. **500 uzlů není důkaz konvergence.** Je to limit současné konfigurace
-   modelu a pouze referenční síť. Pro silnější závěr by bylo nutné povolit
-   jemnější síť a porovnat další úrovně, případně použít analytické nebo
-   experimentální referenční údaje.
+### Interpretace
 
-Maximální energetická bilanční odchylka 500uzlového výpočtu byla přibližně
-5 × 10⁻¹³ kWh. To potvrzuje numerické uzavření účetní bilance v tomto
-scénáři, nikoliv fyzikální správnost teplotního profilu.
+1. Výstupní teplota vzduchu sama o sobě nestačí. Už při 40 uzlech je
+   v tomto scénáři téměř shodná s referencí, ale vnitřní teplotní profil
+   se liší o více než 100 °C.
+2. Energetická bilance sama o sobě nestačí. Celková uložená energie je
+   prakticky shodná, zatímco poloha a šířka teplotní fronty se mění.
+3. 500 uzlů není dostatečné pro přesný profil v tomto scénáři.
+4. 1000 uzlů stále vykazuje maximální profilovou chybu přibližně 4,69 °C.
+5. 1500 uzlů snižuje maximální chybu na přibližně 1,17 °C; 2000 uzlů
+   slouží jako jemnější numerická reference, nikoliv důkaz fyzikální správnosti.
+
+## Časová konvergence
+
+Pevná síť 1000 uzlů, stejná fyzická délka 0,5 h. Chyby jsou vztaženy
+k časovému kroku 0,03125 h.
+
+| Časový krok | Počet kroků | Max. chyba profilu | RMSE profilu | Max. bilanční reziduum |
+|---:|---:|---:|---:|---:|
+| 0,25 h | 2 | 0,02492 °C | 0,00602 °C | 8,44 × 10⁻¹³ kWh |
+| 0,125 h | 4 | 0,01660 °C | 0,00401 °C | 5,37 × 10⁻¹³ kWh |
+| 0,0625 h | 8 | 0 °C | 0 °C | 2,84 × 10⁻¹³ kWh |
+| 0,03125 h | 16 | 0 °C | 0 °C | 1,63 × 10⁻¹³ kWh |
+
+V tomto konkrétním scénáři se výsledky při 0,0625 h a 0,03125 h shodují
+v mezích numerické přesnosti. Neznamená to, že stejný časový krok bude
+dostatečný pro jiné průtoky, geometrie, teploty nebo rychlejší přechodové děje.
 
 ## Dopad na další vývoj
 
-- Nepovažovat 20 uzlů za obecně konvergované nastavení.
+- Nepovažovat 20 ani 500 uzlů za obecně konvergované nastavení.
+- Pro detailní profil v tomto scénáři je potřeba řádově 1500–2000 uzlů.
+- Pro rychlou roční simulaci bude nutný validovaný redukovaný model; nelze
+  automaticky používat 2000 uzlů pro všech 8760 hodin.
 - V dalších testech sledovat současně výstupní teplotu, celý teplotní profil,
-  polohu a šířku teplotní fronty i uloženou energii.
-- Prověřit vliv časového kroku a kombinace prostorového a časového rozlišení.
-- Před použitím modelu pro optimalizaci celého domu doplnit experimentální
+  polohu a šířku teplotní fronty, uloženou energii i časovou konvergenci.
+- Před použitím modelu pro návrh reálného zásobníku doplnit experimentální
   validaci na skutečném zařízení.
 - Výsledky tohoto jediného scénáře nepřenášet automaticky na jiné hmotnosti,
   průměry zrn, průtoky, geometrie ani teplotní režimy.
+
+## Stav CI
+
+V běhu `47580373574` prošly všechny testy a rozšířená prostorová i časová
+konvergenční studie. Ruff lint následně odhalil osm stylistických nálezů.
+Opravy byly následně zapsány do pracovní větve; jejich nové CI ověření je
+samostatný běh a tento dokument je nepředjímá.

@@ -78,7 +78,8 @@
 ## 1.5 Ventilátor a pomocná spotřeba
 
 - [x] Základní hydraulický výkon (Delta p,dot V) a účinnostní přepočet na elektrický příkon.
-- [ ] Zavést skutečnou charakteristiku ventilátoru: tlak–průtok, účinnost, pracovní bod a regulaci otáček.
+- [x] Přidán model výrobcem zadané křivky ventilátoru tlak–průtok–účinnost a řešení průsečíku s Ergunovou charakteristikou lože.
+- [ ] Napojit provozní bod ventilátoru do časové simulace a doplnit otáčky/řízení ventilátoru.
 - [ ] Započítat tlakové ztráty lože, potrubí, filtrů, armatur a výměníků bez dvojího započtení.
 - [ ] Ověřit výpočet pomocné energie v kWh_e a její zahrnutí do systémové bilance.
 - [ ] Ošetřit nulový průtok, mimořádný odpor, uzavřenou klapku a poruchu ventilátoru.

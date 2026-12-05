@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [{name = "Energy System Optimizer Pro contributors"}]
-dependencies = ["streamlit>=1.35"]
+dependencies = ["streamlit>=1.35", "pvlib==0.16.1"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5"]

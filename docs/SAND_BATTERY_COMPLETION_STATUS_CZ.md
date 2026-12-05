@@ -26,7 +26,7 @@ Tento dokument odděluje implementaci výpočetního jádra od fyzické validace
 - eso/energy_balance.py a eso/sand_architecture_balance.py: systémové bilanční účetnictví a adaptéry jednotlivých architektur.
 - eso/sand_calibration.py: striktní CSV import, kontrola experimentálních časových řad, zachování chybějících dat a validační metriky.
 - eso/sand_material_data.py + data/templates/sand_material_characterization.csv: import naměřených materiálových křivek se zachováním šarže, metody, zdroje a nejistoty.
-- scripts/sand_convergence_matrix.py: víceparametrová numerická konvergenční matice.
+- scripts/sand_convergence_matrix.py: víceparametrová numerická konvergenční matice; výsledky 18 scénářů jsou archivovány v SAND_BATTERY_GRID_CONVERGENCE_CS.md.
 
 ## Důležité fyzikální hranice
 
@@ -49,3 +49,15 @@ Tento dokument odděluje implementaci výpočetního jádra od fyzické validace
 - vyhodnocení nejistot a reprodukovatelnosti.
 
 Do splnění těchto podmínek je správný status: **softwarové modely rozšířeny; fyzikální validace konkrétního zařízení otevřená**.
+
+
+## Aktuální automatické ověření
+
+CI run 47584446821 (PR head před poslední dokumentační aktualizací) dokončil všechny kroky úspěšně:
+
+- 206 testů PASS; 5 varování od závislostí, nikoli selhání.
+- Prostorová konvergenční studie PASS.
+- Víceparametrová matice 18 scénářů PASS.
+- Ruff lint PASS.
+
+Výsledky konvergence jsou v dokumentu SAND_BATTERY_GRID_CONVERGENCE_CS.md. Po čistě dokumentačním commitu se kód nezměnil.

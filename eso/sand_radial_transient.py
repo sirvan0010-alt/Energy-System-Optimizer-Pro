@@ -14,7 +14,10 @@ from dataclasses import dataclass, replace
 from math import isfinite, pi
 
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
-from .sand_properties import SandThermalConductivityCurve
+from .sand_properties import (
+    SandBedEffectiveConductivityCurve,
+    SandThermalConductivityCurve,
+)
 from .thermal_insulation import (
     CylindricalInsulationLayer,
     calculate_sand_bed_cylindrical_heat_loss,
@@ -24,9 +27,10 @@ from .thermal_insulation import (
 @dataclass(frozen=True)
 class SandBedRadialWallSpec:
     core_radius_m: float
-    particle_conductivity_curve: SandThermalConductivityCurve
+    particle_conductivity_curve: SandThermalConductivityCurve | None
     insulation_layers: tuple[CylindricalInsulationLayer, ...]
     outside_convection_coefficient_w_m2_k: float
+    effective_bed_conductivity_curve: SandBedEffectiveConductivityCurve | None = None
     radiation_gap_length_m: float | None = None
     grain_emissivity: float | None = None
     radiation_view_factor: float = 1.0
@@ -43,6 +47,19 @@ class SandBedRadialWallSpec:
             raise ValueError("outside convection coefficient must be finite and > 0")
         if not self.insulation_layers:
             raise ValueError("At least one radial insulation layer is required")
+        if self.particle_conductivity_curve is None == (
+            self.effective_bed_conductivity_curve is None
+        ):
+            raise ValueError(
+                "Provide exactly one particle or measured effective bed conductivity curve"
+            )
+        if (
+            self.effective_bed_conductivity_curve is not None
+            and self.radiation_gap_length_m is not None
+        ):
+            raise ValueError(
+                "Measured effective bed conductivity cannot be combined with a separate radiation-gap term"
+            )
         if (self.radiation_gap_length_m is None) != (self.grain_emissivity is None):
             raise ValueError("Radiation gap length and emissivity must be provided together")
         if self.radiation_gap_length_m is not None and (
@@ -121,6 +138,9 @@ def simulate_sand_bed_with_radial_wall(
                 ambient_temperature_c=float(ambient),
                 particle_conductivity_curve=radial_wall.particle_conductivity_curve,
                 void_fraction=bed.void_fraction,
+                effective_bed_conductivity_curve=(
+                    radial_wall.effective_bed_conductivity_curve
+                ),
                 insulation_layers=radial_wall.insulation_layers,
                 outside_convection_coefficient_w_m2_k=(
                     radial_wall.outside_convection_coefficient_w_m2_k

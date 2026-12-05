@@ -80,6 +80,7 @@ def test_pressure_drop_limit_is_reported_not_silently_ignored():
         {"bed_height_m": -1},
         {"discharge_power_kw_th": float("nan")},
         {"void_fraction": 1.0},
+        {"particle_sphericity": 1.1},
         {"utilization_factor": 0},
         {"fan_efficiency": 1.1},
         {"node_count": 0},

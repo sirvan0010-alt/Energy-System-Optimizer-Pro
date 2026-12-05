@@ -1,3 +1,5 @@
+from random import Random
+
 import pytest
 
 from eso.storage import BatterySpec
@@ -142,3 +144,40 @@ def test_optimizer_without_thermal_plant_reports_unmet_heat_explicitly():
         water_capacities_kwh_th=[0],
     )
     assert result[0]["unmet_heat_kwh_th"] == pytest.approx(6)
+
+
+def test_randomized_hybrid_dispatch_closes_all_energy_balances():
+    rng = Random(20261205)
+    for _ in range(1000):
+        battery = BatterySpec(
+            12, 3, 3, min_soc=0.1, max_soc=0.9,
+            initial_soc=rng.uniform(0.1, 0.9),
+            charge_efficiency=0.93, discharge_efficiency=0.94,
+        )
+        spec = HybridSystemSpec(
+            battery,
+            sand_capacity_kwh_th=rng.uniform(0, 8),
+            sand_charge_kw_th=rng.uniform(0, 3),
+            sand_discharge_kw_th=rng.uniform(0, 3),
+            water_capacity_kwh_th=rng.uniform(0, 8),
+            water_charge_kw_th=rng.uniform(0, 3),
+            water_discharge_kw_th=rng.uniform(0, 3),
+            grid_import_limit_kw=5,
+            heat_pump=HeatPumpSpec(6, ((-10, 2), (0, 3), (10, 4), (20, 5))),
+            electric_boiler=ElectricBoilerSpec(4, 0.97),
+            lpg_boiler=LpgBoilerSpec(5, 0.90),
+        )
+        n = 24
+        result = simulate_hybrid(
+            [rng.uniform(0, 8) for _ in range(n)],
+            [rng.uniform(0, 6) for _ in range(n)],
+            [rng.uniform(0, 8) for _ in range(n)],
+            spec,
+            outdoor_temperature_c=[rng.uniform(-15, 30) for _ in range(n)],
+            grid_available=[rng.choice((True, False)) for _ in range(n)],
+        )
+        assert result.max_abs_electrical_bus_residual_kwh < 1e-9
+        assert result.max_abs_thermal_bus_residual_kwh_th < 1e-9
+        assert result.max_abs_battery_residual_kwh < 1e-9
+        assert result.max_abs_sand_residual_kwh_th < 1e-9
+        assert result.max_abs_water_residual_kwh_th < 1e-9

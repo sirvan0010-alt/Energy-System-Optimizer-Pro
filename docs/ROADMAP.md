@@ -35,7 +35,7 @@
 - [ ] Add per-step status and diagnostics consistently to every component model
 - [ ] Add strict unit types or validated schemas for kWh_e, kWh_th, kWh_LHV, kW_e and kW_th
 
-## Phase 0A — Specialist engines and independent validation
+## Phase 0A — Specialist engines and independent validation\n\nConsolidated five-engine decision record: [`docs/ENGINE_AUDIT_DECISIONS_2026-12-05.md`](ENGINE_AUDIT_DECISIONS_2026-12-05.md). SAM/PySAM and BREOS have Windows execution/accounting POCs; EnergyPlus and Modelica runtime/FMUs have not yet been executed in ESO.
 
 External engines are reference/golden-data sources first, not default runtime dependencies.
 
@@ -53,12 +53,12 @@ External engines are reference/golden-data sources first, not default runtime de
 - [x] Calibrated diagnostic SAM-vs-ESO battery SOC comparison (not independent validation)
 - [ ] Repeat battery comparison with independent datasheet efficiencies, multiple C-rates, SOC windows, temperatures and random dispatch
 - [ ] Add battery energy-flow and storage-state reference comparisons independent of SAM calibration
-- [ ] Audit EnergyPlus stratified hot-water tank and prepare fixed comparison cases
+- [x] Source-level audit of EnergyPlus stratified hot-water tank and preparation of WATER-A/WATER-B reference case specifications (see `docs/ENGINE_AUDIT_DECISIONS_2026-12-05.md`); executable IDF/Windows POC still pending
 - [ ] Compare multi-node ESO tank against EnergyPlus and analytical no-flow/standing-loss cases
-- [ ] Resolve OpenTerrace license conflict upstream before considering any use
-- [ ] Keep Modelica Buildings/Sand as research/reference candidates until packaging, licence and maintenance costs are justified
+- [ ] Resolve OpenTerrace licence conflict upstream before considering any use (BLOCKED; no integration or bundling)
+- [x] Source-level audit of Modelica Buildings and Modelica Sand; Buildings FMU and Sand compatibility/runtime POCs remain pending
 - [ ] Freeze reference fixtures with source version, inputs, input hash, units, timestamps and model configuration
-- [ ] Record ADOPT / ADAPT / REFERENCE_ONLY / REJECT decisions for every external candidate
+- [x] Record preliminary ADOPT / ADAPT / REFERENCE_ONLY / REJECT decisions for all audited engines in `docs/ENGINE_AUDIT_DECISIONS_2026-12-05.md`
 - [ ] Keep SAM/PySAM and EnergyPlus out of the v1 end-user installer unless a later explicit decision changes this
 
 ## Phase 1 — Project data, location and resource inputs

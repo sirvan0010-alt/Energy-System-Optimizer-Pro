@@ -95,6 +95,7 @@ class SandBedSpec:
     maximum_pressure_drop_pa: float | None = 5000.0
     use_temperature_dependent_air_properties: bool = False
     air_pressure_pa: float = 101325.0
+    axial_effective_conductivity_w_m_k: float = 0.0
 
     def validate(self) -> None:
         positive = (
@@ -151,6 +152,11 @@ class SandBedSpec:
             raise TypeError("use_temperature_dependent_air_properties must be bool")
         if not isfinite(self.air_pressure_pa) or self.air_pressure_pa <= 0:
             raise ValueError("air_pressure_pa must be finite and > 0")
+        if (
+            not isfinite(self.axial_effective_conductivity_w_m_k)
+            or self.axial_effective_conductivity_w_m_k < 0
+        ):
+            raise ValueError("axial_effective_conductivity_w_m_k must be finite and >= 0")
         if self.maximum_pressure_drop_pa is not None and (
             not isfinite(self.maximum_pressure_drop_pa)
             or self.maximum_pressure_drop_pa <= 0
@@ -533,9 +539,31 @@ def simulate_sand_bed(
                     heat_kwh = heat_w * substep_seconds / 3_600_000.0
                 else:
                     heat_kwh = 0.0
+                # Axial solid-phase conduction/dispersion is evaluated from
+                # the previous substep profile with zero-flux end boundaries.
+                # It is conservative: internal node fluxes cancel pairwise.
+                axial_heat_kwh = 0.0
+                axial_k = spec.axial_effective_conductivity_w_m_k
+                if axial_k > 0 and spec.node_count > 1:
+                    conductance_w_k = (
+                        axial_k * spec.cross_section_area_m2
+                        / (spec.bed_height_m / spec.node_count)
+                    )
+                    axial_power_w = 0.0
+                    if node_index > 0:
+                        axial_power_w += conductance_w_k * (
+                            solid[node_index - 1] - temperature
+                        )
+                    if node_index < spec.node_count - 1:
+                        axial_power_w += conductance_w_k * (
+                            solid[node_index + 1] - temperature
+                        )
+                    axial_heat_kwh = (
+                        axial_power_w * substep_seconds / 3_600_000.0
+                    )
                 enthalpy_after_air = (
                     node_enthalpy_kj_kg(temperature)
-                    + heat_kwh * 3600.0 / node_mass
+                    + (heat_kwh + axial_heat_kwh) * 3600.0 / node_mass
                 )
                 temperature_after_air = node_temperature_from_enthalpy(enthalpy_after_air)
                 cp_at_midpoint = node_cp_kj_kg_k(

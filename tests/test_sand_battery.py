@@ -344,7 +344,7 @@ def test_low_re_interval_is_flagged_without_aborting_chronological_simulation():
     )
     result = simulate_sand_bed(
         [300.0, 300.0],
-        [0.04, 0.12],
+        [0.02, 0.12],
         spec,
         timestep_hours=1.0,
     )

@@ -109,3 +109,30 @@ prošel kompletně:
 Pytest uvedl 5 varování z existující závislosti pvlib/pandas:
 `DatetimeIndex.dayofyear` je v novější verzi pandas označen jako deprecated.
 Nejde o selhání testů ani o nález v novém sand modelu.
+
+
+## 6. Víceparametrová konvergenční matice (CI 2026-12-06)
+
+Rozšířený skript `scripts/sand_convergence_matrix.py` byl spuštěn v CI na aktuálním PR head. Obsahuje 18 fyzikálních scénářů:
+
+- dvě velikosti zásobníku: 100 kg / 1 m a 500 kg / 2 m,
+- tři průměry částic: 0,6 mm, 1,4 mm a 3,0 mm,
+- tři hmotnostní průtoky: 0,08; 0,12 a 0,20 kg/s,
+- v každém scénáři dva nabíjecí a dva vybíjecí kroky,
+- prostorové sítě 20, 40 a 80 uzlů; 80 uzlů je pouze numerická reference.
+
+### Nejhorší odchylky přes všech 18 scénářů vůči 80 uzlům
+
+| Síť | Maximum chyby profilu | Maximum chyby výstupní teploty vzduchu | Maximum chyby uložené energie |
+|---:|---:|---:|---:|
+| 20 uzlů | 55,44 °C | 87,40 °C | 0,9368 kWh |
+| 40 uzlů | 28,29 °C | 32,50 °C | 0,3934 kWh |
+| 80 uzlů | referenční síť | referenční síť | referenční síť |
+
+- Všech 18 scénářů a všech 54 kombinací sítě skončilo se stavem všech kroků OK.
+- Nejvyšší absolutní energetický reziduál napříč maticí: 2,75×10⁻¹⁴ kWh.
+- 20 a 40 uzlů nejsou pro přesné termoklinové profily dostatečně jemné; 80 uzlů je v této matici lepší reference, ale není automaticky univerzálně dostatečné.
+
+### Interpretace
+
+Tato matice ověřuje numerickou stabilitu a citlivost na prostorové rozlišení v daném rozsahu geometrie, zrnitosti a průtoku. Neprokazuje správnost fyzikálních korelací ani materiálových parametrů. 80uzlová síť není experimentální pravda. Pro finální návrh je nutné ověřit konvergenci konkrétního zařízení a porovnat profily s nezávislým experimentem.

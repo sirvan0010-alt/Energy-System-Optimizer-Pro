@@ -39,13 +39,14 @@ def test_hub_height_extrapolation_and_timestep(turbine):
 
 
 def test_turbine_count_availability_and_downstream_losses(turbine):
+    two_turbines = WindTurbineSpec(**{**turbine.__dict__, "turbine_count": 2})
     result = simulate_wind_generation(
-        [12, 12], turbine, availability=[1, 0.5],
+        [12, 12], two_turbines, availability=[1, 0.5],
         downstream_electrical_loss_fraction=0.1,
     )
-    assert result.hours[0].electrical_output_kw == pytest.approx(9)
-    assert result.hours[1].electrical_output_kw == pytest.approx(4.5)
-    assert result.total_energy_kwh == pytest.approx(13.5)
+    assert result.hours[0].electrical_output_kw == pytest.approx(18)
+    assert result.hours[1].electrical_output_kw == pytest.approx(9)
+    assert result.total_energy_kwh == pytest.approx(27)
 
 
 def test_capacity_factor_is_bounded_for_valid_power_curve(turbine):

@@ -132,3 +132,40 @@ def test_validation_rejects_nonphysical_inputs():
         simulate_sand_bed([300], [-0.1], SandBedSpec(100, 1))
     with pytest.raises(ValueError):
         simulate_sand_bed([300], [0.1], SandBedSpec(100, 1), flow_direction=[0])
+
+
+def test_equal_mass_and_temperature_range_have_same_ideal_capacity_for_all_grain_sizes():
+    capacities = []
+    for diameter in (0.0006, 0.0014, 0.0035):
+        spec = SandBedSpec(
+            sand_mass_kg=500,
+            bed_height_m=2,
+            particle_diameter_m=diameter,
+            maximum_solid_temperature_c=500,
+        )
+        capacities.append(spec.ideal_sensible_capacity_kwh_th)
+    assert max(capacities) - min(capacities) < 1e-12
+
+
+def test_better_insulation_reduces_idle_thermal_loss():
+    common = dict(
+        sand_mass_kg=500,
+        bed_height_m=2,
+        node_count=10,
+        initial_temperature_c=500,
+        maximum_solid_temperature_c=800,
+    )
+    insulated = simulate_sand_bed(
+        [20] * 24,
+        [0] * 24,
+        SandBedSpec(**common, wall_u_value_w_m2_k=0.1),
+        timestep_hours=1,
+    )
+    poorly_insulated = simulate_sand_bed(
+        [20] * 24,
+        [0] * 24,
+        SandBedSpec(**common, wall_u_value_w_m2_k=1.0),
+        timestep_hours=1,
+    )
+    assert insulated.total_wall_loss_kwh_th < poorly_insulated.total_wall_loss_kwh_th
+    assert insulated.final_solid_temperatures_c[0] > poorly_insulated.final_solid_temperatures_c[0]

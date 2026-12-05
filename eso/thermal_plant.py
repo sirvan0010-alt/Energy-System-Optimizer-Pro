@@ -116,7 +116,9 @@ class SandThermalPlantState:
 class SandThermalPlantStep:
     state: SandThermalPlantState
     charge_input_kwh_th: float
+    charge_conversion_loss_kwh_th: float
     heat_delivered_kwh_th: float
+    discharge_conversion_loss_kwh_th: float
     standing_loss_kwh_th: float
     storage_change_kwh_th: float
     auxiliary_electricity_kwh_e: float
@@ -262,8 +264,19 @@ def dispatch_thermal_plant_step(
             charge_stored += delta_after_standing_loss
         elif delta_after_standing_loss < 0:
             discharge_withdrawn += -delta_after_standing_loss
+    charge_conversion_loss = max(0.0, charge_input - charge_stored)
+    discharge_conversion_loss = max(0.0, discharge_withdrawn - delivered)
+    # Full thermal-domain balance: source input is split into stored energy
+    # and charge loss; withdrawn storage energy is split into delivered heat
+    # and discharge loss. Standing losses and the net storage change close
+    # the balance. Auxiliary electricity is accounted separately.
     residual = (
-        charge_stored - discharge_withdrawn - standing_loss - storage_change
+        charge_input
+        - charge_conversion_loss
+        - delivered
+        - discharge_conversion_loss
+        - standing_loss
+        - storage_change
     )
 
     supply_temperature = secondary_return_temperature_c
@@ -275,7 +288,9 @@ def dispatch_thermal_plant_step(
     return SandThermalPlantStep(
         state=SandThermalPlantState(tuple(energy)),
         charge_input_kwh_th=charge_input,
+        charge_conversion_loss_kwh_th=charge_conversion_loss,
         heat_delivered_kwh_th=delivered,
+        discharge_conversion_loss_kwh_th=discharge_conversion_loss,
         standing_loss_kwh_th=standing_loss,
         storage_change_kwh_th=storage_change,
         auxiliary_electricity_kwh_e=auxiliary,

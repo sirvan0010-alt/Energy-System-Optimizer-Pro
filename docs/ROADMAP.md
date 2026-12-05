@@ -101,7 +101,8 @@ See [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md) for audit cri
 - [ ] Add schema validation and catalog consistency tests
 - [ ] Implement graph-level port compatibility validation (before simulation)
 - [x] Define shared versioned simulation contract v1.0.0 and common energy-balance residual helper; battery and lumped sand storage now expose per-step and maximum residuals
-- [ ] Extend the same diagnostics to water-tank, hybrid electrical/thermal dispatch and wind models
+- [x] Add per-step and whole-run energy-balance diagnostics to the single-node hot-water tank; cap standing loss at available stored energy
+- [ ] Extend balance diagnostics to hybrid electrical/thermal dispatch and wind models
 - [ ] Implement validated thermal component models incrementally (heat pumps, direct electric, boilers, emitters, tanks)
 - [ ] Integrate thermal network with chronological building and electrical dispatch
 

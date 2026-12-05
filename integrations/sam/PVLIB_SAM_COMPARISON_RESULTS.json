@@ -1,0 +1,51 @@
+{
+  "benchmark": "PVGIS_ERA5_Prostejov_pvlib_vs_SAM_PVWattsV8",
+  "status": "DIAGNOSTIC_CROSS_ENGINE_COMPARISON_NOT_VALIDATION",
+  "workflow_run": 47519335430,
+  "pvlib_version": "0.16.1",
+  "pysam_version": "8.0.0",
+  "weather_sha256": "5e107d595762baadf30711fd9dade69300fbeaaffb9ec1b8cf4379fe54f1ecdd",
+  "common_system": {
+    "dc_kwp": 5,
+    "ac_kw": 4.166666666666667,
+    "dc_ac_ratio": 1.2,
+    "tilt_deg": 35,
+    "azimuth_deg": 180,
+    "losses_percent": 14,
+    "albedo": 0.2
+  },
+  "time_alignment": {
+    "pvgis_irradiance_offset_minutes": -30,
+    "sam_timezone_utc_offset_hours": 1,
+    "sam_minute": 30,
+    "dst": false,
+    "rows": 8760
+  },
+  "haydavies_sapm": {
+    "pvlib_annual_ac_kwh": 5533.809453495098,
+    "sam_annual_ac_kwh": 5844.027745000959,
+    "difference_kwh": -310.2182915058611,
+    "difference_percent": -5.308296008197856,
+    "hourly_mae_w": 47.28126692454906,
+    "hourly_rmse_w": 92.81618304596316,
+    "hourly_max_abs_w": 406.2566410755121,
+    "hourly_correlation": 0.9993603077226476
+  },
+  "perez_noct_sam": {
+    "pvlib_annual_ac_kwh": 5960.537558485746,
+    "sam_annual_ac_kwh": 5844.027745000959,
+    "difference_kwh": 116.50981348478672,
+    "difference_percent": 1.9936560633965232,
+    "hourly_mae_w": 14.843853631970642,
+    "hourly_rmse_w": 27.92495804382686,
+    "hourly_max_abs_w": 235.5481961742417,
+    "hourly_mean_signed_w": 13.300207018812209,
+    "hourly_correlation": 0.9997335979680276,
+    "cell_temperature_mae_c": 0.09137576020700984,
+    "cell_temperature_rmse_c": 0.18810622359770182,
+    "cell_temperature_max_abs_c": 2.093638570896516,
+    "dc_power_mae_w": 13.944800363302075,
+    "dc_power_rmse_w": 26.647421987822884,
+    "dc_power_max_abs_w": 238.90390526995856
+  }
+}

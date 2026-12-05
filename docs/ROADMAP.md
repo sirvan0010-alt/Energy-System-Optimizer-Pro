@@ -32,7 +32,7 @@ See [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md) for audit cri
 - [ ] PVGIS solar and temperature adapter proof-of-concept
 - [ ] Historical weather chronology and user-uploaded CSV/EPW
 - [ ] Roof planes, shading, terrain, land and plant-room constraints
-- [ ] Wind screening data and explicit on-site measurement workflow
+- [ ] Wind screening data and explicit on-site measurement workflow (regional maps are screening only)
 - [ ] Hydrology inputs: measured flow, head, seasonal variation and ecological flow
 - [ ] Measured load profiles and import formats (CSV)
 - [ ] Building heat-loss input separated from annual heat demand
@@ -41,7 +41,9 @@ See [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md) for audit cri
 
 ## Phase 2 — Chronological simulation
 - [ ] Hourly PV generation with orientation, tilt and shading
-- [ ] Wind power curve and site wind data
+- [x] First chronological wind-turbine power-curve simulator and unit tests added (site validation pending)
+- [ ] Integrate wind generation with PV, electrical loads, battery, grid and outage dispatch
+- [ ] Validate wind power curves and hub-height resource conversion against independent data
 - [ ] Heat-pump temperature-dependent COP and capacity maps
 - [ ] Hot-water tank thermal state and losses
 - [ ] Battery charge/discharge efficiency, power limits and degradation
@@ -105,3 +107,17 @@ See [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md) for audit cri
 Scope exclusions: hydrogen, oil-fired boilers, solar-thermal collectors, gas/biogas cogeneration and domestic biogas production. LPG boiler remains included.
 
 See [THERMAL_TECHNOLOGY_CATALOG.md](THERMAL_TECHNOLOGY_CATALOG.md) for the domain catalog and [../eso/catalogs/thermal_components.yaml](../eso/catalogs/thermal_components.yaml) for machine-readable archetypes.
+
+
+## Wind generation module
+
+- [x] Add generic horizontal-/vertical-axis wind turbine archetype to `eso/catalogs/generation_components.yaml`
+- [x] Add chronological power-curve simulator in `eso/wind.py` with hub-height power-law conversion, availability and downstream electrical losses
+- [x] Add unit tests for cut-in/rated/cut-out, interpolation, hub-height conversion, availability and invalid inputs
+- [x] Document model assumptions and site-assessment limitations in [WIND_GENERATION_MODEL.md](WIND_GENERATION_MODEL.md)
+- [ ] Run the new tests in CI and fix any failures
+- [ ] Add timestamp-aware weather inputs, provenance and multi-year resource data
+- [ ] Integrate wind generation into the whole-system electrical dispatch and off-grid optimizer
+- [ ] Add turbine candidate sizing, uncertainty and low-wind resilience analysis
+
+The first simulator is a screening model. It requires a documented manufacturer/test power curve and representative wind time series; it does not infer a viable turbine from regional mean wind speed.

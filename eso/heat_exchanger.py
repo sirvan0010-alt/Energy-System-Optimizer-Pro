@@ -134,10 +134,15 @@ def calculate_lmtd_heat_exchanger(
             duty_cap = lo
 
     if duty_cap <= 0:
+        zero_limit_reason = (
+            "maximum_heat_transfer_limit"
+            if maximum_heat_transfer_w == 0
+            else "minimum_approach_limit"
+        )
         return HeatExchangerResult(
             0.0, hot_inlet_temperature_c, cold_inlet_temperature_c,
             0.0, delta_in, delta_in, delta_in, 0.0, 0.0, 0.0,
-            "minimum_approach_limit"
+            zero_limit_reason
         )
 
     def residual(q: float) -> float:

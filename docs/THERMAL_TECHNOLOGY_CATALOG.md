@@ -1,6 +1,6 @@
 # Thermal technology and component catalog
 
-**Status:** domain scope and interfaces defined; implementation and physical validation pending. Residential buildings, cottages and small premises are the initial target.
+**Status:** domain scope and interfaces defined. Initial screening implementations now exist for a COP-map heat pump, electric resistance boiler, LPG boiler and lumped/single-node thermal storage. Detailed performance maps, hydraulic networks and independent physical validation remain pending. Residential buildings, cottages and small premises are the initial target.
 
 ## 1. Scope decisions
 

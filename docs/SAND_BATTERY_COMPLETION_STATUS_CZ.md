@@ -53,11 +53,11 @@ Do splnění těchto podmínek je správný status: **softwarové modely rozší
 
 ## Aktuální automatické ověření
 
-CI run 47584446821 (PR head před poslední dokumentační aktualizací) dokončil všechny kroky úspěšně:
+CI run 47584843074 (aktuální kódový head) dokončil všechny kroky úspěšně:
 
-- 206 testů PASS; 5 varování od závislostí, nikoli selhání.
+- 208 testů PASS; 5 varování od závislostí, nikoli selhání.
 - Prostorová konvergenční studie PASS.
 - Víceparametrová matice 18 scénářů PASS.
 - Ruff lint PASS.
 
-Výsledky konvergence jsou v dokumentu SAND_BATTERY_GRID_CONVERGENCE_CS.md. Po čistě dokumentačním commitu se kód nezměnil.
+Výsledky konvergence jsou v dokumentu SAND_BATTERY_GRID_CONVERGENCE_CS.md. Po ověřeném kódovém head následovaly pouze dokumentační aktualizace.

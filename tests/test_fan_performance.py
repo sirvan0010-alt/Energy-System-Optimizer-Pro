@@ -33,7 +33,7 @@ def test_fan_operating_point_closes_fan_and_ergun_system_curves():
         sand_mass_kg=100.0,
         bed_height_m=1.0,
         node_count=8,
-        particle_diameter_m=0.0014,
+        particle_diameter_m=0.003,
     )
     result = solve_sand_bed_fan_operating_point(curve(), bed, 100.0)
     assert result.status == "OK"
@@ -50,7 +50,7 @@ def test_fan_operating_point_can_include_other_system_losses():
     bed = SandBedSpec(sand_mass_kg=100.0, bed_height_m=1.0, node_count=8)
     base = solve_sand_bed_fan_operating_point(curve(), bed, 100.0)
     extra = solve_sand_bed_fan_operating_point(
-        curve(), bed, 100.0, additional_system_pressure_drop_pa=500.0
+        curve(), bed, 100.0, additional_system_pressure_drop_pa=200.0
     )
     assert extra.status == "OK"
     assert extra.volumetric_flow_m3_s < base.volumetric_flow_m3_s

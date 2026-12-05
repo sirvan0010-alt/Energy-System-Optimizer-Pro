@@ -39,7 +39,7 @@ Record:
 - raw response file and SHA-256;
 - parser/normalizer version and normalized fixture SHA-256.
 
-PVGIS documentation warns that timestamps and irradiance source times are not necessarily identical. Its TMY output includes global horizontal, direct horizontal, diffuse horizontal, direct normal irradiance, dry-bulb temperature, wind velocity, wind direction, pressure and downwelling thermal radiation. The current API release notes also describe an explicit irradiance `time_offset`; preserve it and do not assume all series are centred on the same instant.
+PVGIS documentation warns that timestamps and irradiance source times are not necessarily identical. Its TMY output includes global horizontal, direct horizontal, diffuse horizontal, direct normal irradiance, dry-bulb temperature, wind velocity, wind direction, pressure and downwelling thermal radiation. The current API release notes describe an explicit irradiance `time_offset`; preserve it and do not assume all series are centred on the same instant. The retrieved 2026-12-05 Prostějov response demonstrated source-year changes at month boundaries (January 2015, February 2016, March 2017, April 2015, May 2016, June 2022, July 2016, August 2017, September 2020, October 2024, November 2017, December 2024).
 
 ## Required normalized fixture
 
@@ -53,7 +53,7 @@ Store a raw source artifact plus a normalized CSV/JSON artifact. Each normalized
 - irradiance time offset in hours as dataset-level metadata;
 - missing-data and quality flags.
 
-Exactly 8,760 hourly records are expected for a standard TMY. Validate chronology, duplicate/missing hours, finite values, physical ranges, leap-day handling and unit conversions. If the returned TMY does not contain 8,760 records, stop and investigate rather than silently padding or resampling.
+Exactly 8,760 hourly records are expected for a standard non-leap TMY. PVGIS source timestamp labels can switch historical source year at each month boundary because each TMY month is selected independently. Preserve source timestamps for provenance, but map the ordered month blocks onto a separate synthetic continuous non-leap chronology for simulation. February 29 is omitted. Validate each month block's expected hour count, within-month hourly continuity, month order, source-year metadata, duplicate/missing hours, finite values, physical ranges and unit conversions. Do not treat source-year jumps as missing hours or sort by source year. If the returned TMY does not contain 8,760 records, stop and investigate rather than silently padding or resampling.
 
 ## PV test case (PV-A)
 

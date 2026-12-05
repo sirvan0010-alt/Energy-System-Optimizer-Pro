@@ -43,10 +43,6 @@ def test_source_month_year_switch_and_offset_are_preserved_separately():
     assert result.ghi_w_m2 == (0.0, 100.0, 200.0)
     assert result.temperature_c == (-2.0, 1.0, 3.0)
     assert result.irradiance_time_offset_seconds == pytest.approx(650.6)
-    assert len(result.missing_value_indices["ghi_w_m2"]) == 23
-    assert len(result.missing_value_indices["dhi_w_m2"]) == 23
-    assert len(result.missing_value_indices["direct_horizontal_w_m2"]) == 23
-    assert result.missing_value_indices["dni_w_m2"] == ()
 
 
 def test_rejects_missing_or_misaligned_series():
@@ -120,4 +116,8 @@ def test_archived_prostejov_pvgis_fixture_roundtrips_and_hashes():
     assert result.tmy_timestamps_utc[0] == datetime(2001, 1, 1, tzinfo=timezone.utc)
     assert result.tmy_timestamps_utc[-1] == datetime(2001, 12, 31, 23, tzinfo=timezone.utc)
     assert result.source_years["February"] == 2016
+    assert len(result.missing_value_indices["ghi_w_m2"]) == 23
+    assert len(result.missing_value_indices["dhi_w_m2"]) == 23
+    assert len(result.missing_value_indices["direct_horizontal_w_m2"]) == 23
+    assert result.missing_value_indices["dni_w_m2"] == ()
     assert result.irradiance_time_offset_seconds == pytest.approx(650.6)

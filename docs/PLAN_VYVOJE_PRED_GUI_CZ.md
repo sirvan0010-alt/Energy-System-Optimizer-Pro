@@ -45,7 +45,8 @@
 
 - [x] Implementována samostatná funkce základní stagnující efektivní vodivosti podle ZBS cell-modelu (bez nucené disperze a bez sálání); funkce má jednotkové testy.
 - [x] Přidána funkce `packed_bed_effective_conductivity_at_temperature`: λ_eff(T) se počítá z dodané dohledatelné křivky vodivosti částic a teplotně závislé vodivosti vzduchu.
-- [ ] Integrovat λ_eff(T) do radiálního/axiálního teplotního modelu; nesmí se bez rozlišení směru zaměnit radiální vodivost a axiální disperze.
+- [x] Napojena λ_eff(T) na samostatný ustálený radiální model pískového lože + vícevrstvé izolace.
+- [ ] Napojit radiální model na přechodový packed-bed řešič; doplnit časovou kapacitu stěny, tepelné mosty a oddělené axiální disperzní korelace. Nesmí se bez rozlišení směru zaměnit radiální vodivost a axiální disperze.
 - [ ] Oddělit příspěvek vedení přes kontakty zrn, vedení plynem v pórech a radiační přenos.
 - [ ] Zohlednit porozitu, velikost a tvar zrn, kontaktní tlak/strukturu a teplotní rozsah.
 - [ ] Uvést použité korelace a jejich rozsah platnosti; mimo něj vracet varování nebo odmítnout výpočet.
@@ -90,7 +91,8 @@
 - [x] Základní souhrnný součinitel prostupu tepla stěnou.
 - [x] Přidán samostatný ustálený radiální model vícevrstvé válcové izolace s vedením v jednotlivých vrstvách a vnější konvekcí.
 - [ ] Doplnit teplotně závislou vodivost vrstev, kontaktní odpory, tepelné mosty, víko/dno a přechodovou tepelnou kapacitu stěny.
-- [ ] Napojit radiální odpor lože vypočtený z λ_eff(T) na vícevrstvou izolaci.
+- [x] Napojen radiální odpor lože vypočtený z λ_eff(T) na vícevrstvou izolaci ve steady-state válcovém modelu.
+- [ ] Přechodová vazba na uzlový model v čase.
 - [ ] Vedení přes plášť, víko, dno, podpěry a tepelné mosty.
 - [ ] Vnější konvekce a sálání do okolí.
 - [ ] Teplotně závislá vodivost izolačních materiálů.

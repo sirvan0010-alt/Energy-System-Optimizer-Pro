@@ -120,3 +120,54 @@ J. Claims that cannot be verified without experimental data or manufacturer
 - Do not recommend merging while any critical conservation, unit, pressure,
   temperature-limit or safety-boundary issue remains unresolved.
 - Be adversarial but technically fair. Independent derivations are mandatory.
+
+
+---
+
+# Consolidated audit findings and remediation status — 2026-12-05
+
+Two independent reviews were received. Grok returned PASS WITH BLOCKERS. Claude returned FAIL for the transient solver and PASS WITH BLOCKERS for sizing. Claude noted that it had not received the PR diff, tests or audit brief and referred to `sand_design.py`; the actual branch module is `eso/sand_sizing.py`. This limits its coverage of repository context, but its numerical-instability finding is directly testable and was reproduced as a valid defect in the explicit update scheme.
+
+## Findings and status
+
+| Finding | Consolidated interpretation | Remediation status |
+|---|---|---|
+| Coarse-step air/solid overshoot | Confirmed numerical defect: explicit exchange could move a solid node beyond inlet-fluid temperature | FIXED in packed-bed solver with adaptive substeps; regression tests added |
+| Coarse-step tube/solid overshoot | Same explicit-update defect in embedded-tube solver | FIXED with adaptive substeps; regression test added |
+| Energy residual not independent | Residual is an accounting closure using the same update terms; it cannot prove the temperature solution is physical | DOCUMENTED; monotonic temperature-bound tests added |
+| Zero-flow electric air heater | A zero-flow interval previously raised instead of safely inhibiting heater output | FIXED; reports NO_FLOW_HEATER_INHIBITED |
+| Excessive Ergun pressure drop | Text-only warning was insufficient | FIXED with configurable 5 kPa default status in simulation and sizing |
+| Wakao correlation outside stated Re range | Automatic extrapolation is not accepted without an independent h value | FIXED by requiring explicit h outside Re 15–8500 |
+| Quartz alpha-beta transition | Warning alone was insufficient for a high-temperature silica/quartz scenario | FIXED with explicit research override at >=550 °C |
+| User utilization factor | It is an assumption, not transiently proven deliverable capacity | OUTPUT RENAMED to user_derated_capacity; legacy alias retained |
+| Bed-only fan power | It must not be interpreted as total system fan power | OUTPUT LABELLED bed-only; external losses remain excluded |
+| Particle sphericity | Spherical-particle assumption can understate pressure loss for irregular sand | EXPLICIT INPUT ADDED; Ergun and area estimates adjusted |
+| Charge versus discharge sizing | Heater input must follow charge power; the two flow directions need separate estimates | FIXED with separate charge/discharge power, airflow, pressure drop and fan estimates |
+| Direct-heater sheath limit | Uniform energy addition could exceed sheath temperature over a long step | FIXED with hottest-node exponential transfer bound |
+| Embedded-tube upstream energy | Tube architecture does not model energy/electricity used to heat the fluid | DOCUMENTED as excluded from electrical-input comparisons |
+
+## Remaining blockers
+
+These items are not claimed as fixed:
+
+1. No experimental validation against a digitized packed-bed temperature-position-time data set.
+2. Air and sand properties remain constant with temperature.
+3. No axial or radial solid conduction, radiation, channeling, settling, particle fracture or moisture model.
+4. The default particle sphericity remains 1.0 until the user supplies a measured or justified value.
+5. The Wakao-style correlation and Ergun equation still require validation for the exact media, packing and operating temperatures.
+6. Protected direct heating still uses a simplified uniform axial heat distribution; local sheath/solid fields are not resolved.
+7. Embedded-tube heat transfer still uses a user-supplied overall U value; local fluid-side and radial-bed resistances are not calculated.
+8. The element catalogue surface-loading values are not validated ratings for a heater immersed in or coupled to sand.
+9. Fan estimates still exclude ducts, filters, manifolds, bends, heater and heat-exchanger pressure losses.
+10. The sizing model uses user-supplied air temperature changes and a user derating factor; it does not calculate deliverable heat above a minimum outlet-temperature threshold.
+11. The packed-bed solver is not integrated into whole-system dispatch. The legacy lumped store remains in dispatch.
+
+## Current software verification
+
+Remediation branch: `fix/sand-battery-audit-remediation`
+
+Current head: `191ab168be3e3cc3c9cd6fe058783dcf7ddf583e`
+
+GitHub Actions: **111 tests passed; Ruff lint passed**.
+
+This verifies software regression cases only. It is not experimental validation, equipment qualification, a safety assessment or construction approval.

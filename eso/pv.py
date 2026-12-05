@@ -145,17 +145,17 @@ def simulate_pv_pvwatts(tmy: PvgisTmy, spec: PVSystemSpec) -> PVSimulation:
         surface_azimuth=spec.surface_azimuth_deg,
         solar_zenith=solar_position["apparent_zenith"],
         solar_azimuth=solar_position["azimuth"],
-        dni=pd.Series(dni, index=timestamps),
-        ghi=pd.Series(ghi, index=timestamps),
-        dhi=pd.Series(dhi, index=timestamps),
+        dni=pd.Series(dni, index=irradiance_times),
+        ghi=pd.Series(ghi, index=irradiance_times),
+        dhi=pd.Series(dhi, index=irradiance_times),
         dni_extra=dni_extra,
         albedo=spec.albedo,
         model="haydavies",
     )
     cell_temperature = pvlib.temperature.sapm_cell(
         poa_global=poa["poa_global"],
-        temp_air=pd.Series(temp_air, index=timestamps),
-        wind_speed=pd.Series(wind_speed, index=timestamps),
+        temp_air=pd.Series(temp_air, index=irradiance_times),
+        wind_speed=pd.Series(wind_speed, index=irradiance_times),
         a=spec.sapm_temperature_a,
         b=spec.sapm_temperature_b,
         deltaT=spec.sapm_delta_t_c,
@@ -171,7 +171,7 @@ def simulate_pv_pvwatts(tmy: PvgisTmy, spec: PVSystemSpec) -> PVSimulation:
 
     ac_capacity_w = spec.ac_capacity_kw * 1000.0
     inverter_dc_limit_w = ac_capacity_w / spec.inverter_efficiency_nominal
-    ac_power = pd.Series(0.0, index=timestamps, dtype=float)
+    ac_power = pd.Series(0.0, index=irradiance_times, dtype=float)
     producing = dc_power > 0
     if producing.any():
         ac_power.loc[producing] = pvlib.inverter.pvwatts(

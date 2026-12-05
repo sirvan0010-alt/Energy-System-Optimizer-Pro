@@ -24,15 +24,15 @@ def test_counterflow_lmtd_heat_exchanger_closes_both_side_energy_balances():
 
 
 def test_parallel_and_counterflow_are_not_assumed_equivalent():
-    args = dict(
-        hot_inlet_temperature_c=400.0,
-        cold_inlet_temperature_c=50.0,
-        hot_mass_flow_kg_s=1.0,
-        cold_mass_flow_kg_s=1.0,
-        hot_specific_heat_j_kg_k=1000.0,
-        cold_specific_heat_j_kg_k=1000.0,
-        ua_w_k=800.0,
-    )
+    args = {
+        "hot_inlet_temperature_c": 400.0,
+        "cold_inlet_temperature_c": 50.0,
+        "hot_mass_flow_kg_s": 1.0,
+        "cold_mass_flow_kg_s": 1.0,
+        "hot_specific_heat_j_kg_k": 1000.0,
+        "cold_specific_heat_j_kg_k": 1000.0,
+        "ua_w_k": 800.0,
+    }
     counter = calculate_lmtd_heat_exchanger(**args, flow_arrangement="counterflow")
     parallel = calculate_lmtd_heat_exchanger(**args, flow_arrangement="parallel")
     assert counter.heat_transfer_w > parallel.heat_transfer_w

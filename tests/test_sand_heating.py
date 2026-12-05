@@ -3,6 +3,7 @@ import math
 import pytest
 
 from eso.sand_battery import SandBedSpec
+from eso.sand_properties import SandHeatCapacityCurve
 from eso.sand_heating import (
     ElectricAirHeaterSpec,
     EmbeddedTubeSpec,
@@ -318,3 +319,73 @@ def test_protected_direct_heater_long_step_respects_hottest_node_sheath_limit():
     )
     assert max(result.final_sand_temperatures_c) <= 650 + 1e-8
     assert result.steps[0].actual_electrical_power_kw < 100
+
+
+def test_protected_direct_heater_uses_variable_cp_enthalpy_and_closes_balance():
+    curve = SandHeatCapacityCurve(
+        material_name="Synthetic test sand", material_grade="test",
+        points_c_kj_kg_k=((20.0, 0.8), (250.0, 1.0), (500.0, 1.2)),
+        source_title="Synthetic analytical fixture", source_reference="test-only",
+        measurement_method="synthetic", data_quality="ASSUMED_SCREENING",
+        uncertainty_note="Not material data.",
+    )
+    bed = SandBedSpec(
+        sand_mass_kg=100, bed_height_m=1, node_count=4,
+        initial_temperature_c=50, maximum_solid_temperature_c=450,
+        heat_capacity_curve=curve, wall_u_value_w_m2_k=0,
+    )
+    heater = ProtectedDirectHeaterSpec(
+        rated_electrical_power_kw=10, number_of_elements=2,
+        heat_transfer_area_per_element_m2=0.5,
+        overall_heat_transfer_w_m2_k=500, maximum_sheath_temperature_c=400,
+    )
+    result = simulate_protected_direct_heater_sand_bed(
+        [10.0], bed, heater, timestep_hours=0.05
+    )
+    step = result.steps[0]
+    stored = sum(
+        (100 / 4) * (
+            curve.specific_enthalpy_kj_kg(temp)
+            - curve.specific_enthalpy_kj_kg(20.0)
+        ) / 3600.0
+        for temp in step.sand_temperatures_c
+    )
+    assert max(step.sand_temperatures_c) <= 400.0 + 1e-8
+    assert step.stored_energy_kwh_th == pytest.approx(stored)
+    assert abs(step.energy_balance_residual_kwh) < 1e-9
+
+
+def test_embedded_tube_uses_variable_cp_enthalpy_and_closes_balance():
+    curve = SandHeatCapacityCurve(
+        material_name="Synthetic test sand", material_grade="test",
+        points_c_kj_kg_k=((20.0, 0.8), (250.0, 1.0), (500.0, 1.2)),
+        source_title="Synthetic analytical fixture", source_reference="test-only",
+        measurement_method="synthetic", data_quality="ASSUMED_SCREENING",
+        uncertainty_note="Not material data.",
+    )
+    bed = SandBedSpec(
+        sand_mass_kg=100, bed_height_m=1, node_count=5,
+        initial_temperature_c=50, maximum_solid_temperature_c=450,
+        heat_capacity_curve=curve, wall_u_value_w_m2_k=0,
+    )
+    tube = EmbeddedTubeSpec(
+        tube_outer_diameter_m=0.025, tube_inner_diameter_m=0.021,
+        total_tube_length_m=30, overall_heat_transfer_w_m2_k=100,
+        fluid_density_kg_m3=1.2, fluid_specific_heat_j_kg_k=1005,
+        fluid_dynamic_viscosity_pa_s=1.81e-5,
+    )
+    result = simulate_embedded_tube_sand_bed(
+        [350.0], [0.05], bed, tube, timestep_hours=0.02
+    )
+    step = result.steps[0]
+    stored = sum(
+        (100 / 5) * (
+            curve.specific_enthalpy_kj_kg(temp)
+            - curve.specific_enthalpy_kj_kg(20.0)
+        ) / 3600.0
+        for temp in step.sand_temperatures_c
+    )
+    assert step.heat_to_sand_kwh_th > 0
+    assert step.sand_temperatures_c != (50.0,) * 5
+    assert stored == pytest.approx(step.heat_to_sand_kwh_th, abs=1e-8)
+    assert abs(step.energy_balance_residual_kwh) < 1e-9

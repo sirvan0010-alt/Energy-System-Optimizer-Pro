@@ -36,6 +36,8 @@ class FanPerformanceCurve:
             )
             if any(not isfinite(value) for value in values):
                 raise ValueError("Fan curve points must be finite")
+            if point.volumetric_flow_m3_s < 0:
+                raise ValueError("Fan volumetric flow must be >= 0")
             if point.volumetric_flow_m3_s <= previous_flow:
                 raise ValueError("Fan flow points must be strictly increasing")
             if point.pressure_rise_pa < 0:

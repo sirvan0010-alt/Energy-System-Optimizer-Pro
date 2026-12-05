@@ -1,0 +1,67 @@
+{
+  "source": "European Commission Joint Research Centre PVGIS 6",
+  "endpoint": "https://photovoltaic-geographic-information-system.ec.europa.eu/api/v6/meteorological/typical-meteorological-year",
+  "query": {
+    "latitude": "49.47",
+    "longitude": "17.11",
+    "irradiance_source": "ERA5",
+    "metadata": "true",
+    "verbose": "1"
+  },
+  "retrieved_at_date": "2026-12-05",
+  "http_status": 200,
+  "content_type": "application/json",
+  "payload_characters": 2898400,
+  "raw_payload_sha256": "5e107d595762baadf30711fd9dade69300fbeaaffb9ec1b8cf4379fe54f1ecdd",
+  "archive_parts": 5,
+  "archive_part_prefix": "raw_response.json.part",
+  "reconstruction": "Concatenate part001 through part005 in ascending numeric order without separators.",
+  "tmy_hours": 8760,
+  "first_source_timestamp": "2015-01-01 00:00:00",
+  "last_source_timestamp": "2023-12-31 23:00:00",
+  "irradiance_source": "ERA5",
+  "time_offset": "-30:00.0",
+  "source_years": {
+    "January": 2021,
+    "February": 2023,
+    "March": 2015,
+    "April": 2015,
+    "May": 2023,
+    "June": 2022,
+    "July": 2016,
+    "August": 2017,
+    "September": 2019,
+    "October": 2019,
+    "November": 2021,
+    "December": 2019
+  },
+  "month_hour_counts": [
+    744,
+    672,
+    744,
+    720,
+    744,
+    720,
+    744,
+    744,
+    720,
+    744,
+    720,
+    744
+  ],
+  "missing_samples": {
+    "all_series": 0
+  },
+  "series_fields": [
+    "global_horizontal_irradiance",
+    "direct_horizontal_irradiance",
+    "diffuse_horizontal_irradiance",
+    "direct_normal_irradiance",
+    "dry_bulb_temperature",
+    "wind_velocity",
+    "wind_direction",
+    "surface_pressure",
+    "surface_thermal_radiation_downwards"
+  ],
+  "notes": "PVGIS source year changes at month boundaries by design. February 29 is omitted. ERA5 fixture has no null values in the fixed hourly series."
+}

@@ -100,7 +100,8 @@ See [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md) for audit cri
 - [x] Add machine-readable generic archetypes in `eso/catalogs/thermal_components.yaml`
 - [ ] Add schema validation and catalog consistency tests
 - [ ] Implement graph-level port compatibility validation (before simulation)
-- [ ] Define shared component step/state/input/output contract and energy-balance diagnostics
+- [x] Define shared versioned simulation contract v1.0.0 and common energy-balance residual helper; battery and lumped sand storage now expose per-step and maximum residuals
+- [ ] Extend the same diagnostics to water-tank, hybrid electrical/thermal dispatch and wind models
 - [ ] Implement validated thermal component models incrementally (heat pumps, direct electric, boilers, emitters, tanks)
 - [ ] Integrate thermal network with chronological building and electrical dispatch
 

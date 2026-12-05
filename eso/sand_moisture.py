@@ -92,61 +92,6 @@ class SandMoistureStep:
 
 
 
-def _dry_sand_enthalpy_delta_kj_kg(
-    spec: SandMoistureSpec,
-    start_temperature_c: float,
-    end_temperature_c: float,
-) -> float:
-    curve = spec.dry_sand_heat_capacity_curve
-    if curve is not None:
-        return (
-            curve.specific_enthalpy_kj_kg(end_temperature_c)
-            - curve.specific_enthalpy_kj_kg(start_temperature_c)
-        )
-    return spec.dry_sand_cp_kj_kg_k * (
-        end_temperature_c - start_temperature_c
-    )
-
-
-def _temperature_after_sensible_heat(
-    spec: SandMoistureSpec,
-    start_temperature_c: float,
-    water_mass_kg: float,
-    heat_kj: float,
-    upper_temperature_c: float,
-) -> tuple[float, float]:
-    """Invert combined dry-sand cp(T) and liquid-water sensible enthalpy."""
-    required_kj = (
-        spec.dry_sand_mass_kg
-        * _dry_sand_enthalpy_delta_kj_kg(
-            spec, start_temperature_c, upper_temperature_c
-        )
-        + water_mass_kg * WATER_CP_KJ_KG_K
-        * (upper_temperature_c - start_temperature_c)
-    )
-    used_kj = min(heat_kj, required_kj)
-    if used_kj >= required_kj:
-        return upper_temperature_c, required_kj
-    low = start_temperature_c
-    high = upper_temperature_c
-    for _ in range(80):
-        midpoint = (low + high) * 0.5
-        enthalpy_kj = (
-            spec.dry_sand_mass_kg
-            * _dry_sand_enthalpy_delta_kj_kg(
-                spec, start_temperature_c, midpoint
-            )
-            + water_mass_kg * WATER_CP_KJ_KG_K
-            * (midpoint - start_temperature_c)
-        )
-        if enthalpy_kj < used_kj:
-            low = midpoint
-        else:
-            high = midpoint
-    return (low + high) * 0.5, used_kj
-
-
-
 def initial_moisture_state(spec: SandMoistureSpec) -> SandMoistureState:
     spec.validate()
     return SandMoistureState(
@@ -166,6 +111,47 @@ def simulate_moisture_step(
 ) -> SandMoistureStep:
     """Apply one heat-input interval; excess heat is explicitly left unused."""
     spec.validate()
+
+    def dry_sand_enthalpy_delta(start_temperature_c: float, end_temperature_c: float) -> float:
+        curve = spec.dry_sand_heat_capacity_curve
+        if curve is not None:
+            return (
+                curve.specific_enthalpy_kj_kg(end_temperature_c)
+                - curve.specific_enthalpy_kj_kg(start_temperature_c)
+            )
+        return spec.dry_sand_cp_kj_kg_k * (end_temperature_c - start_temperature_c)
+
+    def temperature_after_sensible_heat(
+        start_temperature_c: float,
+        water_mass_kg: float,
+        heat_kj: float,
+        upper_temperature_c: float,
+    ) -> tuple[float, float]:
+        required_kj = (
+            spec.dry_sand_mass_kg
+            * dry_sand_enthalpy_delta(start_temperature_c, upper_temperature_c)
+            + water_mass_kg * WATER_CP_KJ_KG_K
+            * (upper_temperature_c - start_temperature_c)
+        )
+        used_kj = min(heat_kj, required_kj)
+        if used_kj >= required_kj:
+            return upper_temperature_c, required_kj
+        low = start_temperature_c
+        high = upper_temperature_c
+        for _ in range(80):
+            midpoint = (low + high) * 0.5
+            enthalpy_kj = (
+                spec.dry_sand_mass_kg
+                * dry_sand_enthalpy_delta(start_temperature_c, midpoint)
+                + water_mass_kg * WATER_CP_KJ_KG_K
+                * (midpoint - start_temperature_c)
+            )
+            if enthalpy_kj < used_kj:
+                low = midpoint
+            else:
+                high = midpoint
+        return (low + high) * 0.5, used_kj
+
     if not isfinite(heat_input_kwh_th) or heat_input_kwh_th < 0:
         raise ValueError("heat_input_kwh_th must be finite and >= 0")
     if not isfinite(timestep_hours) or timestep_hours <= 0:
@@ -195,8 +181,7 @@ def simulate_moisture_step(
 
     # Heat the coupled dry solid + remaining liquid water to the boiling point.
     if temperature < WATER_BOILING_TEMPERATURE_C:
-        temperature, used_kj = _temperature_after_sensible_heat(
-            spec,
+        temperature, used_kj = temperature_after_sensible_heat(
             temperature,
             water,
             remaining_kj,
@@ -244,8 +229,8 @@ def simulate_moisture_step(
         maximum_sensible_kj = max(
             0.0,
             spec.dry_sand_mass_kg
-            * _dry_sand_enthalpy_delta_kj(
-                spec, temperature, spec.maximum_sand_temperature_c
+            * dry_sand_enthalpy_delta(
+                temperature, spec.maximum_sand_temperature_c
             ),
         )
         used_kj = min(remaining_kj, maximum_sensible_kj)

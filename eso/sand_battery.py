@@ -66,6 +66,7 @@ class SandBedSpec:
     sand_mass_kg: float
     bed_height_m: float
     particle_diameter_m: float = 0.0014
+    particle_sphericity: float = 1.0
     particle_density_kg_m3: float = 2650.0
     specific_heat_kj_kg_k: float = 0.84
     void_fraction: float = 0.40
@@ -89,6 +90,7 @@ class SandBedSpec:
             "sand_mass_kg",
             "bed_height_m",
             "particle_diameter_m",
+            "particle_sphericity",
             "particle_density_kg_m3",
             "specific_heat_kj_kg_k",
             "air_thermal_conductivity_w_m_k",
@@ -106,6 +108,8 @@ class SandBedSpec:
                 raise ValueError("air_solid_heat_transfer_w_m2_k must be > 0 or None")
         if not 0 < self.void_fraction < 1:
             raise ValueError("void_fraction must be in (0, 1)")
+        if self.particle_sphericity > 1:
+            raise ValueError("particle_sphericity must be in (0, 1]")
         if not isinstance(self.node_count, int) or not 1 <= self.node_count <= 500:
             raise ValueError("node_count must be an integer in [1, 500]")
         if not isfinite(self.wall_u_value_w_m2_k) or self.wall_u_value_w_m2_k < 0:
@@ -269,11 +273,13 @@ def ergun_pressure_drop_pa(mass_flow_kg_s: float, spec: SandBedSpec) -> float:
     diameter = spec.particle_diameter_m
     viscous = (
         150.0 * spec.air_dynamic_viscosity_pa_s * (1.0 - epsilon) ** 2
-        / (epsilon**3 * diameter**2) * velocity
+        / (
+            epsilon**3 * diameter**2 * spec.particle_sphericity**2
+        ) * velocity
     )
     inertial = (
         1.75 * spec.air_density_kg_m3 * (1.0 - epsilon)
-        / (epsilon**3 * diameter) * velocity**2
+        / (epsilon**3 * diameter * spec.particle_sphericity) * velocity**2
     )
     return (viscous + inertial) * spec.bed_height_m
 
@@ -314,7 +320,8 @@ def simulate_sand_bed(
     )
     solid_volume_per_node_m3 = node_mass / spec.particle_density_kg_m3
     particle_area_per_node_m2 = (
-        6.0 * solid_volume_per_node_m3 / spec.particle_diameter_m
+        6.0 * solid_volume_per_node_m3
+        / (spec.particle_diameter_m * spec.particle_sphericity)
     )
     wall_area_per_node_m2 = spec.external_area_m2 / spec.node_count
     ua_wall_w_k = spec.wall_u_value_w_m2_k * wall_area_per_node_m2

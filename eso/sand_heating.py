@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from math import exp, isfinite, pi
+from math import exp, isfinite, pi, sqrt
 
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
 
@@ -25,6 +25,10 @@ class HeatingElementFamily:
     surface_loading_max_w_cm2: float | None
     source_url: str
     evidence_note: str
+    rated_voltage_v: float | None = None
+    phase_count: int | None = None
+    rated_power_kw: float | None = None
+    maximum_overall_length_mm: float | None = None
 
 
 HEATING_ELEMENT_CATALOG = {
@@ -52,6 +56,7 @@ HEATING_ELEMENT_CATALOG = {
         minimum_diameter_mm=9.52,
         maximum_diameter_mm=10.9,
         maximum_element_temperature_c=983.0,
+        maximum_overall_length_mm=6985.0,
         surface_loading_min_w_cm2=None,
         surface_loading_max_w_cm2=None,
         source_url="https://www.zesta.com/Products/Heaters/Tubular-Heaters/High-Temperature-Tubular-Heaters",
@@ -72,10 +77,15 @@ def get_heating_element_family(key: str) -> HeatingElementFamily:
 
 @dataclass(frozen=True)
 class ElementSizing:
-    active_surface_area_cm2: float
-    minimum_power_kw: float
-    maximum_power_kw: float
-    selected_power_kw: float
+    element_count: int
+    active_surface_area_cm2_per_element: float
+    total_active_surface_area_cm2: float
+    minimum_power_kw_per_element: float
+    maximum_power_kw_per_element: float
+    selected_power_kw_per_element: float
+    total_minimum_power_kw: float
+    total_maximum_power_kw: float
+    total_selected_power_kw: float
 
 
 def size_cylindrical_element(
@@ -83,11 +93,15 @@ def size_cylindrical_element(
     heated_length_m: float,
     surface_loading_w_cm2: float,
     family: HeatingElementFamily,
+    *,
+    element_count: int = 1,
 ) -> ElementSizing:
-    """Estimate element power from cylindrical active surface and loading."""
+    """Estimate one element and total bank power from active surface loading."""
     values = (diameter_mm, heated_length_m, surface_loading_w_cm2)
     if any(not isfinite(value) or value <= 0 for value in values):
         raise ValueError("Element dimensions and surface loading must be finite and > 0")
+    if not isinstance(element_count, int) or element_count < 1:
+        raise ValueError("element_count must be a positive integer")
     if family.surface_loading_min_w_cm2 is None or family.surface_loading_max_w_cm2 is None:
         raise ValueError("This family has no published surface-loading range")
     if family.minimum_diameter_mm and diameter_mm < family.minimum_diameter_mm:
@@ -97,11 +111,19 @@ def size_cylindrical_element(
     if not family.surface_loading_min_w_cm2 <= surface_loading_w_cm2 <= family.surface_loading_max_w_cm2:
         raise ValueError("Surface loading is outside the catalogue screening range")
     area_cm2 = pi * (diameter_mm / 10.0) * (heated_length_m * 100.0)
+    minimum_per_element = area_cm2 * family.surface_loading_min_w_cm2 / 1000.0
+    maximum_per_element = area_cm2 * family.surface_loading_max_w_cm2 / 1000.0
+    selected_per_element = area_cm2 * surface_loading_w_cm2 / 1000.0
     return ElementSizing(
-        active_surface_area_cm2=area_cm2,
-        minimum_power_kw=area_cm2 * family.surface_loading_min_w_cm2 / 1000.0,
-        maximum_power_kw=area_cm2 * family.surface_loading_max_w_cm2 / 1000.0,
-        selected_power_kw=area_cm2 * surface_loading_w_cm2 / 1000.0,
+        element_count=element_count,
+        active_surface_area_cm2_per_element=area_cm2,
+        total_active_surface_area_cm2=area_cm2 * element_count,
+        minimum_power_kw_per_element=minimum_per_element,
+        maximum_power_kw_per_element=maximum_per_element,
+        selected_power_kw_per_element=selected_per_element,
+        total_minimum_power_kw=minimum_per_element * element_count,
+        total_maximum_power_kw=maximum_per_element * element_count,
+        total_selected_power_kw=selected_per_element * element_count,
     )
 
 
@@ -119,6 +141,16 @@ class ElectricAirHeaterSpec:
     external_heat_exchanger_pressure_drop_pa: float = 0.0
     valves_and_fittings_pressure_drop_pa: float = 0.0
     fan_efficiency: float = 0.60
+    supply_voltage_v: float | None = None
+    phase_count: int | None = None
+
+    @property
+    def rated_current_a(self) -> float | None:
+        if self.supply_voltage_v is None or self.phase_count is None:
+            return None
+        if self.phase_count == 1:
+            return self.rated_electrical_power_kw * 1000.0 / self.supply_voltage_v
+        return self.rated_electrical_power_kw * 1000.0 / (sqrt(3.0) * self.supply_voltage_v)
 
     @property
     def total_pressure_drop_pa(self) -> float:
@@ -151,6 +183,14 @@ class ElectricAirHeaterSpec:
                 raise ValueError(f"{name} must be finite and >= 0")
         if not 0 < self.fan_efficiency <= 1:
             raise ValueError("fan_efficiency must be in (0, 1]")
+        if self.supply_voltage_v is not None and (
+            not isfinite(self.supply_voltage_v) or self.supply_voltage_v <= 0
+        ):
+            raise ValueError("supply_voltage_v must be finite and > 0")
+        if self.phase_count is not None and self.phase_count not in (1, 3):
+            raise ValueError("phase_count must be 1, 3 or None")
+        if (self.supply_voltage_v is None) != (self.phase_count is None):
+            raise ValueError("supply_voltage_v and phase_count must be set together")
 
 
 @dataclass(frozen=True)

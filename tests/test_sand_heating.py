@@ -426,3 +426,23 @@ def test_electric_air_heater_uses_temperature_dependent_air_properties():
     assert step.fan_electric_power_kw > 0.0
     assert step.status == "OK"
     assert result.bed.max_abs_energy_balance_residual_kwh < 1e-8
+
+    from eso.air_properties import air_properties_at_temperature
+
+    mean_system_temperature_c = 0.5 * (
+        100.0 + result.bed.steps[0].air_outlet_temperature_c
+    )
+    density = air_properties_at_temperature(
+        mean_system_temperature_c + 273.15,
+        allow_temperature_clamp=True,
+    ).density_kg_m3
+    expected_fan_energy = (
+        result.total_fan_pressure_drop_pa[0]
+        * (0.05 / density)
+        / heater.fan_efficiency
+        / 1000.0
+        * 0.01
+    )
+    assert result.total_auxiliary_fan_electricity_kwh == pytest.approx(
+        expected_fan_energy
+    )

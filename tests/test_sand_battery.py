@@ -355,6 +355,8 @@ def test_low_re_interval_is_flagged_without_aborting_chronological_simulation():
     assert low_re_step.air_heat_to_solid_kwh_th == pytest.approx(0.0)
     assert in_range_step.status == "OK"
     assert in_range_step.air_heat_to_solid_kwh_th > 0
+    assert result.air_solid_exchange_complete is False
+    assert result.out_of_model_range_step_indices == (0,)
     assert any("OUT_OF_MODEL_RANGE" in warning for warning in result.warnings)
 
 

@@ -209,10 +209,21 @@ def dispatch_thermal_plant_step(
         remaining_kwh = min(heat_demand_kw_th, hx_limit) * timestep_hours
         for i, module in enumerate(spec.modules):
             module_temp = _module_temperature(module, energy[i])
-            if module_temp <= secondary_return_temperature_c + hx.minimum_approach_temperature_k:
+            module_driving_delta = max(
+                0.0,
+                module_temp - secondary_return_temperature_c
+                - hx.minimum_approach_temperature_k,
+            )
+            module_hx_limit = min(
+                hx.maximum_heat_transfer_kw_th,
+                hx.ua_kw_per_k * module_driving_delta,
+                flow_limit,
+            )
+            if module_hx_limit <= 0:
                 continue
             delivered_from_module = min(
                 module.maximum_discharge_kw_th * timestep_hours,
+                module_hx_limit * timestep_hours,
                 energy[i] * module.discharge_efficiency,
                 remaining_kwh,
             )

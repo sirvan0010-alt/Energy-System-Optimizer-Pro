@@ -49,3 +49,24 @@ def test_sand_store_tracks_losses_and_unmet_heat():
     result = simulate_sand_store([1, 0], [0, 1], spec)
     assert result.hours[1].standing_loss_kwh_th > 0
     assert result.total_unmet_kwh_th > 0
+
+
+
+def test_battery_and_sand_store_report_storage_balance_residuals():
+    battery = simulate_battery(
+        [4, 0, 1], [0, 4, 0],
+        BatterySpec(10, 2, 2, charge_efficiency=0.94, discharge_efficiency=0.93),
+    )
+    assert battery.max_abs_storage_balance_residual_kwh < 1e-10
+    assert all(abs(row.storage_balance_residual_kwh) < 1e-10 for row in battery.hours)
+
+    sand = simulate_sand_store(
+        [2, 0, 1], [0, 1, 1],
+        SandStoreSpec(
+            mass_kg=1000, specific_heat_kj_per_kg_k=1,
+            usable_delta_temperature_k=36, standing_loss_fraction_per_day=0.1,
+            max_charge_kw_th=5, max_discharge_kw_th=5,
+        ),
+    )
+    assert sand.max_abs_storage_balance_residual_kwh < 1e-10
+    assert all(abs(row.storage_balance_residual_kwh) < 1e-10 for row in sand.hours)

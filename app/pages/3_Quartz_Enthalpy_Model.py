@@ -39,7 +39,8 @@ st.markdown(
 )
 
 probe_temp = st.slider("Teplota pro kontrolu cp (°C)", min_value=20, max_value=700, value=300)
-st.metric("cp referenčního křemene", f"{quartz_specific_heat_j_kg_k(probe_temp):,.0f} J/kg/K")\nst.caption(f"Datový status v tomto bodě: {quartz_data_provenance(probe_temp)}")
+st.metric("cp referenčního křemene", f"{quartz_specific_heat_j_kg_k(probe_temp):,.0f} J/kg/K")
+st.caption(f"Datový status v tomto bodě: {quartz_data_provenance(probe_temp)}")
 
 st.divider()
 st.subheader("2. Simulace lože – nabíjení, odstávka a vybíjení")

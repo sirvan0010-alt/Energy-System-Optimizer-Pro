@@ -1,12 +1,12 @@
-import pytest
 from pathlib import Path
+
+import pytest
 
 from eso.sand_calibration import (
     calculate_error_metrics,
     load_calibration_csv,
     validate_run_partition,
 )
-
 
 HEADER = (
     "experiment_id,timestamp_utc,elapsed_s,inlet_air_temperature_c,"

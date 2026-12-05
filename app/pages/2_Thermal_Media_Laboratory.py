@@ -89,8 +89,51 @@ st.write(
     "Cena materiálu se zadává podle konkrétního dodavatele a dopravy. "
     "Nesmíme zaměňovat cenu surového písku s cenou kompletního akumulačního zařízení."
 )
-st.markdown(
-    "Detailní výpočet CAPEX, anualizace, OPEX, ventilátoru a nákladu na "
-    "užitečně dodanou kWh je dostupný v modulu eso.thermal_media. "
-    "Do další iterace doplníme plný formulář a chronologické propojení s dispatch modelem."
-)
+
+st.divider()
+st.subheader("Ekonomické vyhodnocení zvoleného návrhu")
+from eso.thermal_media import evaluate_storage_economics
+
+e1, e2, e3 = st.columns(3)
+with e1:
+    price_kg = st.number_input("Cena média (Kč/kg)", min_value=0.0, value=1.5, step=0.5)
+    vessel_cost = st.number_input("Nádoba + izolace (Kč)", min_value=0.0, value=50000.0, step=5000.0)
+with e2:
+    heater_cost = st.number_input("Ohřívač + výměník (Kč)", min_value=0.0, value=25000.0, step=2500.0)
+    lifetime = st.number_input("Životnost (roky)", min_value=1, value=20, step=1)
+with e3:
+    discount = st.number_input("Diskontní sazba", min_value=0.0, max_value=0.99, value=0.05, step=0.01)
+    maintenance = st.number_input("Roční servis (Kč/rok)", min_value=0.0, value=1000.0, step=250.0)
+
+e4, e5, e6 = st.columns(3)
+with e4:
+    fan_energy = st.number_input("Elektřina ventilátoru (kWh/rok)", min_value=0.0, value=500.0, step=50.0)
+with e5:
+    electricity_price = st.number_input("Cena elektřiny (Kč/kWh)", min_value=0.0, value=5.0, step=0.5)
+with e6:
+    useful_heat = st.number_input("Užitečně dodané teplo (kWh_th/rok)", min_value=0.1, value=5000.0, step=250.0)
+
+if st.button("Vyhodnotit ekonomiku"):
+    try:
+        result = evaluate_storage_economics(
+            mass_kg=mass, material_price_per_kg=price_kg,
+            vessel_insulation_capex=vessel_cost,
+            heater_exchanger_capex=heater_cost,
+            lifetime_years=int(lifetime), discount_rate=discount,
+            annual_maintenance_cost=maintenance,
+            annual_fan_electricity_kwh=fan_energy,
+            electricity_price_per_kwh=electricity_price,
+            annual_useful_heat_kwh_th=useful_heat,
+        )
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("CAPEX celkem", f"{result.total_capex:,.0f} Kč")
+        k2.metric("Roční CAPEX", f"{result.annualized_capex:,.0f} Kč")
+        k3.metric("Roční OPEX", f"{result.annual_opex:,.0f} Kč")
+        k4.metric("Náklad na teplo", f"{result.levelized_heat_cost_per_kwh:,.2f} Kč/kWh_th")
+        st.caption(
+            "Orientační LCOH: zahrnuje zadaný materiál, nádobu, izolaci, ohřívač, "
+            "výměník, servis a ventilátor. Nezahrnuje cenu elektřiny pro nabíjení, "
+            "DPH, financování, dotace ani navazující distribuci."
+        )
+    except ValueError as exc:
+        st.error(f"Ekonomiku nelze vypočítat: {exc}")

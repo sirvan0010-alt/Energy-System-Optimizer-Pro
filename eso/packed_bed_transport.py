@@ -91,7 +91,7 @@ def calculate_axial_transport_conductivity(
         radiative = rosseland_radiative_conductivity_w_m_k(
             mean_temperature_k, rosseland_extinction_coefficient_m_inv
         )
-        radiation_model = "ROSSeland_optically_thick_screening"
+        radiation_model = "rosseland_optically_thick_screening"
     elif optically_thick_assumption_confirmed:
         raise ValueError("An extinction coefficient is required when radiation is enabled")
     return AxialTransportConductivity(

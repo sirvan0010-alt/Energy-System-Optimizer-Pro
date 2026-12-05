@@ -9,15 +9,15 @@ from __future__ import annotations
 
 from math import isfinite
 
-from .energy_balance import EnergyBalanceLedger
 from .air_properties import air_specific_enthalpy_j_kg
+from .energy_balance import EnergyBalanceLedger
+from .sand_air_plant import SandAirPlantSimulation
 from .sand_battery import SandBedSpec
 from .sand_heating import (
     HeatedAirSandSimulation,
     ProtectedDirectHeaterSimulation,
     TubeSandSimulation,
 )
-from .sand_air_plant import SandAirPlantSimulation
 
 
 def _bed_storage_kwh(bed: SandBedSpec, temperatures_c: tuple[float, ...]) -> float:

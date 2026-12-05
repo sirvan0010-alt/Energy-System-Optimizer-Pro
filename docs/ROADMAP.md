@@ -89,3 +89,19 @@ See [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md) for audit cri
 - Claiming guaranteed savings or payback from generic defaults.
 - Recommending wind turbines without site wind evidence.
 - Claiming off-grid autonomy from annual net-energy balance alone.
+
+
+## Thermal component domain model (new work package)
+
+- [x] Define residential-first thermal source, converter, storage, distribution and load catalog
+- [x] Define typed thermal/electrical/fuel port vocabulary and initial compatibility rules
+- [x] Add machine-readable generic archetypes in `eso/catalogs/thermal_components.yaml`
+- [ ] Add schema validation and catalog consistency tests
+- [ ] Implement graph-level port compatibility validation (before simulation)
+- [ ] Define shared component step/state/input/output contract and energy-balance diagnostics
+- [ ] Implement validated thermal component models incrementally (heat pumps, direct electric, boilers, emitters, tanks)
+- [ ] Integrate thermal network with chronological building and electrical dispatch
+
+Scope exclusions: hydrogen, oil-fired boilers, solar-thermal collectors, gas/biogas cogeneration and domestic biogas production. LPG boiler remains included.
+
+See [THERMAL_TECHNOLOGY_CATALOG.md](THERMAL_TECHNOLOGY_CATALOG.md) for the domain catalog and [../eso/catalogs/thermal_components.yaml](../eso/catalogs/thermal_components.yaml) for machine-readable archetypes.

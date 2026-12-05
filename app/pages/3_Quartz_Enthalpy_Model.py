@@ -1,10 +1,12 @@
 """Traceable variable-cp quartz enthalpy packed-bed model laboratory."""
+
 import streamlit as st
 
 from eso.enthalpy import (
     NIST_SOURCE,
     nist_quartz_data,
     quartz_specific_heat_j_kg_k,
+    quartz_data_provenance,
 )
 from eso.sand_battery import SandBedSpec, simulate_sand_bed
 

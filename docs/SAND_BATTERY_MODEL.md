@@ -26,7 +26,11 @@ the actual temperature range.
 - Packed-bed bulk density, volume, cross-section and equivalent cylinder
   diameter from mass, particle density, void fraction and bed height.
 - Ideal sensible heat capacity.
-- Air-to-solid heat transfer per axial node.
+- Air-to-solid heat transfer per axial node, with adaptive internal substeps limiting
+  the explicit node exchange fraction to 0.20 per substep (maximum 10,000 substeps).
+- Automatic Wakao-style heat-transfer correlation is rejected outside the stated
+  particle-Reynolds interval 15–8500; the caller must provide an independently
+  justified heat-transfer coefficient for extrapolative operating points.
 - Automatic particle convection estimate using a Wakao-style correlation:
   `Nu = 2 + 1.1 Re^0.6 Pr^(1/3)`; a fixed h value can be supplied instead.
 - Charging and discharging with selectable flow direction (+1 / -1).
@@ -88,10 +92,11 @@ Ergun pressure drop assumes a reasonably uniform packed bed. Fan estimates
 exclude ducts, filters, bends, heater and heat-exchanger losses. Select a real
 blower from its pressure/flow curve, not this ideal estimate.
 
-Quartz has an alpha-beta transition near 573 °C. Above the warning threshold,
-repeated thermal cycling and material degradation require specific
-experimental evidence. This warning is not a safety certification or a claim
-that ordinary pool-filter sand is suitable for high-temperature service.
+Quartz has an alpha-beta transition near 573 °C. The model requires an explicit
+`allow_quartz_transition_override=True` acknowledgement when the configured
+maximum solid temperature reaches 550 °C. This is only an explicit research
+override, not a safety approval or evidence that ordinary pool-filter sand is
+suitable for high-temperature service.
 
 **Experimental validation is still open.** No digitized raw temperature-time
 data set for a matching quartz-sand/air test rig is bundled yet. The analytical
@@ -101,3 +106,23 @@ one-node limit is a mathematical benchmark, not experimental validation.
 ## Heating architecture and equipment catalogue
 
 See [`SAND_BATTERY_HEATING_ARCHITECTURES.md`](SAND_BATTERY_HEATING_ARCHITECTURES.md) for the documented closed-loop hot-air reference arrangement, alternative heater/exchanger architectures, industrial element families, source-backed dimensions, derived power examples, catalogue fields and safety boundaries. The catalogue distinguishes manufacturer data from derived estimates and generic archetypes.
+
+
+## Audit remediation note (2026-12-05)
+
+The independent Claude/Grok review identified a coarse-time-step instability in
+the explicit air/solid and tube/solid exchange updates. Both transient solvers
+now use adaptive internal substeps. The interval outlet temperature is reported
+as an energy-consistent time average. Regression tests enforce that a solid node
+does not cross the inlet-fluid temperature in a single monotonic exchange step.
+
+The electric hot-air heater now inhibits electrical output when mass flow is
+zero and reports `NO_FLOW_HEATER_INHIBITED`. Sizing reports a
+`PRESSURE_DROP_EXCESSIVE` status above its default 5 kPa packed-bed-only
+pressure-drop limit. Sizing output explicitly labels fan power as bed-only and
+the capacity derating as a user-supplied sensible-heat estimate, not transiently
+deliverable heat.
+
+These changes are software safeguards. They do not add radial gradients,
+temperature-dependent properties, axial conduction, measured sphericity,
+heater sheath field modelling, or experimental validation.

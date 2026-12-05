@@ -60,5 +60,12 @@
     "surface_pressure",
     "surface_thermal_radiation_downwards"
   ],
-  "notes": "Source year changes at month boundaries by design. February 29 is omitted. Parser maps the 8,760 rows onto a continuous synthetic non-leap chronology."
+  "notes": "Source year changes at month boundaries by design. February 29 is omitted. Parser maps the 8,760 rows onto a continuous synthetic non-leap chronology.",
+  "missing_samples": {
+    "global_horizontal_irradiance": 23,
+    "direct_horizontal_irradiance": 23,
+    "diffuse_horizontal_irradiance": 23,
+    "direct_normal_irradiance": 0,
+    "policy": "Preserve nulls; do not silently replace with zero or interpolate."
+  }
 }

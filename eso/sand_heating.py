@@ -237,8 +237,13 @@ def simulate_electric_air_heated_sand_bed(
             step.actual_electrical_power_kw * timestep_hours for step in heater_steps
         ),
         total_auxiliary_fan_electricity_kwh=sum(
-            step.fan_electric_power_kw * timestep_hours
-            for step in heater_steps
+            (
+                pressure
+                * (flow / bed.air_density_kg_m3)
+                / heater.fan_efficiency
+                / 1000.0
+            ) * timestep_hours
+            for pressure, flow in zip(total_pressure, air_mass_flow_kg_s)
         ),
         total_fan_pressure_drop_pa=total_pressure,
     )

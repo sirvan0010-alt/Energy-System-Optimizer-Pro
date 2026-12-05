@@ -176,6 +176,20 @@ class SandBedSpec:
 
     @property
     def ideal_sensible_capacity_kwh_th(self) -> float:
+        """Ideal sensible capacity from ambient to maximum solid temperature.
+
+        When a bounded cp(T) dataset is configured, integrate its specific
+        enthalpy rather than multiplying by the legacy constant-cp value.
+        This is an ideal material capacity; it excludes gradients, losses,
+        residual energy and heat-exchanger limitations.
+        """
+        if self.heat_capacity_curve is not None:
+            curve = self.heat_capacity_curve
+            delta_h_kj_kg = (
+                curve.specific_enthalpy_kj_kg(self.maximum_solid_temperature_c)
+                - curve.specific_enthalpy_kj_kg(self.ambient_temperature_c)
+            )
+            return self.sand_mass_kg * delta_h_kj_kg / 3600.0
         delta = self.maximum_solid_temperature_c - self.ambient_temperature_c
         return self.sand_mass_kg * self.specific_heat_kj_kg_k * delta / 3600.0
 

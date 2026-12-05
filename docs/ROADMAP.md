@@ -2,7 +2,7 @@
 
 **Product target:** free, open-source, vendor-neutral Windows desktop application for designing and comparing residential, cottage, small-business and off-grid energy systems. Users select the technologies and constraints; the program performs transparent chronological simulations, sizing and multi-objective comparison. The released application should work offline for core calculations and must not require users to install Python or development tools.
 
-**Current maturity:** experimental Python library and Streamlit prototype. Several component and integrated dispatch models now exist, but location/weather ingestion, full PV modelling, validated multi-year simulation, optimization, final GUI and Windows installer remain incomplete. No result should be presented as a certified design.
+**Current maturity:** experimental Python library and Streamlit prototype. Several component and integrated dispatch models, archived PVGIS weather fixtures and a first fixed-plane pvlib PVWatts simulator now exist. Independent PV validation, full location/weather ingestion, validated multi-year simulation, optimization, final GUI and Windows installer remain incomplete. No result should be presented as a certified design.
 
 ## Non-negotiable scope decisions
 
@@ -87,8 +87,9 @@ External engines are reference/golden-data sources first, not default runtime de
 - [x] Integrated dispatcher accepts wind interval-energy profile alongside PV
 - [ ] Timestamped wind resource adapter and provenance
 - [ ] Wind curve source metadata, air-density correction and independent validation
-- [ ] PV module/inverter production model with orientation, temperature, shading and clipping
-- [ ] pvlib production model validated against SAM and real TMY
+- [x] First fixed-plane pvlib PVWatts production model with tilt/azimuth, SAPM cell temperature, inverter clipping and DC losses
+- [ ] Extend PV module/inverter production model with shading, horizon, AOI/spectral effects and product-specific parameters
+- [ ] pvlib production model independently validated against SAM and real TMY
 - [ ] Micro-hydro generation from measured flow/head/efficiency profiles
 - [ ] Grid import/export, export caps, import caps, curtailment and outages
 - [ ] Electrical bus voltage/phase constraints only where sufficient input data exists
@@ -239,8 +240,10 @@ The current branch contains:
 - `eso/thermal.py`: heat-pump COP map, electric boiler and LPG boiler screening models.
 - `eso/wind.py`: wind turbine power-curve screening simulator.
 - `eso/pvgis.py`: offline PVGIS 6 TMY parser with separate source and synthetic timestamps.
+- `eso/pv.py`: first fixed-plane pvlib PVWatts model with signed irradiance-offset handling.
 - `data/reference/pvgis_tmy_prostejov_2026-12-05/` and `data/reference/pvgis_tmy_prostejov_era5_2026-12-05/`: archived SARAH-3 and ERA5 8,760-hour PVGIS 6 TMY responses with SHA-256 manifests.
 - `eso/system.py`: integrated PV/wind interval inputs, electrical loads, battery, grid/outage, thermal stores, heat pump, electric boiler, LPG boiler and per-bus/per-store diagnostics.
+- `tests/test_pv.py`: PVWatts integration test against the archived ERA5 TMY.
 - `tests/test_contracts.py`, `tests/test_storage.py`, `tests/test_system_advanced.py`, `tests/test_system_integration.py`, `tests/test_thermal.py`, `tests/test_wind.py`.
 - `docs/MODEL_CONTRACT.md`, `docs/INTEGRATED_DISPATCH_MODEL.md` and component-specific documentation.
 

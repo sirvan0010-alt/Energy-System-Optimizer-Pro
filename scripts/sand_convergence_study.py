@@ -12,6 +12,26 @@ from dataclasses import replace
 from eso.sand_battery import SandBedSpec, simulate_sand_bed
 
 
+def thermocline_metrics(temperatures: tuple[float, ...], bed_height_m: float) -> tuple[float, float]:
+    """Return 10–90% transition width and its axial centroid (screening metrics)."""
+    low = min(temperatures)
+    high = max(temperatures)
+    span = high - low
+    if span <= 1e-12:
+        return 0.0, float("nan")
+    lower = low + 0.1 * span
+    upper = low + 0.9 * span
+    dx = bed_height_m / len(temperatures)
+    centers = [
+        (index + 0.5) * dx
+        for index, value in enumerate(temperatures)
+        if lower <= value <= upper
+    ]
+    if not centers:
+        return 0.0, float("nan")
+    return len(centers) * dx, sum(centers) / len(centers)
+
+
 def main() -> None:
     # Deliberately fixed scenario: compare spatial grids, not operating points.
     inlet = [450.0] * 12 + [20.0] * 12
@@ -43,12 +63,18 @@ def main() -> None:
     reference = runs[400]
     reference_outlet = [step.air_outlet_temperature_c for step in reference.steps]
     reference_energy = reference.steps[-1].stored_energy_kwh_th
+    reference_width, reference_position = thermocline_metrics(
+        reference.final_solid_temperatures_c, base.bed_height_m
+    )
     rows = []
     for count in node_counts:
         result = runs[count]
         outlet = [step.air_outlet_temperature_c for step in result.steps]
         errors = [abs(a - b) for a, b in zip(outlet, reference_outlet)]
         final_energy = result.steps[-1].stored_energy_kwh_th
+        width, position = thermocline_metrics(
+            result.final_solid_temperatures_c, base.bed_height_m
+        )
         rows.append({
             "node_count": count,
             "outlet_max_abs_error_vs_400_nodes_c": max(errors, default=0.0),
@@ -58,6 +84,14 @@ def main() -> None:
             "final_stored_energy_kwh_th": final_energy,
             "final_energy_abs_error_vs_400_nodes_kwh": abs(
                 final_energy - reference_energy
+            ),
+            "thermocline_10_90_width_m": width,
+            "thermocline_width_abs_error_vs_400_nodes_m": abs(width - reference_width),
+            "thermocline_centroid_m": position,
+            "thermocline_centroid_abs_error_vs_400_nodes_m": (
+                abs(position - reference_position)
+                if position == position and reference_position == reference_position
+                else None
             ),
             "max_abs_energy_balance_residual_kwh": (
                 result.max_abs_energy_balance_residual_kwh

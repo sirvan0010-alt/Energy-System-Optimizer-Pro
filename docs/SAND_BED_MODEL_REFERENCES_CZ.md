@@ -49,7 +49,7 @@ Publikace analyzuje vícevrstvý model přenosu vedením a sáláním v loži s 
 ### Breitbach a Barthels (1980)
 **The Radiant Heat Transfer in the High Temperature Reactor Core After Failure of the Afterheat Removal Systems.** Nuclear Technology 49 (1980), 392–399. DOI: https://doi.org/10.13182/NT80-A17687
 
-**Implementace v ESO:** `radiative_gap_conductivity_w_m_k` počítá ekvivalentní vodivost dvou šedých povrchů z přesné linearizace (sigma(T_1^4-T_2^4)), s emisivitou, view factorem a uživatelem zadanou mezerou. Jde o izolovaný párový screeningový model, nikoliv zatím o homogenizovanou vodivost lože.
+**Implementace v ESO:** `radiative_gap_conductivity_w_m_k` počítá ekvivalentní vodivost dvou šedých povrchů z přesné linearizace (sigma(T_1^4-T_2^4)), s emisivitou, view factorem a uživatelem zadanou mezerou. Jde o párový screeningový model, nikoliv o samostatně validovanou homogenizovanou vodivost lože. Funkce `packed_bed_effective_conductivity_with_radiation_at_temperature` jej může explicitně přičíst k ZBS stagnující vodivosti; parametr mezery a view factor musí dodat uživatel.
 
 **Rozhodnutí:** radiační přenos budeme modelovat pouze při explicitních předpokladech emisivity, absolutní teploty, optické tloušťky a geometrie. Prosté přičtení `4 sigma T^3 d_p` bez vysvětlení geometrického faktoru a kontaktů není přijatelný univerzální model.
 
@@ -152,6 +152,6 @@ Nízkoteplotní rozšíření pod 300 K používá konstantní (c_p) při 300 K 
 
 ## 13. Spojený radiální model pískového lože a izolace
 
-`calculate_sand_bed_cylindrical_heat_loss` v `eso/thermal_insulation.py` řeší ustálenou radiální tepelnou ztrátu přes válcovou vrstvu pískového lože, jejíž λ_eff se počítá ze ZBS modelu a z dodané křivky λ_p(T), následovanou vícevrstvou izolací a vnější konvekcí. Vnitřní teplota je předepsaná; průsečík toku ložem a izolací se řeší bisekcí.
+`calculate_sand_bed_cylindrical_heat_loss` v `eso/thermal_insulation.py` řeší ustálenou radiální tepelnou ztrátu přes válcovou vrstvu pískového lože, jejíž λ_eff se počítá ze ZBS modelu a z dodané křivky λ_p(T), následovanou vícevrstvou izolací a vnější konvekcí. Vnitřní teplota je předepsaná; průsečík toku ložem a izolací se řeší bisekcí. Volitelně lze do λ_eff přidat párový šedý radiační odhad s explicitní mezerou a view factorem.
 
 **Omezení:** model je radiální a ustálený, používá jednu střední teplotu pro ZBS vodivost a konstantní vodivosti izolačních vrstev. Neřeší axiální tepelné ztráty, víko/dno, tepelné mosty, časovou kapacitu stěny ani radiální teplotní pole. Je to první fyzikálně propojený screeningový model, nikoli kompletní transientní řešič.

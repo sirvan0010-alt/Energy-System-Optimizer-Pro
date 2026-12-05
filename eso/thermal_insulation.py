@@ -99,7 +99,7 @@ def calculate_multilayer_cylindrical_heat_loss(
     convection_heat_loss = (
         outside_convection_coefficient_w_m2_k
         * outside_area
-        * (outside_surface_temperature_c - ambient_temperature_c)
+        * (outside_surface_temperature - ambient_temperature_c)
     )
     residual = heat_loss - convection_heat_loss
 

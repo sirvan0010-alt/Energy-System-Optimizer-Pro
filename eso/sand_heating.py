@@ -433,8 +433,11 @@ def simulate_protected_direct_heater_sand_bed(
         total_bed_capacity_j_k = (
             bed.sand_mass_kg * bed.specific_heat_kj_kg_k * 1000.0
         )
+        maximum_allowed_temperature_c = min(
+            heater.maximum_sheath_temperature_c, bed.maximum_solid_temperature_c
+        )
         sheath_temperature_headroom_k = max(
-            0.0, heater.maximum_sheath_temperature_c - maximum_sand_temperature
+            0.0, maximum_allowed_temperature_c - maximum_sand_temperature
         )
         # Exact first-order transfer bound for a fixed maximum sheath
         # temperature. Using the hottest node prevents the uniform-node
@@ -451,9 +454,6 @@ def simulate_protected_direct_heater_sand_bed(
         heat_per_node_kwh = delivered_heat_kw * timestep_hours / bed.node_count
         wall_loss_kwh = 0.0
         updated = []
-        wall_exponent = wall_ua_per_node * dt_seconds / (
-            node_capacity_kwh_k * 3_600_000.0
-        )
         for temperature in sand:
             after_heating = temperature + heat_per_node_kwh / node_capacity_kwh_k
             after_wall = bed.ambient_temperature_c + (

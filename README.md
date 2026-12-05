@@ -60,7 +60,7 @@ A technology being listed does not mean it is automatically suitable or commerci
 - **Time-series engine:** weather, load, generation, storage and dispatch simulation.
 - **Optimizer:** multi-objective sizing and operation; compare cost, autonomy, resilience and emissions.
 - **Catalog:** versioned technology records with source, date, geography and confidence.
-- **Automation planner:** control topology, interfaces, points list, operating modes and safe fallback recommendations.
+- **Smart building / HEMS planner:** Loxone, Siemens LOGO!/S7, Home Assistant and generic PLC/EMS options; Czech NT/VT (HDO) and supplier price modelling; schedules for heat, DHW, batteries, EVs and flexible loads; building comfort, ventilation, shading, peak limiting and safe fallback recommendations.
 - **Reports:** comparison of scenarios, bills of materials, assumptions, energy balances and limitations.
 
 The first prototype uses Python and deliberately transparent calculations. PyPSA, pvlib and other specialist libraries can be integrated behind stable interfaces after their suitability and licensing are verified.

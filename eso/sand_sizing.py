@@ -98,7 +98,7 @@ class SandBatteryDesign:
     screening_spec: SandBedSpec
     warnings: tuple[str, ...]
     status: str
-    bed_only_fan_electric_power_kw: float
+    discharge_bed_only_fan_electric_power_kw: float
     user_supplied_utilization_factor: float
     capacity_basis: str
 
@@ -106,6 +106,11 @@ class SandBatteryDesign:
     def estimated_usable_capacity_kwh_th(self) -> float:
         """Deprecated compatibility alias; this is not transiently deliverable heat."""
         return self.user_derated_capacity_kwh_th
+
+    @property
+    def bed_only_fan_electric_power_kw(self) -> float:
+        """Legacy alias for discharge-side packed-bed-only fan power."""
+        return self.discharge_bed_only_fan_electric_power_kw
 
 
 def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
@@ -256,7 +261,7 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
         screening_spec=provisional_spec,
         warnings=tuple(warnings),
         status=status,
-        bed_only_fan_electric_power_kw=fan_power_kw,
+        discharge_bed_only_fan_electric_power_kw=fan_power_kw,
         user_supplied_utilization_factor=request.utilization_factor,
         capacity_basis="USER_DERATED_SENSIBLE_HEAT_NOT_TRANSIENTLY_DELIVERABLE",
     )

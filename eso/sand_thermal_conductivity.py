@@ -16,6 +16,31 @@ STEFAN_BOLTZMANN_W_M2_K4 = 5.670374419e-8
 ZBS_REFERENCE_EXPONENT = 10.0 / 9.0
 ZBS_SPHERE_SHAPE_FACTOR = 1.25
 
+LITERATURE_SILICA_BED_REFERENCE_MIN_K = 273.0
+LITERATURE_SILICA_BED_REFERENCE_MAX_K = 1273.0
+
+
+def literature_silica_sand_bed_effective_conductivity_w_m_k(
+    temperature_k: float,
+) -> float:
+    """Measured λ_eff(T) reference for a different silica-sand batch.
+
+    Verheijen (2003), TU/e PhD thesis, Eq. 4.41: λ = 0.235 + 3.07e-4*T,
+    T in K, for a silica-sand bed with bulk density 1605 kg/m³. This is a
+    literature benchmark only, not a property curve for pool-filter sand and
+    not an intrinsic particle conductivity. The source reports the fit over
+    approximately 273–1273 K; extrapolation is rejected.
+    """
+    if not isfinite(temperature_k):
+        raise ValueError("temperature_k must be finite")
+    if not (
+        LITERATURE_SILICA_BED_REFERENCE_MIN_K
+        <= temperature_k
+        <= LITERATURE_SILICA_BED_REFERENCE_MAX_K
+    ):
+        raise ValueError("temperature is outside the literature reference range")
+    return 0.235 + 3.07e-4 * temperature_k
+
 
 def effective_thermal_conductivity_zbs_w_m_k(
     particle_conductivity_w_m_k: float,

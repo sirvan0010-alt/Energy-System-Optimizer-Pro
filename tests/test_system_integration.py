@@ -16,6 +16,7 @@ def test_grid_supplies_heat_pump_and_electrical_load():
     row = result.hours[0]
     assert row.heat_pump_heat_kwh_th == pytest.approx(6)
     assert row.heat_pump_electric_kwh_e == pytest.approx(2)
+    assert row.heat_pump_ambient_heat_kwh_th == pytest.approx(4)
     assert row.grid_import_kwh == pytest.approx(3)
     assert result.unmet_heat_kwh_th == pytest.approx(0)
     assert result.max_abs_electrical_bus_residual_kwh < 1e-10
@@ -32,6 +33,7 @@ def test_grid_supplies_electric_boiler_with_conversion_losses():
     row = result.hours[0]
     assert row.electric_boiler_heat_kwh_th == pytest.approx(4)
     assert row.electric_boiler_electric_kwh_e == pytest.approx(4 / 0.95)
+    assert row.electric_boiler_conversion_loss_kwh == pytest.approx(4 / 0.95 - 4)
     assert row.grid_import_kwh == pytest.approx(1 + 4 / 0.95)
     assert result.max_abs_electrical_bus_residual_kwh < 1e-10
     assert result.max_abs_thermal_bus_residual_kwh_th < 1e-10
@@ -52,6 +54,7 @@ def test_lpg_boiler_supplies_heat_during_total_electrical_island():
     assert row.electric_boiler_heat_kwh_th == pytest.approx(0)
     assert row.lpg_boiler_heat_kwh_th == pytest.approx(6)
     assert row.lpg_fuel_kwh_lhv == pytest.approx(6 / 0.9)
+    assert row.lpg_boiler_conversion_loss_kwh == pytest.approx(6 / 0.9 - 6)
     assert result.unmet_heat_kwh_th == pytest.approx(0)
     assert result.unmet_electricity_kwh == pytest.approx(1)
     assert result.grid_import_kwh == 0

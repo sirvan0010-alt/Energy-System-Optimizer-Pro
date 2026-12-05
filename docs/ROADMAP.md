@@ -4,6 +4,10 @@
 
 **Current maturity:** experimental Python library and Streamlit prototype. Several component and integrated dispatch models, archived PVGIS weather fixtures and a first fixed-plane pvlib PVWatts simulator now exist. Independent PV validation, full location/weather ingestion, validated multi-year simulation, optimization, final GUI and Windows installer remain incomplete. No result should be presented as a certified design.
 
+
+
+**Český vývojový plán před GUI (13 hlavních bodů):** [docs/PLAN_VYVOJE_PRED_GUI_CZ.md](PLAN_VYVOJE_PRED_GUI_CZ.md). Tento dokument je průběžně aktualizovaný stavový plán; bod 1 je dokončení fyzikálního modelu pískové baterie.
+
 ## Non-negotiable scope decisions
 
 - Included technology families: PV, small wind, micro-hydro where a measured resource exists, grid import/export, electrical batteries, thermal water/sand/building/PCM storage, heat pumps, direct electric heating, natural-gas/LPG/biomass boilers, district heat, EV flexibility and automation.

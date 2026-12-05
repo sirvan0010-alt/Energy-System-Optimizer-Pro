@@ -121,3 +121,14 @@ def test_archived_prostejov_pvgis_fixture_roundtrips_and_hashes():
     assert len(result.missing_value_indices["direct_horizontal_w_m2"]) == 23
     assert result.missing_value_indices["dni_w_m2"] == ()
     assert result.irradiance_time_offset_seconds == pytest.approx(650.6)
+
+
+def test_rejects_wrong_input_types_with_type_error():
+    with pytest.raises(TypeError, match="JSON object"):
+        parse_pvgis_tmy(None)
+    with pytest.raises(TypeError, match="expected_hours"):
+        parse_pvgis_tmy(payload(), expected_hours="3")
+    data = payload()
+    data["typical_meteorological_year"]["global_horizontal_irradiance"]["time"][0] = 123
+    with pytest.raises(TypeError, match="timestamp"):
+        parse_pvgis_tmy(data, expected_hours=3)

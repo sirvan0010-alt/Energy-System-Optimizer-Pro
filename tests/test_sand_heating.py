@@ -273,7 +273,7 @@ def test_embedded_tube_coarse_timestep_cannot_overshoot_fluid_temperature():
         bed_height_m=1,
         node_count=1,
         initial_temperature_c=20,
-        maximum_solid_temperature_c=600,
+        maximum_solid_temperature_c=600, allow_quartz_transition_override=True,
         wall_u_value_w_m2_k=0,
     )
     tube = EmbeddedTubeSpec(

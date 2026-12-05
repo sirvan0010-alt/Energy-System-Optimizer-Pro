@@ -410,6 +410,7 @@ def simulate_sand_bed(
             for temperature in solid
         )
         storage_change = stored_after - stored_before
+        residual = air_heat_from_inlet_kwh - wall_loss_kwh - storage_change
         pressure_drop = ergun_pressure_drop_pa(flow, spec)
         volumetric_flow_m3_s = flow / spec.air_density_kg_m3
         fan_power_kw = (

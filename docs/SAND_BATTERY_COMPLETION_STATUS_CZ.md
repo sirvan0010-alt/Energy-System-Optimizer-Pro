@@ -19,7 +19,7 @@ Tento dokument odděluje implementaci výpočetního jádra od fyzické validace
 
 ## Nové části výpočetního jádra
 
-- eso/packed_bed_transport.py: axiální vedení/rozptyl plynu, samostatný vstup axiální vodivosti pevné fáze a opticky tlustý Rosselandův radiační člen.
+- eso/packed_bed_transport.py: Wakao–Kagei a piecewise axiální disperze plynu, samostatný vstup axiální vodivosti pevné fáze a opticky tlustý Rosselandův radiační člen; dynamický řešič koeficienty aktualizuje podle teploty a průtoku.
 - eso/sand_radial_transient.py: dynamické propojení axiálních uzlů s radiálním válcovým odporem lože a vícevrstvé izolace.
 - eso/sand_air_plant.py: provozní propojení charakteristiky ventilátoru, Ergunovy tlakové ztráty, dynamického lože a LMTD výměníku.
 - eso/sand_moisture.py: ohřev vlhkého lože, odpařování, latentní teplo, přehřátí páry a omezení odvodu.

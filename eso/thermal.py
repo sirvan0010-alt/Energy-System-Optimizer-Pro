@@ -87,6 +87,8 @@ class ThermalProduction:
     fuel_input_kwh_lhv: float = 0.0
     cop: float | None = None
     status: str = "OK"
+    conversion_loss_kwh: float = 0.0
+    ambient_heat_kwh_th: float = 0.0
 
 
 def heat_pump_production(
@@ -102,6 +104,7 @@ def heat_pump_production(
         electric_input_kwh_e=useful / cop,
         cop=cop,
         status="CLAMPED" if clamped else "OK",
+        ambient_heat_kwh_th=max(0.0, useful - useful / cop),
     )
 
 
@@ -114,6 +117,7 @@ def electric_boiler_production(
     return ThermalProduction(
         useful_heat_kwh_th=useful,
         electric_input_kwh_e=useful / spec.efficiency,
+        conversion_loss_kwh=useful / spec.efficiency - useful,
     )
 
 
@@ -126,6 +130,7 @@ def lpg_boiler_production(
     return ThermalProduction(
         useful_heat_kwh_th=useful,
         fuel_input_kwh_lhv=useful / spec.efficiency,
+        conversion_loss_kwh=useful / spec.efficiency - useful,
     )
 
 

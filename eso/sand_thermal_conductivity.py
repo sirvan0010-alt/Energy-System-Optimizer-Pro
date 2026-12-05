@@ -6,7 +6,11 @@ as a separate gray-surface gap estimate; it is not silently folded into ZBS.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from math import isfinite, log, sqrt
+
+from .air_properties import REFERENCE_PRESSURE_PA, air_properties_at_temperature
+from .sand_properties import SandThermalConductivityCurve
 
 STEFAN_BOLTZMANN_W_M2_K4 = 5.670374419e-8
 ZBS_REFERENCE_EXPONENT = 10.0 / 9.0
@@ -116,3 +120,59 @@ def radiative_gap_conductivity_w_m_k(
     if not isfinite(result) or result < 0:
         raise ValueError("radiative conductivity is non-finite or negative")
     return result
+
+
+@dataclass(frozen=True)
+class PackedBedConductivityResult:
+    temperature_c: float
+    particle_conductivity_w_m_k: float
+    gas_conductivity_w_m_k: float
+    effective_conductivity_w_m_k: float
+    void_fraction: float
+    material_name: str
+    material_grade: str
+    material_data_quality: str
+    air_property_temperature_clamped: bool
+    correlation: str = "Zehner-Bauer-Schluender stagnant cell model"
+
+
+def packed_bed_effective_conductivity_at_temperature(
+    particle_curve: SandThermalConductivityCurve,
+    temperature_c: float,
+    void_fraction: float,
+    *,
+    pressure_pa: float = REFERENCE_PRESSURE_PA,
+    shape_factor: float = ZBS_SPHERE_SHAPE_FACTOR,
+    allow_air_temperature_clamp: bool = False,
+) -> PackedBedConductivityResult:
+    """Evaluate the ZBS stagnant bed conductivity as a function of temperature.
+
+    Particle conductivity comes from the supplied, provenance-labelled
+    material curve. Gas conductivity comes from the sourced dry-air table.
+    Radiation and forced-flow thermal dispersion are not included.
+    """
+    if not isfinite(temperature_c):
+        raise ValueError("temperature_c must be finite")
+    particle_k = particle_curve.thermal_conductivity_w_m_k(temperature_c)
+    air = air_properties_at_temperature(
+        temperature_c + 273.15,
+        pressure_pa=pressure_pa,
+        allow_temperature_clamp=allow_air_temperature_clamp,
+    )
+    effective_k = effective_thermal_conductivity_zbs_w_m_k(
+        particle_k,
+        air.thermal_conductivity_w_m_k,
+        void_fraction,
+        shape_factor=shape_factor,
+    )
+    return PackedBedConductivityResult(
+        temperature_c=temperature_c,
+        particle_conductivity_w_m_k=particle_k,
+        gas_conductivity_w_m_k=air.thermal_conductivity_w_m_k,
+        effective_conductivity_w_m_k=effective_k,
+        void_fraction=void_fraction,
+        material_name=particle_curve.material_name,
+        material_grade=particle_curve.material_grade,
+        material_data_quality=particle_curve.data_quality,
+        air_property_temperature_clamped=air.source_temperature_clamped,
+    )

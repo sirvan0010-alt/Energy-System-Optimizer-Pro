@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from eso.pv import PVSystemSpec, simulate_pv_pvwatts
@@ -51,9 +52,9 @@ def test_irradiance_offset_changes_only_irradiance_solar_timestamp():
     result = simulate_pv_pvwatts(tmy, _spec())
     first = result.hourly.iloc[0]
     assert first["source_timestamp_utc"] == tmy.source_timestamps_utc[0]
-    assert first["irradiance_timestamp_utc"] == tmy.tmy_timestamps_utc[0] - __import__(
-        "pandas"
-    ).Timedelta(minutes=30)
+    assert first["irradiance_timestamp_utc"] == tmy.tmy_timestamps_utc[0] - pd.Timedelta(
+        minutes=30
+    )
 
 
 def test_pv_model_rejects_missing_irradiance_instead_of_imputing():

@@ -8,7 +8,7 @@
 **Aktuální vývojová větev:** `feat/multi-technology-storage-core`  
 **Pull Request:** https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/pull/1  
 **Stav PR při poslední kontrole:** open, draft, nemerged, mergeable  
-**Head SHA při aktualizaci tohoto handoffu:** `6c379a1ba4de9547321caed36d3824a7acb27d2d`  
+**Head SHA při poslední dokumentační aktualizaci:** `8c425dad805bcbdf6bbf23a87a224491ba2d62ac`  
 **Base:** `main`  
 **DŮLEŽITÉ:** PR není sloučen do main. Neměnit main ani neslučovat PR bez výslovného souhlasu vlastníka.
 
@@ -785,6 +785,7 @@ The live repository was checked again after the Grok and Claude reviews. Use `do
 4. Complete independent battery tests.
 5. Build and validate ESO's own multi-node water tank; EnergyPlus is the reference oracle.
 6. Defer Modelica FMU, Modelica Sand and OpenTerrace until the water model passes.
+7. A Windows PySide6 6.12.1 / PyInstaller 6.22.3 packaging spike is now defined in `.github/workflows/windows-packaging-spike.yml`; first Windows run is pending. Read `docs/WINDOWS_PACKAGING_SPIKE.md` for the LGPL/GPL licensing gate.
 7. Project-document import remains a design-only concept, not current implementation work.
 
 Do not claim a physical model is validated because unit tests or CI pass. Do not merge PR #1 without the owner's explicit approval.

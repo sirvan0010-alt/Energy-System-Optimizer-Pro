@@ -28,7 +28,7 @@ For branch `feat/multi-technology-storage-core`, commit `613af46d7eb76c5c973ca23
 | EnergyPlus | Building loads, HVAC and stratified hot/chilled-water tanks | Project describes a permissive BSD-style / BSD-3-like licence | Mature whole-building engine, not a lightweight tank-only library. Stratified tank model includes multiple nodes, vertical conduction, inter-node flow and inversion mixing. Best as a reference engine or optional building-level adapter; assess process/runtime and input-model complexity. | **Run a minimal tank reference case.** |
 | Modelica Buildings Library | Dynamic HVAC, water/ice tanks, PCM, borefields and electrical storage | Official project site identifies 3-Clause BSD; current release reported as 14.0.0 (2026-10-05) | Broad, well-maintained physical component library. Requires a Modelica toolchain/solver and an export/runtime strategy (e.g. FMU) for Windows distribution. Need identify exact stratified tank component and confirm supported OpenModelica version. | **Strong candidate for detailed thermal models; prototype FMU route.** |
 | Modelica Sand Heating Package | Silica-sand thermal storage | Repository LICENSE is BSD 3-Clause | Domain-specific package, but README references Modelica Buildings Library 9.0.0. Compatibility with current Buildings 14.0.0 and present OpenModelica releases is not established. Repository is small and activity evidence is limited. | **Keep as a research/reference candidate; test compatibility before adoption.** |
-| OpenTerrace | Packed-bed thermal storage | Repository LICENSE.txt is GNU GPL v3 (not BSD) | Pure-Python framework using NumPy, SciPy and Numba; potentially convenient for a Python adapter. GPLv3 creates copyleft obligations when conveying a combined/derivative work. Separate-process architecture does not automatically settle the legal analysis. | **Do not bundle or tightly integrate in the proprietary/weak-copyleft-compatible desktop package without legal review. May be used as an external benchmark.** |
+| OpenTerrace | Packed-bed thermal storage | **Conflicting upstream evidence:** `LICENSE.txt` contains GPL-3.0, while `pyproject.toml` declares MIT; PyPI metadata also reports MIT. | Pure-Python framework using NumPy, SciPy and Numba. The rights-holder's intended licence for the actual source is unresolved. A package metadata field cannot safely override a contradictory checked-in licence file. | **Blocked for bundling/integration pending written maintainer clarification and repository correction. External use as a benchmark also requires respecting the licence of the copy used.** |
 
 ## Technical observations and risks
 
@@ -57,7 +57,7 @@ For branch `feat/multi-technology-storage-core`, commit `613af46d7eb76c5c973ca23
 ### Sand thermal storage
 
 - Modelica Sand is permissively licensed, but its stated dependency on Buildings Library 9.0.0 must be checked against the selected current toolchain.
-- OpenTerrace is GPL-3.0. It is useful for independent numerical comparison, but is not approved for inclusion in the distributed application at this stage.
+- OpenTerrace has a material licence conflict: the checked-in `LICENSE.txt` is GPL-3.0, while `pyproject.toml` declares MIT and PyPI metadata reports MIT. Do not assume either statement resolves the conflict. Keep it blocked from bundling/integration until the maintainers clarify the authoritative licence for a pinned commit/release in writing and correct the repository. Process isolation is not a guaranteed legal workaround.
 - A valid comparison needs geometry, material properties, inlet/outlet boundary conditions, mass flow, heat transfer correlations, insulation and initial temperature to be aligned. Comparing only stored kWh_th is insufficient.
 
 ## Recommended next work
@@ -94,6 +94,7 @@ For branch `feat/multi-technology-storage-core`, commit `613af46d7eb76c5c973ca23
 - EnergyPlus current documentation: https://energyplus.readthedocs.io/en/latest/
 - Modelica Buildings Library release and licence: https://simulationresearch.lbl.gov/modelica/
 - Modelica Sand repository: https://github.com/sbslab/modelica-sand
-- OpenTerrace repository and LICENSE.txt: https://github.com/OpenTerrace/openterrace-python
+- OpenTerrace repository: https://github.com/OpenTerrace/openterrace-python
+- OpenTerrace package metadata: https://pypi.org/project/openterrace/
 
-This document records a preliminary engineering assessment. Licence compatibility for a specific bundled application and any derivative-work question must be reviewed against the actual distribution architecture and complete dependency notices before release.
+This document records a preliminary engineering assessment. OpenTerrace's upstream licence declarations are inconsistent (GPL-3.0 text in LICENSE.txt versus MIT in pyproject.toml/PyPI metadata); this is a blocking unresolved issue, not a licence determination. Licence compatibility for a specific bundled application and any derivative-work question must be reviewed against the actual distribution architecture and complete dependency notices before release.

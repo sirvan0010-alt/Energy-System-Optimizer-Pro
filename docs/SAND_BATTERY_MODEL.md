@@ -201,3 +201,22 @@ totals alone do not demonstrate convergence of outlet temperature or useful
 heat above a temperature threshold. The default 20-node setting is a screening
 default and is not certified as converged for every geometry and operating
 profile.
+
+
+## Reproducible spatial grid-refinement study
+
+Run `python scripts/sand_convergence_study.py` (also executed by CI). The
+script compares 20, 40, 80, 160, 320 and 400 axial nodes for one fixed
+12-hour charge-only case. It compares the complete outlet-temperature history,
+the final stored sensible energy, the interpolated final axial temperature
+profile, and 10–90% thermocline width/centroid. The charge-only snapshot is
+intentional: a symmetric charge/discharge cycle ending near ambient would make
+final stored-energy differences nearly zero and conceal spatial errors.
+
+The 400-node case is a numerical reference grid, not an analytical solution,
+an asymptotically proven limit or experimental truth. A single operating point
+does not establish convergence for other geometries, particle sizes, flow
+rates, inlet schedules or time steps. Inspect the reported temperature-profile
+and outlet errors before choosing a node count; energy agreement alone is not
+sufficient. The study is a numerical diagnostic, not validation of the
+underlying heat-transfer correlation.

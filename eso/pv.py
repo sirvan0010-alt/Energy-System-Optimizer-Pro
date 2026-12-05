@@ -143,7 +143,7 @@ def simulate_pv_pvwatts(tmy: PvgisTmy, spec: PVSystemSpec) -> PVSimulation:
     poa = pvlib.irradiance.get_total_irradiance(
         surface_tilt=spec.surface_tilt_deg,
         surface_azimuth=spec.surface_azimuth_deg,
-        solar_zenith=solar_position[" apparent_zenith"],
+        solar_zenith=solar_position["apparent_zenith"],
         solar_azimuth=solar_position["azimuth"],
         dni=pd.Series(dni, index=timestamps),
         ghi=pd.Series(ghi, index=timestamps),

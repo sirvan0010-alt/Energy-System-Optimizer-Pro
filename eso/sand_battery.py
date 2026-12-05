@@ -223,6 +223,13 @@ def air_solid_heat_transfer_coefficient_w_m2_k(
     if mass_flow_kg_s == 0:
         return 0.0
     reynolds = particle_reynolds_number(mass_flow_kg_s, spec)
+    if reynolds < 15 or reynolds > 8500:
+        raise ValueError(
+            f"Wakao-style correlation is outside its stated particle-Re range "
+            f"(Re_p={reynolds:.3g}; accepted screening interval 15–8500). "
+            "Supply an independently justified air_solid_heat_transfer_w_m2_k "
+            "or change the operating point."
+        )
     prandtl = (
         spec.air_specific_heat_j_kg_k
         * spec.air_dynamic_viscosity_pa_s
@@ -319,14 +326,6 @@ def simulate_sand_bed(
         wall_loss_kwh = 0.0
         next_solid = solid.copy()
         if flow > 0:
-            if spec.air_solid_heat_transfer_w_m2_k is None:
-                reynolds = particle_reynolds_number(flow, spec)
-                if reynolds < 15 or reynolds > 8500:
-                    simulation_warnings.append(
-                        "The Wakao-style heat-transfer correlation is being used outside "
-                        "its commonly reported particle-Reynolds range (about 15–8500); "
-                        "treat h as uncertain and verify against data."
-                    )
             air_capacity_rate_w_k = flow * spec.air_specific_heat_j_kg_k
             h = air_solid_heat_transfer_coefficient_w_m2_k(flow, spec)
             ua_air_w_k = h * particle_area_per_node_m2

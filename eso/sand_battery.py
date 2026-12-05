@@ -96,6 +96,7 @@ class SandBedSpec:
     use_temperature_dependent_air_properties: bool = False
     air_pressure_pa: float = 101325.0
     axial_effective_conductivity_w_m_k: float = 0.0
+    wall_loss_area_m2: float | None = None
 
     def validate(self) -> None:
         positive = (
@@ -157,6 +158,10 @@ class SandBedSpec:
             or self.axial_effective_conductivity_w_m_k < 0
         ):
             raise ValueError("axial_effective_conductivity_w_m_k must be finite and >= 0")
+        if self.wall_loss_area_m2 is not None and (
+            not isfinite(self.wall_loss_area_m2) or self.wall_loss_area_m2 <= 0
+        ):
+            raise ValueError("wall_loss_area_m2 must be finite and > 0 or None")
         if self.maximum_pressure_drop_pa is not None and (
             not isfinite(self.maximum_pressure_drop_pa)
             or self.maximum_pressure_drop_pa <= 0
@@ -362,6 +367,7 @@ def simulate_sand_bed(
     timestep_hours: float = 1.0,
     ambient_temperature_c: Sequence[float] | None = None,
     flow_direction: Sequence[int] | None = None,
+    initial_solid_temperatures_c: Sequence[float] | None = None,
 ) -> SandBedSimulation:
     """Simulate charging/discharging through a packed bed.
 
@@ -421,10 +427,29 @@ def simulate_sand_bed(
         6.0 * solid_volume_per_node_m3
         / (spec.particle_diameter_m * spec.particle_sphericity)
     )
-    wall_area_per_node_m2 = spec.external_area_m2 / spec.node_count
+    wall_loss_area = (spec.external_area_m2 if spec.wall_loss_area_m2 is None else spec.wall_loss_area_m2)
+    wall_area_per_node_m2 = wall_loss_area / spec.node_count
     ua_wall_w_k = spec.wall_u_value_w_m2_k * wall_area_per_node_m2
     dt_seconds = timestep_hours * 3600.0
-    solid = [spec.initial_temperature_c] * spec.node_count
+    if initial_solid_temperatures_c is None:
+        solid = [spec.initial_temperature_c] * spec.node_count
+    else:
+        if len(initial_solid_temperatures_c) != spec.node_count:
+            raise ValueError("initial_solid_temperatures_c must match node_count")
+        solid = [float(value) for value in initial_solid_temperatures_c]
+        if any(
+            not isfinite(value)
+            or value > spec.maximum_solid_temperature_c
+            for value in solid
+        ):
+            raise ValueError("Initial solid profile contains invalid or over-limit temperatures")
+        if spec.heat_capacity_curve is not None and any(
+            not spec.heat_capacity_curve.minimum_temperature_c
+            <= value
+            <= spec.heat_capacity_curve.maximum_temperature_c
+            for value in solid
+        ):
+            raise ValueError("Initial solid profile is outside the cp(T) dataset range")
     rows: list[SandBedStep] = []
     simulation_warnings = list(spec.warnings)
 

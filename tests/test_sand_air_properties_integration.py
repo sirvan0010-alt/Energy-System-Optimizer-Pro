@@ -10,13 +10,13 @@ from eso.sand_battery import (
 
 
 def test_temperature_dependent_air_properties_change_packed_bed_transport():
-    common = dict(
-        sand_mass_kg=100.0,
-        bed_height_m=1.0,
-        particle_diameter_m=0.0014,
-        node_count=8,
-        maximum_solid_temperature_c=500.0,
-    )
+    common = {
+        "sand_mass_kg": 100.0,
+        "bed_height_m": 1.0,
+        "particle_diameter_m": 0.0014,
+        "node_count": 8,
+        "maximum_solid_temperature_c": 500.0,
+    }
     constant = SandBedSpec(**common)
     variable = SandBedSpec(
         **common, use_temperature_dependent_air_properties=True

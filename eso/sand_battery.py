@@ -503,6 +503,33 @@ def simulate_sand_bed(
             node_indices = range(spec.node_count)
             substep_count = 1
 
+        # Explicit axial diffusion needs its own stability limit, independent
+        # of the air/solid exchange substepping above.
+        if spec.axial_effective_conductivity_w_m_k > 0 and spec.node_count > 1:
+            axial_conductance_w_k = (
+                spec.axial_effective_conductivity_w_m_k
+                * spec.cross_section_area_m2
+                / (spec.bed_height_m / spec.node_count)
+            )
+            minimum_solid_cp_kj_kg_k = min(
+                node_cp_kj_kg_k(value) for value in solid
+            )
+            node_capacity_j_k = (
+                node_mass * minimum_solid_cp_kj_kg_k * 1000.0
+            )
+            axial_stability_fraction = (
+                2.0 * axial_conductance_w_k * dt_seconds
+                / node_capacity_j_k
+            )
+            substep_count = max(
+                substep_count, ceil(axial_stability_fraction / 0.4)
+            )
+        if substep_count > 10000:
+            raise ValueError(
+                "Requested timestep/transport requires more than 10000 "
+                "stability substeps; reduce timestep_hours or transport coefficients."
+            )
+
         substep_seconds = dt_seconds / substep_count
         air_heat_from_inlet_kwh = 0.0
         wall_loss_kwh = 0.0

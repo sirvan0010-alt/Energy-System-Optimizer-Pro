@@ -1,0 +1,49 @@
+# Písková baterie – technické dokončení softwarové etapy
+
+Aktualizováno: 2026-12-06
+
+Tento dokument odděluje implementaci výpočetního jádra od fyzické validace konkrétního zásobníku. „Hotovo“ v tabulce znamená, že je v repozitáři implementován výpočetní model a jeho testy; neznamená certifikaci zařízení ani experimentální potvrzení parametrů.
+
+## Stav osmi zbývajících úkolů
+
+| # | Úkol | Stav softwaru | Co zůstává mimo samotný kód |
+|---:|---|---|---|
+| 1 | Materiálové vlastnosti filtračního písku | Datový model podporuje zdrojové křivky; dokumentovány veřejné zdroje a rozdíl mezi typickými hodnotami a měřením | Změřit konkrétní výrobek/šarži; bez vzorku nelze poctivě dodat její λ(T) |
+| 2 | Vedení, sálání a axiální disperze | ZBS radiální model, mezizrnové radiační screening, Rosselandův opticky tlustý limit a samostatná axiální disperze | Změřit axiální efektivní vodivost, emisivitu a extinkci; potvrdit rozsah platnosti |
+| 3 | Radiální model v dynamice | Ustálený radiální odpor lože + izolace se přepočítává v každém kroku podle teplot axiálních uzlů a vstupuje do dynamického modelu přes ekvivalentní boční UA | Plný 2D osově-symetrický model s radiálními uzly, kapacitou stěny, víkem/dnem a tepelnými mosty |
+| 4 | LMTD a ventilátor | Křivka ventilátoru určuje průtok; při vybíjení je výstupní vzduch propojen s LMTD výměníkem a sekundárním okruhem | Reálná křivka výrobce, tlakové ztráty celé trasy, řízení otáček, proměnné cp a přechodový výměník |
+| 5 | Energetické bilance | Nezávislé systémové adaptéry pro přímý ohřev, elektrický ohřev vzduchu, vestavěný výměník a vybíjení přes LMTD | Další zdroje a okruhy; ověření proti nezávislým měřidlům skutečné instalace |
+| 6 | Vlhkost a sušení | Přechodová bilance ohřevu vody, latentního tepla, páry, zbytkové vody a kapacity odvodu | Lokální transport vlhkosti, tlak páry, kondenzace, dvoufázové proudění a tlaková nádoba |
+| 7 | Konvergence | Prostorová a časová studie + matice geometrie, zrnitosti, průtoku a nabíjecích/vybíjecích cyklů | Spustit a archivovat rozšířenou matici v CI; numerická konvergence není fyzikální validace |
+| 8 | Kalibrace a experiment | CSV šablona, měřicí plán, rozdělení kalibrace/validace a metriky | Sestrojit bezpečné měřicí zařízení, provést kalibraci a následnou nezávislou validaci |
+
+## Nové části výpočetního jádra
+
+- eso/packed_bed_transport.py: axiální vedení/rozptyl plynu, samostatný vstup axiální vodivosti pevné fáze a opticky tlustý Rosselandův radiační člen.
+- eso/sand_radial_transient.py: dynamické propojení axiálních uzlů s radiálním válcovým odporem lože a vícevrstvé izolace.
+- eso/sand_air_plant.py: provozní propojení charakteristiky ventilátoru, Ergunovy tlakové ztráty, dynamického lože a LMTD výměníku.
+- eso/sand_moisture.py: ohřev vlhkého lože, odpařování, latentní teplo, přehřátí páry a omezení odvodu.
+- eso/energy_balance.py a eso/sand_architecture_balance.py: systémové bilanční účetnictví a adaptéry jednotlivých architektur.
+- scripts/sand_convergence_matrix.py: víceparametrová numerická konvergenční matice.
+
+## Důležité fyzikální hranice
+
+1. Radiální ZBS vodivost není automaticky axiální vodivost.
+2. Rosselandův model vyžaduje opticky tlusté prostředí a zdrojově podložený extinkční koeficient.
+3. Radiační mezizrnový člen a Rosselandův člen jsou alternativní modelové přístupy; nesmí se bez odůvodnění započítat současně, jinak hrozí dvojí započtení sálání.
+4. Radiální transientní vazba je v této etapě kvazistacionární odpor přepočítaný v čase, nikoli plná 2D simulace.
+5. Model vlhkosti je otevřený/odvětrávaný lumped model. Nepředpovídá tlak v uzavřené nádobě a nenahrazuje návrh odvodu páry.
+6. Fan curve musí být skutečná křivka konkrétního ventilátoru; testovací syntetická křivka není návrhový podklad.
+7. Bilance tepelného zdroje pro vestavěný výměník začíná na hranici teplonosné kapaliny. Primární zdroj tepla a jeho účinnost se musí dopočítat samostatně.
+8. Software není bezpečnostní interlock ani konstrukční výpočet tlakové nádoby.
+
+## Podmínky pro prohlášení bodu 1 za fyzikálně ověřený
+
+- skutečný materiál a jeho laboratorní charakterizace,
+- experimentální křivky cp(T), λeff,r(T), axiální disperze a vlhkosti,
+- měřená křivka ventilátoru a tlakové ztráty celé trasy,
+- nezávislé energetické měření nabíjení a vybíjení,
+- kalibrace na jedné sadě cyklů a validace na oddělených cyklech,
+- vyhodnocení nejistot a reprodukovatelnosti.
+
+Do splnění těchto podmínek je správný status: **softwarové modely rozšířeny; fyzikální validace konkrétního zařízení otevřená**.

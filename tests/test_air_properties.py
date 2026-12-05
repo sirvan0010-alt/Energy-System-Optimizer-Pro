@@ -3,6 +3,8 @@ import pytest
 from eso.air_properties import (
     REFERENCE_PRESSURE_PA,
     air_properties_at_temperature,
+    air_specific_enthalpy_j_kg,
+    air_temperature_from_specific_enthalpy_k,
 )
 
 
@@ -47,3 +49,29 @@ def test_air_property_inputs_must_be_positive_and_finite():
         air_properties_at_temperature(float("nan"))
     with pytest.raises(ValueError):
         air_properties_at_temperature(500.0, pressure_pa=0.0)
+
+
+
+def test_air_enthalpy_integrates_cp_curve_and_inverts_temperature():
+    enthalpy = air_specific_enthalpy_j_kg(350.0)
+    expected = 0.5 * (1005.7 + 1009.0) * 50.0
+    assert enthalpy == pytest.approx(expected)
+    recovered = air_temperature_from_specific_enthalpy_k(enthalpy)
+    assert recovered == pytest.approx(350.0, abs=1e-8)
+
+
+def test_air_enthalpy_low_temperature_extension_is_explicit():
+    with pytest.raises(ValueError, match="starts at 300 K"):
+        air_specific_enthalpy_j_kg(293.15)
+    enthalpy = air_specific_enthalpy_j_kg(
+        293.15, allow_low_temperature_extension=True
+    )
+    recovered = air_temperature_from_specific_enthalpy_k(
+        enthalpy, allow_low_temperature_extension=True
+    )
+    assert recovered == pytest.approx(293.15)
+
+
+def test_air_enthalpy_rejects_high_temperature_extrapolation():
+    with pytest.raises(ValueError, match="ends at 1200 K"):
+        air_specific_enthalpy_j_kg(1201.0)

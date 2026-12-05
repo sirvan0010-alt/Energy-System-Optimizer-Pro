@@ -108,3 +108,16 @@ Obsahuje tabulky termodynamických a transportních vlastností vzduchu a dalš�
 6. Přidat ventilátorovou mapu a úplné započtení pomocné elektřiny.
 7. Implementovat vícevrstvou izolaci a segmentovaný LMTD/pinch výměník.
 8. Připravit experimentální validační protokol a měřicí datový formát.
+
+
+## 8. Výměník — LMTD a pinch
+
+ESO přidává `eso/heat_exchanger.py` pro jednofázový ustálený výměník s konstantními tepelnými kapacitními toky. Tepelný výkon se numericky řeší z rovnice:
+
+`Q = UA × LMTD`
+
+kde pro protiproud a souběh jsou koncové teplotní rozdíly definovány podle příslušného uspořádání. Řešič používá omezené bisekční hledání a respektuje minimální koncové teplotní přiblížení (pinch), maximální výkon a termodynamický limit.
+
+**Rozsah:** jednofázové médium, konstantní cp a UA, ustálený stav. Zatím není modelována změna cp s teplotou, fázová změna, tlaková ztráta, tepelná kapacita stěny ani prostorové rozložení v loži. Výměník zatím není napojen na `SandThermalPlant`, protože jeho aktuální rozhraní neobsahuje primární průtok a tepelnou kapacitu primárního média.
+
+**Akceptační testy:** obě strany mají nezávislou energetickou bilanci; protiproud a souběh nejsou považovány za ekvivalentní; minimální přiblížení a maximální výkon se nesmějí překročit.

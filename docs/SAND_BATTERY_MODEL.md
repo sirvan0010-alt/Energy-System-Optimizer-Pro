@@ -186,7 +186,13 @@ zero physical heat transfer. Wall losses and bed-only fan estimates are still
 calculated. Supply an independently justified heat-transfer coefficient or
 revise the operating point if a quantitative result is required. This behavior
 prevents an unsupported extrapolation from aborting an annual simulation or
-silently producing a fabricated heat-transfer estimate.
+silently producing a fabricated heat-transfer estimate. The returned
+simulation also exposes `air_solid_exchange_complete` and
+`out_of_model_range_step_indices`. When completeness is false,
+`total_air_heat_to_solid_kwh_th` is only the sum of evaluated intervals and
+must not be treated as a complete cycle/year energy total. Downstream
+optimisation must reject or explicitly label such a result as incomplete rather
+than interpreting the skipped interval as physically zero transfer.
 
 The axial node count is a spatial-resolution parameter, not a guarantee of
 convergence. Users must perform a node-resolution study on outlet-temperature

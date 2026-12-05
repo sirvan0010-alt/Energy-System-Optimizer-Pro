@@ -207,10 +207,10 @@ profile.
 
 Run `python scripts/sand_convergence_study.py` (also executed by CI). The
 script compares 20, 40, 80, 160, 320 and 400 axial nodes for one fixed
-12-hour charge-only case. It compares the complete outlet-temperature history,
+2-hour charge-only case. It compares the complete outlet-temperature history,
 the final stored sensible energy, the interpolated final axial temperature
 profile, and 10–90% thermocline width/centroid. The charge-only snapshot is
-intentional: a symmetric charge/discharge cycle ending near ambient would make
+intentional: a a long charge case that saturates the bed and flattens the final thermocline would make
 final stored-energy differences nearly zero and conceal spatial errors.
 
 The 400-node case is a numerical reference grid, not an analytical solution,

@@ -99,7 +99,13 @@ dostatečný pro jiné průtoky, geometrie, teploty nebo rychlejší přechodov�
 
 ## Stav CI
 
-V běhu `47580373574` prošly všechny testy a rozšířená prostorová i časová
-konvergenční studie. Ruff lint následně odhalil osm stylistických nálezů.
-Opravy byly následně zapsány do pracovní větve; jejich nové CI ověření je
-samostatný běh a tento dokument je nepředjímá.
+CI běh `47580768414` na commitu `e9526f7d6fa2f83e8b72572d4e9061ead952503a`
+prošel kompletně:
+- 178 testů PASS;
+- prostorová konvergenční studie PASS;
+- časová konvergenční studie PASS;
+- Ruff lint PASS.
+
+Pytest uvedl 5 varování z existující závislosti pvlib/pandas:
+`DatetimeIndex.dayofyear` je v novější verzi pandas označen jako deprecated.
+Nejde o selhání testů ani o nález v novém sand modelu.

@@ -79,3 +79,19 @@ attractive for heat-transfer surface area, but forcing air through it can
 impose a substantial fan-energy penalty. The design should compare direct
 air-through-bed with indirect heat exchange (e.g. tubes immersed in the solid
 bed) before selecting a media grading.
+
+## Whole-system integration gate
+
+The detailed packed-bed solver is intentionally not wired into
+`simulate_hybrid` yet. The existing dispatcher represents sand as a lumped
+energy bucket (`sand_capacity_kwh_th`, charge/discharge power and fractional
+standing loss). The packed-bed solver instead requires, per interval, air
+inlet temperature, mass flow, flow direction, fan electricity and a useful
+outlet-temperature constraint. Replacing the energy bucket with only the
+packed-bed's ideal capacity would conceal these physical constraints.
+
+After experimental validation, integration should introduce an explicit
+packed-bed dispatch adapter that coordinates the heat source, air heater or
+heat exchanger, blower, flow direction and heat demand. Until then, the legacy
+lumped store remains the whole-system dispatch abstraction and the detailed
+packed-bed model is an independent engineering simulator.

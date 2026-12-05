@@ -148,7 +148,7 @@ class SandBedSpec:
         if not 0 < self.fan_efficiency <= 1:
             raise ValueError("fan_efficiency must be in (0, 1]")
         if not isinstance(self.use_temperature_dependent_air_properties, bool):
-            raise ValueError("use_temperature_dependent_air_properties must be bool")
+            raise TypeError("use_temperature_dependent_air_properties must be bool")
         if not isfinite(self.air_pressure_pa) or self.air_pressure_pa <= 0:
             raise ValueError("air_pressure_pa must be finite and > 0")
         if self.maximum_pressure_drop_pa is not None and (

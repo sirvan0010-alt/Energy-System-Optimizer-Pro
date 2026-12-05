@@ -75,3 +75,18 @@ def test_pv_spec_rejects_invalid_capacity_and_orientation():
         _spec(dc_capacity_kwp=0)
     with pytest.raises(ValueError, match="surface_tilt"):
         _spec(surface_tilt_deg=91)
+
+
+def test_pvwatts_sam_aligned_perez_and_noct_temperature_variant():
+    spec = _spec(
+        transposition_model="perez",
+        temperature_model="noct_sam",
+        noct_c=49.0,
+        module_efficiency=0.19,
+        transmittance_absorptance=0.9,
+        array_height=1,
+        mount_standoff_inches=4.0,
+    )
+    result = simulate_pv_pvwatts(_era5_tmy(), spec)
+    assert 2500 < result.annual_ac_energy_kwh < 7500
+    assert result.hourly["cell_temperature_c"].notna().all()

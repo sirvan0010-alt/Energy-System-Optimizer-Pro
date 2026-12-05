@@ -1,0 +1,145 @@
+import math
+
+import pytest
+
+from eso.sand_battery import SandBedSpec
+from eso.sand_heating import (
+    EmbeddedTubeSpec,
+    ElectricAirHeaterSpec,
+    get_heating_element_family,
+    heat_air_electrically,
+    simulate_electric_air_heated_sand_bed,
+    simulate_embedded_tube_sand_bed,
+    size_cylindrical_element,
+)
+
+
+def test_sic_element_catalogue_sizing_is_explicitly_a_surface_loading_estimate():
+    family = get_heating_element_family("sic_globar_sg_sr")
+    result = size_cylindrical_element(25, 1.0, 5.0, family)
+    expected_area = math.pi * 2.5 * 100
+    assert result.active_surface_area_cm2 == pytest.approx(expected_area)
+    assert result.minimum_power_kw == pytest.approx(expected_area * 3 / 1000)
+    assert result.maximum_power_kw == pytest.approx(expected_area * 8 / 1000)
+    assert result.selected_power_kw == pytest.approx(expected_area * 5 / 1000)
+
+
+def test_element_sizing_rejects_out_of_family_geometry_and_loading():
+    family = get_heating_element_family("sic_globar_sg_sr")
+    with pytest.raises(ValueError):
+        size_cylindrical_element(8, 1.0, 5.0, family)
+    with pytest.raises(ValueError):
+        size_cylindrical_element(25, 1.0, 9.0, family)
+
+
+def test_electric_air_heater_calculates_temperature_rise_and_caps_power():
+    spec = ElectricAirHeaterSpec(
+        rated_electrical_power_kw=10,
+        efficiency=0.98,
+        maximum_outlet_air_temperature_c=500,
+        pressure_drop_pa=250,
+    )
+    result = heat_air_electrically(100, 0.1, 5, spec)
+    assert result.actual_electrical_power_kw == pytest.approx(5)
+    assert result.delivered_heat_kw_th == pytest.approx(4.9)
+    assert result.outlet_air_temperature_c > 100
+    assert result.fan_electric_power_kw > 0
+
+    capped = heat_air_electrically(490, 0.1, 10, spec)
+    assert capped.outlet_air_temperature_c == pytest.approx(500)
+    assert capped.actual_electrical_power_kw < 10
+    assert capped.unmet_heat_kw_th > 0
+
+
+def test_electric_air_heater_couples_to_packed_bed_and_accounts_energy():
+    bed = SandBedSpec(
+        sand_mass_kg=100,
+        bed_height_m=1,
+        node_count=8,
+        initial_temperature_c=50,
+        maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0,
+    )
+    heater = ElectricAirHeaterSpec(
+        rated_electrical_power_kw=8,
+        maximum_outlet_air_temperature_c=450,
+        pressure_drop_pa=150,
+    )
+    result = simulate_electric_air_heated_sand_bed(
+        [20, 20], [0.05, 0.05], [4, 4], bed, heater,
+        timestep_hours=0.02,
+    )
+    assert result.total_heater_electricity_kwh == pytest.approx(0.16)
+    assert result.bed.total_air_heat_to_solid_kwh_th > 0
+    assert result.total_fan_pressure_drop_pa[0] > result.bed.steps[0].fan_pressure_drop_pa
+    assert result.total_auxiliary_fan_electricity_kwh > 0
+
+
+def test_embedded_tube_exchanger_heats_sand_and_closes_energy_balance():
+    bed = SandBedSpec(
+        sand_mass_kg=100,
+        bed_height_m=1,
+        node_count=10,
+        initial_temperature_c=50,
+        maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0,
+    )
+    tube = EmbeddedTubeSpec(
+        tube_outer_diameter_m=0.025,
+        tube_inner_diameter_m=0.021,
+        total_tube_length_m=30,
+        overall_heat_transfer_w_m2_k=30,
+        fluid_density_kg_m3=1.2,
+        fluid_specific_heat_j_kg_k=1005,
+        fluid_dynamic_viscosity_pa_s=1.81e-5,
+    )
+    result = simulate_embedded_tube_sand_bed(
+        [350], [0.05], bed, tube, timestep_hours=0.02
+    )
+    step = result.steps[0]
+    assert step.heat_to_sand_kwh_th > 0
+    assert step.fluid_outlet_temperature_c < 350
+    assert step.pressure_drop_pa > 0
+    assert step.auxiliary_electric_power_kw > 0
+    assert result.max_abs_energy_balance_residual_kwh < 1e-10
+
+
+def test_embedded_tube_reverse_flow_can_discharge_sand_to_cooler_fluid():
+    bed = SandBedSpec(
+        sand_mass_kg=100,
+        bed_height_m=1,
+        node_count=8,
+        initial_temperature_c=300,
+        maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0,
+    )
+    tube = EmbeddedTubeSpec(
+        tube_outer_diameter_m=0.025,
+        tube_inner_diameter_m=0.021,
+        total_tube_length_m=20,
+        overall_heat_transfer_w_m2_k=20,
+        fluid_density_kg_m3=1.2,
+        fluid_specific_heat_j_kg_k=1005,
+        fluid_dynamic_viscosity_pa_s=1.81e-5,
+    )
+    result = simulate_embedded_tube_sand_bed(
+        [30], [0.04], bed, tube, timestep_hours=0.01, flow_direction=[-1]
+    )
+    assert result.steps[0].heat_to_sand_kwh_th < 0
+    assert result.steps[0].fluid_outlet_temperature_c > 30
+    assert result.max_abs_energy_balance_residual_kwh < 1e-10
+
+
+def test_embedded_tube_geometry_and_flow_validation():
+    bed = SandBedSpec(sand_mass_kg=100, bed_height_m=1)
+    bad_tube = EmbeddedTubeSpec(
+        tube_outer_diameter_m=0.02,
+        tube_inner_diameter_m=0.02,
+        total_tube_length_m=20,
+        overall_heat_transfer_w_m2_k=20,
+        fluid_density_kg_m3=1.2,
+        fluid_specific_heat_j_kg_k=1005,
+        fluid_dynamic_viscosity_pa_s=1.81e-5,
+    )
+    with pytest.raises(ValueError):
+        simulate_embedded_tube_sand_bed([100], [0.1], bed, bad_tube)

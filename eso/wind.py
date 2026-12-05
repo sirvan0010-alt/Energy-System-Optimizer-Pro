@@ -143,9 +143,9 @@ def simulate_wind_generation(
         if not isfinite(avail) or not 0 <= avail <= 1:
             raise ValueError(f"availability[{index}] must be finite and in [0, 1]")
         hub_speed = speed * (spec.hub_height_m / reference_height) ** wind_shear_exponent
-        unit_power = _interpolate_power(
+        unit_power = min(spec.rated_power_kw, _interpolate_power(
             hub_speed, spec.power_curve_kw, spec.cut_in_speed_m_s, spec.cut_out_speed_m_s
-        )
+        ))
         turbine_power = unit_power * spec.turbine_count * avail
         electrical_power = turbine_power * (1 - downstream_electrical_loss_fraction)
         energy = electrical_power * timestep_hours

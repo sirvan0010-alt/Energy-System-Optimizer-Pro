@@ -113,7 +113,23 @@ class ElectricAirHeaterSpec:
     efficiency: float = 0.98
     maximum_outlet_air_temperature_c: float = 600.0
     pressure_drop_pa: float = 0.0
+    duct_pressure_drop_pa: float = 0.0
+    manifold_pressure_drop_pa: float = 0.0
+    embedded_pipe_pressure_drop_pa: float = 0.0
+    external_heat_exchanger_pressure_drop_pa: float = 0.0
+    valves_and_fittings_pressure_drop_pa: float = 0.0
     fan_efficiency: float = 0.60
+
+    @property
+    def total_pressure_drop_pa(self) -> float:
+        return sum((
+            self.pressure_drop_pa,
+            self.duct_pressure_drop_pa,
+            self.manifold_pressure_drop_pa,
+            self.embedded_pipe_pressure_drop_pa,
+            self.external_heat_exchanger_pressure_drop_pa,
+            self.valves_and_fittings_pressure_drop_pa,
+        ))
 
     def validate(self) -> None:
         if not isfinite(self.rated_electrical_power_kw) or self.rated_electrical_power_kw <= 0:
@@ -122,8 +138,17 @@ class ElectricAirHeaterSpec:
             raise ValueError("efficiency must be in (0, 1]")
         if not isfinite(self.maximum_outlet_air_temperature_c):
             raise ValueError("maximum_outlet_air_temperature_c must be finite")
-        if not isfinite(self.pressure_drop_pa) or self.pressure_drop_pa < 0:
-            raise ValueError("pressure_drop_pa must be finite and >= 0")
+        for name in (
+            "pressure_drop_pa",
+            "duct_pressure_drop_pa",
+            "manifold_pressure_drop_pa",
+            "embedded_pipe_pressure_drop_pa",
+            "external_heat_exchanger_pressure_drop_pa",
+            "valves_and_fittings_pressure_drop_pa",
+        ):
+            value = getattr(self, name)
+            if not isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be finite and >= 0")
         if not 0 < self.fan_efficiency <= 1:
             raise ValueError("fan_efficiency must be in (0, 1]")
 
@@ -166,7 +191,7 @@ def heat_air_electrically(
         raise ValueError("Air properties must be > 0")
 
     requested = min(requested_electrical_power_kw, spec.rated_electrical_power_kw)
-    requested_heat_kw = requested * spec.efficiency
+    requested_heat_kw = requested_electrical_power_kw * spec.efficiency
     max_heat_kw = (
         air_mass_flow_kg_s
         * air_specific_heat_j_kg_k
@@ -178,7 +203,7 @@ def heat_air_electrically(
         delivered * 1000.0 / (air_mass_flow_kg_s * air_specific_heat_j_kg_k)
     )
     volume_flow = air_mass_flow_kg_s / air_density_kg_m3
-    fan_kw = spec.pressure_drop_pa * volume_flow / spec.fan_efficiency / 1000.0
+    fan_kw = spec.total_pressure_drop_pa * volume_flow / spec.fan_efficiency / 1000.0
     return ElectricAirHeaterStep(
         inlet_air_temperature_c=inlet_air_temperature_c,
         outlet_air_temperature_c=outlet,
@@ -186,7 +211,7 @@ def heat_air_electrically(
         actual_electrical_power_kw=delivered / spec.efficiency,
         delivered_heat_kw_th=delivered,
         unmet_heat_kw_th=max(0.0, requested_heat_kw - delivered),
-        pressure_drop_pa=spec.pressure_drop_pa,
+        pressure_drop_pa=spec.total_pressure_drop_pa,
         fan_electric_power_kw=fan_kw,
     )
 
@@ -227,7 +252,7 @@ def simulate_electric_air_heated_sand_bed(
         flow_direction=flow_direction,
     )
     total_pressure = tuple(
-        bed_step.fan_pressure_drop_pa + heater.pressure_drop_pa
+        bed_step.fan_pressure_drop_pa + heater.total_pressure_drop_pa
         for bed_step in bed_result.steps
     )
     return HeatedAirSandSimulation(
@@ -261,6 +286,9 @@ class EmbeddedTubeSpec:
     fluid_specific_heat_j_kg_k: float
     fluid_dynamic_viscosity_pa_s: float
     minor_loss_coefficient: float = 0.0
+    manifold_pressure_drop_pa: float = 0.0
+    external_heat_exchanger_pressure_drop_pa: float = 0.0
+    valves_and_fittings_pressure_drop_pa: float = 0.0
     pump_or_blower_efficiency: float = 0.60
 
     def validate(self) -> None:
@@ -277,6 +305,14 @@ class EmbeddedTubeSpec:
             raise ValueError("Tube inner diameter must be smaller than outer diameter")
         if not isfinite(self.minor_loss_coefficient) or self.minor_loss_coefficient < 0:
             raise ValueError("minor_loss_coefficient must be finite and >= 0")
+        for name in (
+            "manifold_pressure_drop_pa",
+            "external_heat_exchanger_pressure_drop_pa",
+            "valves_and_fittings_pressure_drop_pa",
+        ):
+            value = getattr(self, name)
+            if not isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be finite and >= 0")
         if not 0 < self.pump_or_blower_efficiency <= 1:
             raise ValueError("pump_or_blower_efficiency must be in (0, 1]")
 
@@ -315,9 +351,12 @@ def _tube_pressure_drop_pa(
     friction = 64.0 / reynolds if reynolds < 2300 else 0.3164 / reynolds**0.25
     dynamic_pressure = 0.5 * tube.fluid_density_kg_m3 * velocity**2
     pressure = (
-        friction * tube.total_tube_length_m / tube.tube_inner_diameter_m
-        + tube.minor_loss_coefficient
-    ) * dynamic_pressure
+        (friction * tube.total_tube_length_m / tube.tube_inner_diameter_m
+         + tube.minor_loss_coefficient) * dynamic_pressure
+        + tube.manifold_pressure_drop_pa
+        + tube.external_heat_exchanger_pressure_drop_pa
+        + tube.valves_and_fittings_pressure_drop_pa
+    )
     volume_flow = mass_flow_kg_s / tube.fluid_density_kg_m3
     power_kw = pressure * volume_flow / tube.pump_or_blower_efficiency / 1000.0
     return pressure, power_kw

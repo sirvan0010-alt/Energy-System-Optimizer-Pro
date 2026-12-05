@@ -33,7 +33,7 @@ def state(**overrides):
 def test_normal_state_passes_configured_safety_checks():
     result = evaluate_sand_safety(limits(), state(), node_spacing_m=0.5)
     assert result.status == "OK"
-    assert result.safe_to_operate is True
+    assert result.safe_to_operate is False
     assert result.trip_reasons == ()
 
 

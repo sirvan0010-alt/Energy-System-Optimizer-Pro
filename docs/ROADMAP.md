@@ -288,3 +288,22 @@ A public desktop release is not ready until all of these are true:
 ## Scope exclusions
 
 Hydrogen, oil-fired/heating-oil boilers, solar-thermal collectors, gas/biogas cogeneration and domestic biogas production remain excluded unless the project owner explicitly changes the scope.
+
+## SANDTHERM-inspired vendor-neutral thermal plant requirements
+The competitive benchmark is documented in [`docs/SAND_THERM_COMPETITIVE_BENCHMARK.md`](SAND_THERM_COMPETITIVE_BENCHMARK.md), with versioned M4/M5 source records in [`data/reference/thermal_storage/sandtherm_benchmarks.json`](../data/reference/thermal_storage/sandtherm_benchmarks.json). Adopt general functions, not proprietary construction or unverified vendor claims.
+
+- [ ] Keep M4 and M5 as separate `manufacturer_claim` configurations; preserve conflicts (4 vs 5.5 MWh, silica vs proprietary mineral mix, 420 vs 380 °C, 11/12 kW discharge).
+- [ ] Add vendor-neutral multi-module thermal plant schema with independent module states and shared auxiliary equipment.
+- [ ] Add charging sources: PV surplus, grid tariff (NT/VT, time-of-use, dynamic) and measured recoverable waste heat.
+- [ ] Add heat delivery chain: storage → heat-transfer circuit → heat exchanger → hydraulically separated heating/DHW/process loop.
+- [ ] Model discharge power as a function of storage temperature, return temperature, flow, heat-exchanger approach and auxiliary limits.
+- [ ] Include fan/pump electricity, pressure losses, module sequencing, partial-load behaviour and standby losses in plant-level energy balance.
+- [ ] Add predictive supervisory dispatch using PV, heat-demand, weather and price forecasts; begin with transparent rules / rolling-horizon optimisation, not unvalidated AI.
+- [ ] Define read-only telemetry contract for temperatures, flow, differential pressure, heater power, auxiliary power, actuator state and sensor quality.
+- [ ] Add Modbus TCP and OPC UA gateways only after simulation data contract is stable; later map to Home Assistant, Loxone and Siemens LOGO!/PLC ecosystems.
+- [ ] Add lifecycle monitoring: operating hours, cycles, pressure-drop trend, thermal-gradient alarms, sensor plausibility and maintenance flags.
+- [ ] Add useful-heat economics: subsystem CAPEX, charging cost by source/tariff, auxiliary electricity, useful heat, backup fuel, maintenance, NPV and LCOS.
+- [ ] Keep detailed packed-bed simulation separate from fast chronological dispatch; after validation export a versioned reduced-order performance map into dispatch.
+- [ ] Do not use marketing claims as default model inputs; require configuration-specific provenance and uncertainty.
+- [ ] Do not mark the benchmark as independently validated without time-series measurements and a declared test boundary.
+

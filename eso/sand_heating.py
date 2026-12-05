@@ -329,6 +329,7 @@ class TubeExchangeStep:
     sand_temperatures_c: tuple[float, ...]
     wall_loss_kwh_th: float
     energy_balance_residual_kwh: float
+    status: str
 
 
 @dataclass(frozen=True)
@@ -453,6 +454,11 @@ def simulate_embedded_tube_sand_bed(
             sand_temperatures_c=tuple(sand),
             wall_loss_kwh_th=wall_loss_kwh,
             energy_balance_residual_kwh=residual,
+            status=(
+                "OVER_TEMPERATURE"
+                if max(sand) > bed.maximum_solid_temperature_c
+                else "OK"
+            ),
         ))
 
     return TubeSandSimulation(

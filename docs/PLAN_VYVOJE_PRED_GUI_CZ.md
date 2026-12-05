@@ -70,7 +70,7 @@
 - [x] Screeningový přestup tepla vzduch–částice s korelací Wakao-style.
 - [x] Základní kontrola intervalu Reynoldsova čísla.
 - [x] Zaveden zdrojový teplotně závislý model vzduchu pro jádro packed-bed: hustota, měrná tepelná kapacita, viskozita a tepelná vodivost; lineární interpolace zdrojové tabulky a ideální plyn pro korekci hustoty tlakem.
-- [x] Proměnné vlastnosti vzduchu jsou použity také v externím elektrickém ohřívači vzduchu; výpočet výstupní teploty iteruje cp na střední teplotě.
+- [x] Proměnné vlastnosti vzduchu jsou použity také v externím elektrickém ohřívači vzduchu; výstupní teplota se počítá inverzí integrované entalpie cp(T).
 - [x] Přidána integrace cp(T) vzduchu a inverze entalpie; hlavní packed-bed řešič aktualizuje výstupní teplotu z entalpické bilance a elektrický vzduchový ohřívač používá stejnou entalpickou funkci.
 - [ ] Zpřesnit lokální výpočet Nu/Pr/Cdot po jednotlivých uzlech místo jedné střední teploty filmu na celý krok.
 - [ ] Rozlišit povrchovou a intersticiální rychlost a důsledně dokumentovat použitou definici v Reynoldsově čísle.
@@ -103,13 +103,13 @@
 
 ## 1.7 Výměník a dodávka tepla
 
-- [ ] Nahradit samotný limit (UADelta T) modelem výměníku s LMTD tam, kde jsou splněny předpoklady.
-- [ ] Definovat uspořádání proudů, vstupní/výstupní teploty a tepelné kapacity proudů.
-- [ ] Řešit pinch-point a minimální teplotní přiblížení.
-- [ ] Omezit přenos podle průtoku, dostupné teploty zásobníku, UA a maximálního výkonu.
-- [ ] Správně ošetřit křížení teplot, nulový nebo záporný logaritmický argument a malé rozdíly teplot.
-- [ ] Oddělit model výměníku od modelu samotného lože.
-- [ ] Ověřit výměník na analytických protiproudých/souběžných případech a mezních stavech.
+- [x] Přidán samostatný jednofázový LMTD model pro protiproudé a souběžné uspořádání s UA a tepelnými kapacitními toky.
+- [x] Řešič respektuje minimální teplotní přiblížení (pinch) a maximální tepelný výkon.
+- [x] Ošetřeno křížení teplot, nulový UA, nulový výkon a limitní malé rozdíly teplot.
+- [x] Model výměníku je oddělen od modelu samotného lože.
+- [x] Přidány analytické testy energetické bilance obou stran, rozdílu protiproud/souběh a pinch limitu.
+- [ ] Integrovat LMTD do modulární tepelné elektrárny; doplnit primární médium, jeho průtok, cp a reálnou vstupní teplotu.
+- [ ] Doplnit teplotně závislé cp, tlakové ztráty a přechodové chování výměníku.
 
 ## 1.8 Úplná entalpická bilance
 
@@ -136,15 +136,17 @@
 - [ ] Limity pláště, izolace, těsnění, topných těles, kabeláže a průchodek.
 - [ ] Poruchy čidel, ventilátoru, čerpadla, topného tělesa a výpadku napájení.
 - [ ] Nezávislé bezpečnostní blokace popsat jako požadavky na externí certifikované řízení; simulátor je nenahrazuje.
-- [ ] Připravit FMEA/HAZID seznam rizik pro referenční koncepci.
+- [x] Připravena předběžná FMEA/HAZID tabulka rizik pro referenční koncepci; nejde o certifikované posouzení.
 
 ## 1.10 Numerická konvergence a validace
 
 - [x] Existuje CI prostorová konvergenční studie uzlového modelu a testy energetického rezidua.
 - [x] Existující studie sleduje teplotní profil, polohu/šířku termokliny, výstupní teplotu a uloženou energii.
 - [x] Rozšířen skript na prostorové sítě až 2000 uzlů a samostatnou časovou konvergenci při stejném fyzickém trvání.
-- [ ] Spustit rozšířenou studii v CI, vyhodnotit chyby a stanovit akceptační limity.
-- [ ] Testovat kombinace počtu uzlů a časového kroku; prostorová a časová chyba musí být oddělena.
+- [x] Rozšířená prostorová a časová studie spuštěna v CI; výsledky jsou publikovány v `SAND_BATTERY_GRID_CONVERGENCE_CS.md`.
+- [ ] Stanovit akceptační limity pro různé třídy použití (rychlá simulace vs detailní návrh).
+- [x] Prostorová a časová chyba jsou odděleny v samostatných studiích při stejném fyzickém trvání.
+- [ ] Rozšířit kombinované testy na různé průtoky, geometrie, zrnitosti, teploty a cykly nabíjení/vybíjení.
 - [ ] Zvolit kritéria přijatelné chyby podle použití modelu, ne pouze podle shody uložené energie.
 - [ ] Přidat analytické benchmarky s uzavřeným řešením.
 - [ ] Přidat nezávislé referenční benchmarky z publikací nebo ověřeného softwaru.
@@ -167,7 +169,7 @@ Bod 1 lze označit za dokončený pouze tehdy, když:
 8. Jsou popsány bezpečnostní limity a poruchové stavy. Softwarové safety-checky a předběžná FMEA existují, ale nejsou bezpečnostním PLC ani konstrukčním posouzením.
 9. CI projde na přesném commitu a dokumentace odpovídá implementaci.
 
-**Aktuální stav bodu 1:** rozpracováno. Přidán samostatný ZBS model stagnující vodivosti, křivka vodivosti materiálu s proveniencí, funkce λ_eff(T), šedý radiační model mezi dvěma povrchy, jednofázový LMTD/pinch výměník a ustálený vícevrstvý radiální model izolace; zatím nejsou propojeny s dynamickým teplotním řešičem, protože chybí materiálová křivka vodivosti zrn a validovaný efektivní radiační model pro porézní lože. Teplotně závislé vlastnosti vzduchu jsou integrovány do výpočtu Reynoldsova čísla, Wakao-style přestupu, Ergunovy tlakové ztráty, ventilátorového objemového průtoku a externího elektrického ohřívače. Přenos energie vzduchu je nyní počítán z integrovaného cp(T) a inverze entalpie; pro Nu/Pr/Cdot se zatím používá střední teplota filmu na krok. Pod 300 K se explicitně použije nízkoteplotní cp rozšíření s varováním, nad 1200 K se výpočet odmítne. Jde o screeningový model, nikoli plnohodnotný proměnný profil vlastností podél lože. Poslední potvrzené CI pro kódový stav na commitu `a290289190e885010d875bf8e3ab4ec3c10c8158` je úspěšné (testy, prostorová konvergenční studie, Ruff). Pozdější dokumentační commit `c2dc08191879c1d91a1733677741e2b32d6c4032` přidal rešerši; CI je nutné ověřit i na aktuálním konci větve. Základ `cp(T)`/entalpie, víceuzlový přestup a Ergunova tlaková ztráta existují. Vícevrstvá izolace, teplotně závislé vlastnosti vzduchu, ověřený (lambda_mathrm{eff}(T)), explicitní sálání, ventilátorová křivka a LMTD/pinch výměník dokončeny nejsou. Skutečné materiálové měření a experimentální validace chybí.
+**Aktuální stav bodu 1:** rozpracováno, nikoli uzavřeno. Implementován ZBS stagnující model, zdrojově označená křivka vodivosti částic, výpočet `lambda_eff(T)` a volitelný šedý radiační příspěvek s explicitní mezerou/view factorem. Tyto modely jsou propojeny se samostatným ustáleným radiálním výpočtem pískového lože a vícevrstvé izolace; izolační vrstvy mohou mít konstantní i teplotně závislou vodivost. Přidán samostatný LMTD/pinch výměník, ventilátorová křivka s Ergunovým pracovním bodem, softwarové bezpečnostní kontroly, předběžná FMEA/HAZID a kalibrační CSV šablona. Vzduchové vlastnosti jsou teplotně závislé; přenos energie vzduchu v packed-bed řešiči i elektrickém ohřívači používá integrované `cp(T)` a inverzi entalpie. Pro Nu/Pr/Cdot se zatím používá střední teplota filmu na krok; nízkoteplotní rozšíření pod 300 K je screeningové a nad 1200 K se extrapolace odmítá. Rozšířená prostorová/časová konvergenční studie na jednom scénáři prošla; při 500 uzlech je max. chyba teplotního profilu proti 2000 uzlům 19,62 °C, při 1000 uzlech 4,69 °C a při 1500 uzlech 1,17 °C. Časový krok 0,25 h vykázal max. chybu profilu 0,025 °C proti 0,03125 h v testovaném scénáři. Tyto výsledky jsou numerická konvergence, nikoli fyzikální/experimentální validace. CI běh `47580373574` prošel testy a konvergenční studií, ale Ruff našel osm stylistických chyb; opravy jsou zapsány a probíhá nové CI ověření. Zásadní blokery: chybí měřená křivka `lambda_p(T)` konkrétního filtračního písku, validovaný homogenizovaný model sálání v porézním loži, transientní vazba radiální vodivosti a stěny do packed-bed řešiče, napojení LMTD a ventilátoru do provozní simulace, úplná nezávislá bilance všech architektur a experimentální kalibrace. Bod 1 proto zatím nelze označit za dokončený.
 
 ---
 

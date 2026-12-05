@@ -5,7 +5,10 @@ from dataclasses import dataclass
 from math import isfinite, log
 
 from .sand_properties import SandThermalConductivityCurve
-from .sand_thermal_conductivity import packed_bed_effective_conductivity_at_temperature
+from .sand_thermal_conductivity import (
+    packed_bed_effective_conductivity_at_temperature,
+    packed_bed_effective_conductivity_with_radiation_at_temperature,
+)
 
 
 @dataclass(frozen=True)
@@ -141,6 +144,9 @@ def calculate_sand_bed_cylindrical_heat_loss(
     *,
     air_pressure_pa: float = 101325.0,
     zbs_shape_factor: float = 1.25,
+    radiation_gap_length_m: float | None = None,
+    grain_emissivity: float | None = None,
+    radiation_view_factor: float = 1.0,
 ) -> SandBedCylindricalHeatLossResult:
     """Couple temperature-dependent ZBS bed conduction to multilayer insulation.
 
@@ -161,6 +167,10 @@ def calculate_sand_bed_cylindrical_heat_loss(
         raise ValueError("core temperature must be above ambient")
     if not insulation_layers:
         raise ValueError("At least one insulation layer is required")
+    if (radiation_gap_length_m is None) != (grain_emissivity is None):
+        raise ValueError(
+            "radiation_gap_length_m and grain_emissivity must be provided together"
+        )
 
     lower_bed_temperature_c = max(
         ambient_temperature_c,
@@ -173,13 +183,26 @@ def calculate_sand_bed_cylindrical_heat_loss(
     log_radius_ratio = log(bed_outer_radius_m / inner_radius_m)
 
     def bed_conductivity(mean_temperature_c: float) -> float:
-        return packed_bed_effective_conductivity_at_temperature(
-            particle_conductivity_curve,
-            mean_temperature_c,
-            void_fraction,
-            pressure_pa=air_pressure_pa,
-            shape_factor=zbs_shape_factor,
-        ).effective_conductivity_w_m_k
+        if radiation_gap_length_m is not None and grain_emissivity is not None:
+            result = packed_bed_effective_conductivity_with_radiation_at_temperature(
+                particle_conductivity_curve,
+                mean_temperature_c,
+                void_fraction,
+                radiation_gap_length_m=radiation_gap_length_m,
+                grain_emissivity=grain_emissivity,
+                radiation_view_factor=radiation_view_factor,
+                pressure_pa=air_pressure_pa,
+                shape_factor=zbs_shape_factor,
+            )
+        else:
+            result = packed_bed_effective_conductivity_at_temperature(
+                particle_conductivity_curve,
+                mean_temperature_c,
+                void_fraction,
+                pressure_pa=air_pressure_pa,
+                shape_factor=zbs_shape_factor,
+            )
+        return result.effective_conductivity_w_m_k
 
     def bed_heat_rate(outer_temperature_c: float) -> float:
         mean_temperature_c = 0.5 * (core_temperature_c + outer_temperature_c)

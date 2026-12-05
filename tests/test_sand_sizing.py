@@ -63,6 +63,12 @@ def test_pressure_drop_limit_is_reported_not_silently_ignored():
         maximum_pressure_drop_pa=1,
     ))
     assert any("exceeds" in warning for warning in result.warnings)
+    assert result.status == "PRESSURE_DROP_EXCESSIVE"
+    assert result.bed_only_fan_electric_power_kw == pytest.approx(
+        result.estimated_ideal_fan_electric_power_kw
+    )
+    assert result.user_supplied_utilization_factor == pytest.approx(0.85)
+    assert "NOT_TRANSIENTLY_DELIVERABLE" in result.capacity_basis
 
 
 @pytest.mark.parametrize(

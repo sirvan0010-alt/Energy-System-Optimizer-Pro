@@ -288,3 +288,23 @@ A public desktop release is not ready until all of these are true:
 ## Scope exclusions
 
 Hydrogen, oil-fired/heating-oil boilers, solar-thermal collectors, gas/biogas cogeneration and domestic biogas production remain excluded unless the project owner explicitly changes the scope.
+
+## SANDTHERM-inspired vendor-neutral thermal plant requirements
+
+The competitive benchmark is documented in [`docs/SAND_THERM_COMPETITIVE_BENCHMARK.md`](SAND_THERM_COMPETITIVE_BENCHMARK.md). It adopts general functions, not proprietary construction or unverified vendor claims.
+
+- [ ] Keep SANDTHERM M4 and M5 as separate, versioned `manufacturer_claim` reference configurations; preserve source conflicts (4 vs 5.5 MWh, silica vs proprietary mineral mix, 420 vs 380 °C, 11/12 kW discharge).
+- [ ] Add a vendor-neutral multi-module thermal-plant schema with independent module states and shared auxiliary equipment.
+- [ ] Add multiple charging sources: PV surplus, grid tariff (NT/VT, time-of-use, dynamic) and measured recoverable waste heat.
+- [ ] Add a heat-delivery chain: storage → heat-transfer circuit → heat exchanger → hydraulically separated heating/DHW/process loop.
+- [ ] Model discharge power as a function of storage temperature, return temperature, flow, heat-exchanger approach and auxiliary limits.
+- [ ] Include fan/pump electricity, pressure losses, module sequencing, partial-load behaviour and standby losses in the plant-level energy balance.
+- [ ] Add predictive supervisory dispatch using PV, heat-demand, weather and price forecasts; begin with transparent rules / rolling-horizon optimisation, not unvalidated AI.
+- [ ] Define read-only telemetry contract for temperatures, flow, differential pressure, heater power, auxiliary power, actuator state and sensor quality.
+- [ ] Add protocol gateways for Modbus TCP and OPC UA only after the simulation data contract is stable; later map to Home Assistant, Loxone and Siemens LOGO!/PLC ecosystems.
+- [ ] Add lifecycle monitoring: operating hours, cycles, pressure-drop trend, thermal-gradient alarms, sensor plausibility and maintenance flags.
+- [ ] Add economic breakdown for useful heat: CAPEX by subsystem, charging cost by source/tariff, auxiliary electricity, useful heat, backup fuel, maintenance, NPV and LCOS.
+- [ ] Keep detailed packed-bed simulation separate from fast chronological dispatch; after validation export a versioned reduced-order performance map into the dispatch engine.
+- [ ] Do not use marketing claims (efficiency, capacity, life, payback or price) as default model inputs. Require configuration-specific provenance and uncertainty.
+- [ ] Do not mark the SANDTHERM benchmark as independently validated without time-series measurements and a declared test boundary.
+

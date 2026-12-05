@@ -292,3 +292,28 @@ def test_embedded_tube_coarse_timestep_cannot_overshoot_fluid_temperature():
     assert 20 <= step.sand_temperatures_c[0] <= 500
     assert 20 <= step.fluid_outlet_temperature_c <= 500
     assert abs(step.energy_balance_residual_kwh) < 1e-9
+
+
+
+def test_protected_direct_heater_long_step_respects_hottest_node_sheath_limit():
+    bed = SandBedSpec(
+        sand_mass_kg=10,
+        bed_height_m=0.5,
+        node_count=10,
+        initial_temperature_c=100,
+        maximum_solid_temperature_c=700,
+        allow_quartz_transition_override=True,
+        wall_u_value_w_m2_k=0,
+    )
+    heater = ProtectedDirectHeaterSpec(
+        rated_electrical_power_kw=100,
+        number_of_elements=4,
+        heat_transfer_area_per_element_m2=0.5,
+        overall_heat_transfer_w_m2_k=10000,
+        maximum_sheath_temperature_c=650,
+    )
+    result = simulate_protected_direct_heater_sand_bed(
+        [100], bed, heater, timestep_hours=1.0
+    )
+    assert max(result.final_sand_temperatures_c) <= 650 + 1e-8
+    assert result.steps[0].actual_electrical_power_kw < 100

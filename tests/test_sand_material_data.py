@@ -1,6 +1,5 @@
-from pathlib import Path
-
 import pytest
+from pathlib import Path
 
 from eso.sand_material_data import load_sand_material_property_curves
 

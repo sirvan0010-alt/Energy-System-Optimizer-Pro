@@ -87,11 +87,16 @@ def main() -> None:
         dc_system_loss_fraction=0.14,
         inverter_efficiency_nominal=0.96,
         inverter_efficiency_reference=0.9637,
-        # Close-mount SAPM coefficients are a closer roof-mount comparison
-        # than the generic open-rack defaults; still not identical to SAM.
-        sapm_temperature_a=-2.98,
-        sapm_temperature_b=-0.0471,
-        sapm_delta_t_c=1.0,
+        # Align the model families with PVWatts V8: Perez transposition and
+        # NOCT 49 C for fixed roof mount. SAM still includes additional
+        # module/IAM/spectral effects not yet represented in this pvlib model.
+        transposition_model="perez",
+        temperature_model="noct_sam",
+        noct_c=49.0,
+        module_efficiency=0.19,
+        transmittance_absorptance=0.9,
+        array_height=1,
+        mount_standoff_inches=4.0,
     )
     pvlib_result = simulate_pv_pvwatts(tmy, pvlib_spec)
     pvlib_ac = [float(value) for value in pvlib_result.hourly["ac_power_w"]]
@@ -128,6 +133,21 @@ def main() -> None:
         raise RuntimeError("Non-finite output from SAM or pvlib")
 
     errors = [pv - sam for pv, sam in zip(pvlib_ac, sam_ac)]
+    pvlib_tcell = [float(value) for value in pvlib_result.hourly["cell_temperature_c"]]
+    sam_tcell = [float(value) for value in sam_output.get("tcell", [])]
+    tcell_metrics = None
+    if len(sam_tcell) == 8760:
+        tcell_errors = [pv - sam for pv, sam in zip(pvlib_tcell, sam_tcell)]
+        tcell_abs = [abs(value) for value in tcell_errors]
+        tcell_metrics = {
+            "mae_c": mean(tcell_abs),
+            "rmse_c": math.sqrt(mean(value * value for value in tcell_errors)),
+            "max_absolute_c": max(tcell_abs),
+            "mean_signed_c": mean(tcell_errors),
+        }
+    pvlib_dc = [float(value) for value in pvlib_result.hourly["dc_power_w"]]
+    dc_errors = [pv - sam for pv, sam in zip(pvlib_dc, sam_dc)]
+    dc_abs = [abs(value) for value in dc_errors]
     absolute = [abs(value) for value in errors]
     try:
         hourly_correlation = correlation(pvlib_ac, sam_ac)
@@ -158,7 +178,8 @@ def main() -> None:
             "azimuth_degrees": 180.0,
             "aggregate_system_losses_percent": 14.0,
             "albedo": 0.2,
-            "pvlib_temperature_model": "SAPM close-mount glass/glass (a=-2.98, b=-0.0471, deltaT=1 C)",
+            "pvlib_transposition_model": "Perez 1990",
+            "pvlib_temperature_model": "SAM NOCT (T_noct=49 C, module efficiency=0.19, tau-alpha=0.9, array height=1, standoff=4 in)",
             "sam_array_type": "fixed roof mount",
             "sam_module_type": "standard",
         },
@@ -172,6 +193,16 @@ def main() -> None:
                 100.0 * (pvlib_result.annual_ac_energy_kwh - sam_annual) / sam_annual
                 if sam_annual else None
             ),
+        },
+        "intermediate_comparison": {
+            "cell_temperature_pvlib_minus_sam": tcell_metrics,
+            "dc_power_w_pvlib_minus_sam": {
+                "mae": mean(dc_abs),
+                "rmse": math.sqrt(mean(value * value for value in dc_errors)),
+                "max_absolute": max(dc_abs),
+                "mean_signed": mean(dc_errors),
+            },
+            "sam_transmitted_poa_available": "tpoa" in sam_output,
         },
         "hourly_ac_power_error_w_pvlib_minus_sam": {
             "mae": mean(absolute),

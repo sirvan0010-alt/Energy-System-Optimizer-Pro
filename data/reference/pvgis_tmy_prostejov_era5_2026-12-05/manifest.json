@@ -17,8 +17,8 @@
   "archive_part_prefix": "raw_response.json.part",
   "reconstruction": "Concatenate part001 through part005 in ascending numeric order without separators.",
   "tmy_hours": 8760,
-  "first_source_timestamp": "2015-01-01 00:00:00",
-  "last_source_timestamp": "2023-12-31 23:00:00",
+  "first_source_timestamp": "2021-01-01 00:00:00",
+  "last_source_timestamp": "2019-12-31 23:00:00",
   "irradiance_source": "ERA5",
   "time_offset": "-30:00.0",
   "source_years": {

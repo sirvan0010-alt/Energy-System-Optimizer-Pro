@@ -10,7 +10,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil, exp, isfinite, pi
 
-from .air_properties import AirProperties, air_properties_at_temperature
+from .air_properties import (
+    AirProperties,
+    air_properties_at_temperature,
+    air_specific_enthalpy_j_kg,
+    air_temperature_from_specific_enthalpy_k,
+)
 from .sand_properties import SandHeatCapacityCurve
 
 
@@ -505,7 +510,24 @@ def simulate_sand_bed(
                         * (air_temperature_substep - temperature)
                         * effectiveness
                     )
-                    air_temperature_substep -= heat_w / air_capacity_rate_w_k
+                    if spec.use_temperature_dependent_air_properties:
+                        current_air_enthalpy = air_specific_enthalpy_j_kg(
+                            air_temperature_substep + 273.15,
+                            allow_low_temperature_extension=True,
+                        )
+                        target_air_enthalpy = (
+                            current_air_enthalpy - heat_w / exchange_flow
+                        )
+                        air_temperature_substep = (
+                            air_temperature_from_specific_enthalpy_k(
+                                target_air_enthalpy,
+                                allow_low_temperature_extension=True,
+                            ) - 273.15
+                        )
+                    else:
+                        air_temperature_substep -= (
+                            heat_w / air_capacity_rate_w_k
+                        )
                     heat_kwh = heat_w * substep_seconds / 3_600_000.0
                 else:
                     heat_kwh = 0.0
@@ -534,20 +556,50 @@ def simulate_sand_bed(
                 wall_loss_kwh += wall_kwh
             solid = next_solid
             if exchange_flow > 0:
-                air_heat_from_inlet_kwh += (
-                    exchange_flow * air_cp_j_kg_k
-                    * (inlet - air_temperature_substep)
-                    * substep_seconds / 3_600_000.0
-                )
+                if spec.use_temperature_dependent_air_properties:
+                    inlet_enthalpy = air_specific_enthalpy_j_kg(
+                        inlet + 273.15,
+                        allow_low_temperature_extension=True,
+                    )
+                    outlet_enthalpy = air_specific_enthalpy_j_kg(
+                        air_temperature_substep + 273.15,
+                        allow_low_temperature_extension=True,
+                    )
+                    air_heat_from_inlet_kwh += (
+                        exchange_flow * (inlet_enthalpy - outlet_enthalpy)
+                        * substep_seconds / 3_600_000.0
+                    )
+                else:
+                    air_heat_from_inlet_kwh += (
+                        exchange_flow * air_cp_j_kg_k
+                        * (inlet - air_temperature_substep)
+                        * substep_seconds / 3_600_000.0
+                    )
                 air_temperature = air_temperature_substep
 
         # Report the interval-average outlet temperature, not merely the
         # final internal substep's outlet temperature.
         if exchange_flow > 0:
-            air_temperature = inlet - (
-                air_heat_from_inlet_kwh * 3_600_000.0
-                / (exchange_flow * air_cp_j_kg_k * dt_seconds)
-            )
+            if spec.use_temperature_dependent_air_properties:
+                mean_outlet_enthalpy = (
+                    air_specific_enthalpy_j_kg(
+                        inlet + 273.15,
+                        allow_low_temperature_extension=True,
+                    )
+                    - air_heat_from_inlet_kwh * 3_600_000.0
+                    / (exchange_flow * dt_seconds)
+                )
+                air_temperature = (
+                    air_temperature_from_specific_enthalpy_k(
+                        mean_outlet_enthalpy,
+                        allow_low_temperature_extension=True,
+                    ) - 273.15
+                )
+            else:
+                air_temperature = inlet - (
+                    air_heat_from_inlet_kwh * 3_600_000.0
+                    / (exchange_flow * air_cp_j_kg_k * dt_seconds)
+                )
         stored_after = sum(node_stored_energy_kwh(temperature) for temperature in solid)
         storage_change = stored_after - stored_before
         residual = air_heat_from_inlet_kwh - wall_loss_kwh - storage_change

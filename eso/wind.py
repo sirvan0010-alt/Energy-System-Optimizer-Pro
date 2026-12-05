@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from math import isfinite
 
 
@@ -90,7 +91,7 @@ def _interpolate_power(speed: float, curve: tuple[tuple[float, float], ...],
                        cut_in: float, cut_out: float) -> float:
     if speed < cut_in or speed >= cut_out:
         return 0.0
-    for (v0, p0), (v1, p1) in zip(curve, curve[1:]):
+    for (v0, p0), (v1, p1) in pairwise(curve):
         if v0 <= speed <= v1:
             fraction = (speed - v0) / (v1 - v0)
             return p0 + fraction * (p1 - p0)

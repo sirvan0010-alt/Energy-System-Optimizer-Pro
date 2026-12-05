@@ -71,7 +71,7 @@ def run_case(
             }
         )
     battery = BatteryConfig(**common)
-    frame, total_pv_wh, _summary, replacements, _degradation = simulate_energy_balance(
+    frame, _total_pv_wh, _summary, replacements, _degradation = simulate_energy_balance(
         pv_dc=pv_dc,
         houseload=load,
         battery_config=battery,
@@ -89,6 +89,30 @@ def run_case(
     charge_column = "PV_AC_To_Battery" if coupling == "ac" else "PV_DC_To_Battery"
     charge_wh = float(frame[charge_column].sum())
     discharge_wh = float(frame["Battery_AC_To_Load"].sum())
+
+    # Reconcile PV energy at the correct electrical boundaries. In DC
+    # coupling, PV can charge the battery before the PV inverter; in AC
+    # coupling it passes through the PV inverter before the battery inverter.
+    pv_dc_wh = float(frame["PV_DC"].sum())
+    pv_dc_to_battery_wh = float(frame["PV_DC_To_Battery"].sum())
+    pv_dc_to_inverter_wh = float(frame["PV_DC_To_Inverter"].sum())
+    pv_dc_curtailed_wh = float(frame["PV_DC_Curtailed"].sum())
+    pv_dc_residual_wh = pv_dc_wh - pv_dc_to_battery_wh - pv_dc_to_inverter_wh - pv_dc_curtailed_wh
+
+    pv_ac_to_load_wh = float(frame["PV_AC_To_Load"].sum())
+    pv_ac_export_wh = float(frame["PV_AC_Export"].sum())
+    pv_ac_to_battery_wh = float(frame["PV_AC_To_Battery"].sum())
+    pv_inverter_loss_wh = float(frame["PV_Direct_Inverter_Loss"].sum())
+    pv_ac_output_wh = pv_ac_to_load_wh + pv_ac_export_wh + pv_ac_to_battery_wh
+    pv_inverter_residual_wh = (
+        pv_dc_to_inverter_wh - pv_ac_output_wh - pv_inverter_loss_wh
+    )
+    if abs(pv_dc_residual_wh) > max(1e-5, pv_dc_wh * 1e-8):
+        raise RuntimeError(f"{coupling} PV DC energy balance residual is {pv_dc_residual_wh:.6f} Wh")
+    if abs(pv_inverter_residual_wh) > max(1e-5, pv_dc_to_inverter_wh * 1e-8):
+        raise RuntimeError(
+            f"{coupling} PV inverter energy balance residual is {pv_inverter_residual_wh:.6f} Wh"
+        )
     if charge_wh <= 0.0:
         raise RuntimeError(f"{coupling} battery did not charge in the test profile")
     if discharge_wh <= 0.0:
@@ -115,8 +139,18 @@ def run_case(
     return {
         "coupling": coupling,
         "steps": int(len(frame)),
-        "pv_ac_energy_kwh": float(total_pv_wh / 1000.0),
-        "battery_charge_path_energy_kwh": charge_wh / 1000.0,
+        "pv_dc_generation_kwh": pv_dc_wh / 1000.0,
+        "pv_dc_to_battery_kwh": pv_dc_to_battery_wh / 1000.0,
+        "pv_dc_to_inverter_kwh": pv_dc_to_inverter_wh / 1000.0,
+        "pv_dc_curtailed_kwh": pv_dc_curtailed_wh / 1000.0,
+        "pv_inverter_ac_output_kwh": pv_ac_output_wh / 1000.0,
+        "pv_ac_to_load_kwh": pv_ac_to_load_wh / 1000.0,
+        "pv_ac_export_kwh": pv_ac_export_wh / 1000.0,
+        "pv_ac_to_battery_kwh": pv_ac_to_battery_wh / 1000.0,
+        "pv_dc_balance_residual_wh": pv_dc_residual_wh,
+        "pv_inverter_balance_residual_wh": pv_inverter_residual_wh,
+        "battery_charge_path_input_kwh": charge_wh / 1000.0,
+        "battery_charge_path_side": "AC" if coupling == "ac" else "DC",
         "battery_ac_discharge_energy_kwh": discharge_wh / 1000.0,
         "soc_usable_window_min_pct": float(np.min(soc_window) * 100.0),
         "soc_usable_window_max_pct": float(np.max(soc_window) * 100.0),

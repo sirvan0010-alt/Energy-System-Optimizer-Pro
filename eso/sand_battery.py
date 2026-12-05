@@ -323,7 +323,7 @@ def simulate_sand_bed(
                 energy_kwh * 3_600_000.0 / node_mass,
                 spec.ambient_temperature_c,
                 lower_temperature_c=-20.0,
-                upper_temperature_c=716.0,
+                upper_temperature_c=1400.0,
             )
         return spec.ambient_temperature_c + energy_kwh / node_capacity_kwh_per_k
 

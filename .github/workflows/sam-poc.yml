@@ -1,0 +1,36 @@
+name: Optional SAM PySAM smoke test
+
+on:
+  push:
+    branches:
+      - feat/multi-technology-storage-core
+    paths:
+      - "integrations/sam/**"
+      - ".github/workflows/sam-poc.yml"
+  pull_request:
+    paths:
+      - "integrations/sam/**"
+      - ".github/workflows/sam-poc.yml"
+  workflow_dispatch:
+
+jobs:
+  pysam-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+      - name: Install optional PySAM engine
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r integrations/sam/requirements.txt
+      - name: Syntax-check optional integration scripts
+        run: python -m py_compile integrations/sam/battery_smoke.py integrations/sam/compare_eso_battery.py integrations/sam/pvwatts_smoke.py
+      - name: Run SSC battery smoke test
+        run: python integrations/sam/battery_smoke.py
+      - name: Run PVWatts V8 smoke test
+        run: python integrations/sam/pvwatts_smoke.py
+      - name: Compare SAM and ESO battery SOC trajectories
+        run: python integrations/sam/compare_eso_battery.py

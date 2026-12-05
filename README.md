@@ -21,13 +21,13 @@ Confirmed location drives the climate/resource assessment: solar irradiation, te
 
 ## 100% renewable and off-grid design
 
-A dedicated mode will evaluate fully off-grid and 100% renewable operational-energy scenarios. The user chooses whether the optimizer may consider PV, solar thermal, wind, micro-hydro, sustainable biomass/biogas, LFP/Li-ion and other batteries, hot-water tanks, sand/high-temperature storage, hydrogen, heat pumps, EV flexibility and other validated technologies.
+A dedicated mode will evaluate fully off-grid and 100% renewable operational-energy scenarios. The user chooses whether the optimizer may consider PV, wind, micro-hydro, sustainable solid biomass, LFP/Li-ion and other batteries, hot-water tanks, sand/high-temperature storage, heat pumps, EV flexibility and other validated technologies. Hydrogen, oil-fired boilers, solar-thermal collectors and cogeneration (including biogas CHP) are out of scope.
 
 The engine must size the combination and test chronological multi-year weather, winter low-resource periods, storage limits, equipment outages and user-selected resilience periods. It must distinguish annual renewable share, annual self-sufficiency, hourly autonomy, critical-load autonomy, outage endurance and dependence on delivered fuels. Annual exports cannot be treated as if they were physically stored for winter.
 
 ## Project status
 
-**Early development / foundation stage.** A first runnable Streamlit configurator and transparent annual screening engine are available. Location-aware resource assessment, chronological simulation and the full off-grid optimizer are planned; they are not yet implemented. This is not a certified engineering design tool.
+**Early development / experimental simulation stage.** The Streamlit configurator and annual screening engine remain the main project workflow. A separate **Storage Laboratory** page now exposes water-tank sizing and a single-node hourly temperature simulation, sand thermal-capacity sizing and illustrative battery-chemistry presets. The Python library also contains experimental chronological battery and sand storage, a single-node hot-water tank, wind power-curve generation, heat-pump/electric-boiler/LPG screening models and an integrated PV+wind/battery/grid/thermal dispatch with separate electrical and thermal balance diagnostics. The integrated dispatcher is a library API, not yet connected to the main project configurator. These models are accounting-tested screening models, not yet physically validated engineering models. This is not a certified engineering design tool.
 
 ## Core principles
 
@@ -42,10 +42,10 @@ The engine must size the combination and test chronological multi-year weather, 
 
 ## Planned technology coverage
 
-- Generation: PV, solar thermal, small wind, micro-hydro where a real resource exists, sustainable biomass/biogas CHP and grid import/export.
+- Generation: PV, small wind, micro-hydro where a real resource exists, sustainable biomass heat and grid import/export. Cogeneration and solar-thermal collectors are out of scope.
 - Electrical storage: LFP/Li-ion, sodium-ion and other technologies when validated data is available.
 - Thermal storage: hot-water tanks, building thermal mass, phase-change storage and high-temperature/sand storage.
-- Long-duration storage: hydrogen and other validated options with all conversion losses represented.
+- Long-duration storage: seasonal thermal storage and other validated options with all conversion losses represented.
 - Heating/cooling: air-, ground- and water-source heat pumps, boilers, direct electric heating, biomass and hybrid systems.
 - Mobility: EV charging, flexible charging and V2H/V2G where the vehicle, charger and local rules support it.
 - Automation: Loxone, Siemens LOGO!/S7 and other PLCs, Home Assistant, Modbus, MQTT and vendor APIs.
@@ -60,7 +60,7 @@ A technology being listed does not mean it is automatically suitable or commerci
 - **Time-series engine:** weather, load, generation, storage and dispatch simulation.
 - **Optimizer:** multi-objective sizing and operation; compare cost, autonomy, resilience and emissions.
 - **Catalog:** versioned technology records with source, date, geography and confidence.
-- **Automation planner:** control topology, interfaces, points list, operating modes and safe fallback recommendations.
+- **Smart building / HEMS planner:** Loxone, Siemens LOGO!/S7, Home Assistant and generic PLC/EMS options; Czech NT/VT (HDO) and supplier price modelling; schedules for heat, DHW, batteries, EVs and flexible loads; building comfort, ventilation, shading, peak limiting and safe fallback recommendations.
 - **Reports:** comparison of scenarios, bills of materials, assumptions, energy balances and limitations.
 
 The first prototype uses Python and deliberately transparent calculations. PyPSA, pvlib and other specialist libraries can be integrated behind stable interfaces after their suitability and licensing are verified.
@@ -72,9 +72,15 @@ The first prototype uses Python and deliberately transparent calculations. PyPSA
 - [Off-grid and 100% renewable independence](docs/OFFGRID_INDEPENDENCE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Technology catalog data policy](docs/TECHNOLOGY_CATALOG.md)
+- [Thermal technology and component catalog](docs/THERMAL_TECHNOLOGY_CATALOG.md)
+- [Wind generation model and simulator](docs/WIND_GENERATION_MODEL.md)
+- [Shared simulation model contract](docs/MODEL_CONTRACT.md)
+- [Integrated electrical and thermal dispatch](docs/INTEGRATED_DISPATCH_MODEL.md)
 - [Automation planner](docs/AUTOMATION_PLANNER.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Getting started](docs/GETTING_STARTED.md)
+- [Getting started (developer prototype)](docs/GETTING_STARTED.md)
+- Storage Laboratory: open the **Laboratoř akumulace energie** page in the Streamlit navigation.
+- [Desktop distribution and dependency-free release strategy](docs/DISTRIBUTION.md)
 
 ## Quick start
 
@@ -86,7 +92,7 @@ See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md). In brief:
 
 ## Current prototype limitations
 
-The current calculation is an annual screening balance, not an hourly simulation. It does not yet retrieve location-based climate data, optimize equipment sizes, calculate battery dispatch, model wind generation, size heat pumps from design heat loss, calculate outage autonomy or produce deployable automation logic. Generic defaults are illustrative only.
+The main Streamlit project screen still reports an annual screening balance. The separate Storage Laboratory connects selected tank-sizing, single-node water-temperature simulation, sand-sizing and battery-preset functions to a basic UI; it is not yet a full project-level chronological simulator. The integrated dispatch remains an experimental library API. It supports PV and wind interval-energy profiles, battery, grid/outage dispatch, heat pump, electric boiler, LPG boiler and lumped water/sand stores; it does not yet include timestamp-aware weather, PV resource ingestion or detailed building/hydraulic models. The finite size search is a transparent candidate grid search, not a global optimizer or lifecycle financial model. Location-based weather ingestion, PV generation modelling, heat-pump sizing, multi-year off-grid validation, manufacturer-specific battery ageing, detailed sand thermal gradients, detailed tank stratification and hydraulic engineering and deployable automation remain unimplemented. Generic defaults are illustrative only.
 
 ## Disclaimer
 

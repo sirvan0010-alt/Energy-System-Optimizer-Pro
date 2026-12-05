@@ -1,0 +1,202 @@
+schema_version: "1.0"
+catalog_id: thermal_components
+status: domain_catalog_simulation_not_yet_implemented
+scope: residential_and_small_premises_first
+excluded: [hydrogen_all_forms, oil_fired_boiler, solar_thermal_collectors, gas_cogeneration, biogas_cogeneration, domestic_biogas_production]
+port_carriers: [electricity_ac, electricity_dc, fuel_natural_gas, fuel_lpg, fuel_wood, fuel_pellets, fuel_wood_chips, ambient_air, air, water, brine, heat, cooling, dhw]
+components:
+  - id: hp_air_air
+    name: Heat pump air-to-air
+    role: converter
+    inputs: [electricity_ac, ambient_air]
+    outputs: [air, cooling]
+    requirements: [capacity_map, cop_eer_map, defrost, modulation_limits]
+  - id: hp_air_water
+    name: Heat pump air-to-water
+    role: converter
+    inputs: [electricity_ac, ambient_air]
+    outputs: [water, cooling]
+    requirements: [capacity_map, cop_map, defrost, flow_limits, leaving_water_temperature]
+  - id: hp_ground_water
+    name: Heat pump ground-to-water
+    role: converter
+    inputs: [electricity_ac, brine]
+    outputs: [water, cooling]
+    requirements: [capacity_map, cop_map, source_loop_limits, flow_limits]
+  - id: hp_water_water
+    name: Heat pump water-to-water
+    role: converter
+    inputs: [electricity_ac, water]
+    outputs: [water, cooling]
+    requirements: [capacity_map, cop_map, source_availability, flow_limits]
+  - id: electric_boiler
+    name: Electric boiler
+    role: converter
+    inputs: [electricity_ac]
+    outputs: [water]
+    requirements: [rated_power, efficiency, modulation_or_stages, temperature_limits]
+  - id: resistance_heater
+    name: Electric resistance heater
+    role: converter
+    inputs: [electricity_ac]
+    outputs: [heat]
+    requirements: [rated_power, efficiency, explicit_thermal_coupling]
+  - id: gas_boiler
+    name: Natural gas boiler
+    role: converter
+    inputs: [fuel_natural_gas, electricity_ac, ambient_air]
+    outputs: [water]
+    requirements: [fuel_lhv_or_hhv, efficiency_curve, modulation, standby_losses]
+  - id: lpg_boiler
+    name: LPG boiler
+    role: converter
+    inputs: [fuel_lpg, electricity_ac, ambient_air]
+    outputs: [water]
+    requirements: [fuel_lhv_or_hhv, efficiency_curve, modulation, fuel_supply_constraints]
+  - id: wood_boiler
+    name: Wood boiler
+    role: converter
+    inputs: [fuel_wood, ambient_air]
+    outputs: [water]
+    requirements: [moisture_content, fuel_energy_basis, batch_burn_curve, buffer_requirements]
+  - id: pellet_boiler
+    name: Pellet boiler
+    role: converter
+    inputs: [fuel_pellets, electricity_ac, ambient_air]
+    outputs: [water]
+    requirements: [fuel_quality, efficiency_curve, modulation, ignition_and_standby_power]
+  - id: wood_chip_boiler
+    name: Wood-chip boiler
+    role: converter
+    inputs: [fuel_wood_chips, electricity_ac, ambient_air]
+    outputs: [water]
+    requirements: [moisture_content, fuel_quality, feed_limits, efficiency_curve]
+  - id: fireplace_air
+    name: Air fireplace insert or stove
+    role: converter
+    inputs: [fuel_wood, ambient_air]
+    outputs: [air, heat]
+    requirements: [batch_burn_curve, room_output, combustion_air]
+  - id: fireplace_hydronic
+    name: Hydronic fireplace insert
+    role: converter
+    inputs: [fuel_wood, ambient_air]
+    outputs: [water, heat]
+    requirements: [water_room_output_split, minimum_flow, buffer_and_overheat_constraints]
+  - id: district_heat_interface
+    name: District heating interface
+    role: source_interface
+    inputs: [water]
+    outputs: [water]
+    requirements: [supply_return_temperatures, available_power, tariff, heat_exchanger_ua]
+  - id: waste_heat_recovery
+    name: Waste heat recovery
+    role: converter
+    inputs: [heat, electricity_ac]
+    outputs: [water, air, heat]
+    requirements: [source_temperature_profile, availability, exchanger_ua, auxiliary_power]
+  - id: ventilation_heat_recovery
+    name: Ventilation heat recovery
+    role: heat_recovery
+    inputs: [air, electricity_ac]
+    outputs: [air]
+    requirements: [sensible_effectiveness, latent_effectiveness, frost_protection, fan_power]
+  - id: ventilation_post_heater
+    name: Ventilation post-heater
+    role: converter
+    inputs: [electricity_ac, water, air]
+    outputs: [air]
+    requirements: [rated_power, airflow, inlet_outlet_temperature, control_limits]
+storage:
+  - id: dhw_cylinder
+    name: Domestic hot water cylinder
+    ports: [water, dhw]
+    state: [node_temperatures_or_mean_temperature, stored_energy_kwh_th]
+    requirements: [draw_profile, cold_water_temperature, standing_losses, hygiene_constraints]
+  - id: buffer_tank
+    name: Buffer or thermal accumulator
+    ports: [water]
+    state: [node_temperatures_or_stored_energy_kwh_th]
+    requirements: [charge_discharge_limits, standing_losses, mixing, stratification_optional]
+  - id: stratified_water_tank
+    name: Stratified water tank
+    ports: [water]
+    state: [node_temperatures]
+    requirements: [multi_node_balance, conduction, inlet_mixing, inversion_mixing, heat_exchanger_ports]
+  - id: building_thermal_mass
+    name: Building thermal mass
+    ports: [heat]
+    state: [effective_temperature, stored_energy_kwh_th]
+    requirements: [effective_capacity, envelope_losses, comfort_bounds]
+  - id: sand_thermal_store
+    name: Sand thermal store
+    ports: [heat]
+    state: [mean_temperature, stored_energy_kwh_th]
+    requirements: [mass, heat_capacity, geometry, standing_losses, heat_transfer_limits]
+    maturity: screening_only
+  - id: pcm_store
+    name: Phase change material store
+    ports: [heat]
+    state: [enthalpy, phase_fraction]
+    requirements: [enthalpy_temperature_curve, phase_change_range, hysteresis_if_applicable]
+loads:
+  - id: hydronic_underfloor
+    name: Hydronic underfloor heating
+    carrier: water
+    requirements: [supply_return_temperature, flow, emitter_curve, floor_temperature_limit, room_demand]
+  - id: electric_underfloor
+    name: Electric underfloor heating
+    carrier: electricity_ac
+    requirements: [installed_w_per_m2, zone_area, thermal_mass, thermostat_schedule]
+  - id: hydronic_radiator
+    name: Hydronic radiator
+    carrier: water
+    requirements: [emitter_curve, design_temperatures, flow, room_demand]
+  - id: electric_radiator
+    name: Electric radiator or panel
+    carrier: electricity_ac
+    requirements: [rated_power, zone, thermostat_schedule]
+  - id: fan_coil
+    name: Hydronic fan coil
+    carrier: water
+    auxiliary_inputs: [electricity_ac]
+    outputs: [air]
+    requirements: [water_temperatures, water_flow, airflow, fan_power, sensible_latent_output]
+  - id: warm_air_distribution
+    name: Warm air distribution or air handler
+    carrier: air
+    auxiliary_inputs: [electricity_ac]
+    requirements: [airflow, temperature_rise, fan_power, duct_losses]
+  - id: wall_heating
+    name: Wall heating
+    carrier: water_or_electricity_by_variant
+    requirements: [active_area, surface_temperature_limits, output_curve]
+  - id: radiant_ceiling
+    name: Radiant ceiling
+    carrier: water_or_electricity_by_variant
+    requirements: [active_area, surface_temperature_limits, output_curve]
+  - id: ventilation_supply_load
+    name: Ventilation supply-air heating or cooling
+    carrier: air
+    requirements: [airflow, outdoor_and_target_temperature, schedule]
+  - id: dhw_draw
+    name: Domestic hot water draw
+    carrier: dhw
+    requirements: [draw_profile, cold_water_temperature, delivery_temperature]
+  - id: swimming_pool
+    name: Swimming pool heating
+    carrier: water
+    requirements: [pool_volume, cover, evaporation, ambient_conditions, target_temperature]
+  - id: process_heat
+    name: Process heat or drying
+    carrier: explicitly_typed_heat_medium
+    requirements: [temperature, power_time_profile, return_conditions, interruption_limits]
+connection_rules:
+  - Air-to-air heat pump cannot connect directly to hydronic floor heating or DHW tank.
+  - Hydronic heat pumps may connect to compatible hydronic circuits or tank heat exchangers.
+  - Electric resistance devices require explicit thermal coupling.
+  - Hydronic fan coils require water-side, air-side and auxiliary electrical interfaces.
+  - Thermal storage has finite state, power limits and standing losses.
+  - Connections require compatible carriers, directions, units and operating ranges.
+selection_modes: [AUTO, PREFER, REQUIRED, EXISTING, EXCLUDE]
+common_outputs: [electric_input_kw_e, electric_energy_kwh_e, fuel_input_with_unit, useful_heat_kw_th, useful_heat_kwh_th, losses_kw, operating_state, unmet_demand, balance_residual]

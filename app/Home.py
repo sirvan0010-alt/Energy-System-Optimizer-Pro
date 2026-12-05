@@ -1,6 +1,7 @@
 import streamlit as st
-from eso.config import ProjectConfig, TechnologySelection, AutomationSelection
+
 from eso.analysis import analyze_project
+from eso.config import AutomationSelection, ProjectConfig, TechnologySelection
 
 st.set_page_config(page_title="Energy System Optimizer Pro", page_icon="⚡", layout="wide")
 st.title("Energy System Optimizer Pro")
@@ -32,7 +33,6 @@ technology_labels = {
     "Vodní akumulační nádrž": "hot_water_storage", "Písková / vysokoteplotní akumulace": "sand_storage",
     "Chytré nabíjení elektromobilu": "ev_smart_charging", "V2H / V2G": "v2h",
     "Biomasa jako záložní zdroj": "biomass_backup", "Mikrovodní zdroj": "micro_hydro",
-    "Vodíkové úložiště": "hydrogen",
 }
 cols = st.columns(2)
 selections = {}

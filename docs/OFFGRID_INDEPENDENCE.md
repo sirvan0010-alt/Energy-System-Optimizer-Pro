@@ -39,7 +39,6 @@ Technology families include:
 - Sodium-ion and other validated stationary battery chemistries.
 - Lead-acid and flow batteries where relevant.
 - Inverters, rectifiers, DC/DC converters and backup generators.
-- Hydrogen chain: electrolyzer, storage, fuel cell or generator, compression and conversion losses.
 - EV smart charging and V2H/V2G only when the exact vehicle, charger, firmware, grid rules and warranty support bidirectional operation.
 
 ### Thermal storage and heating
@@ -121,7 +120,6 @@ Do not promise mathematical proof of a global optimum unless the solver and form
 - Required inverter, charger, generator and heat-pump peak powers.
 - Battery usable capacity, power limits, degradation and replacement schedule.
 - Thermal-store volume / mass, temperature range, losses and discharge limits.
-- Hydrogen conversion chain and round-trip efficiency, if selected.
 - Backup strategy, load-shedding tiers and outage endurance.
 - Total lifecycle cost and sensitivity to weather, prices and equipment life.
 - Explicit reasons for rejected or infeasible technologies.

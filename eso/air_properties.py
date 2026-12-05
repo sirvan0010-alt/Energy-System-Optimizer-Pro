@@ -104,3 +104,68 @@ def air_properties_at_temperature(
         thermal_conductivity_w_m_k=conductivity,
         source_temperature_clamped=clamped,
     )
+
+
+
+def air_specific_enthalpy_j_kg(
+    temperature_k: float,
+    *,
+    allow_low_temperature_extension: bool = False,
+) -> float:
+    """Integrate the tabulated cp(T) curve relative to 300 K.
+
+    Below 300 K, an optional short-range constant-cp extension is available
+    and must be treated as an explicit screening approximation. Above 1200 K
+    the function always rejects the input.
+    """
+    if not isfinite(temperature_k) or temperature_k <= 0:
+        raise ValueError("temperature_k must be finite and > 0")
+    if temperature_k > _AIR_TABLE[-1][0]:
+        raise ValueError("Air enthalpy source ends at 1200 K")
+    if temperature_k < _AIR_TABLE[0][0]:
+        if not allow_low_temperature_extension:
+            raise ValueError("Air enthalpy table starts at 300 K")
+        cp_reference = _AIR_TABLE[0][2]
+        return cp_reference * (temperature_k - _AIR_TABLE[0][0])
+
+    enthalpy = 0.0
+    for left, right in zip(_AIR_TABLE, _AIR_TABLE[1:]):
+        if temperature_k >= right[0]:
+            enthalpy += 0.5 * (left[2] + right[2]) * (right[0] - left[0])
+            continue
+        if temperature_k > left[0]:
+            fraction = (temperature_k - left[0]) / (right[0] - left[0])
+            cp_at_temperature = left[2] + fraction * (right[2] - left[2])
+            enthalpy += 0.5 * (left[2] + cp_at_temperature) * (
+                temperature_k - left[0]
+            )
+        break
+    return enthalpy
+
+
+def air_temperature_from_specific_enthalpy_k(
+    enthalpy_j_kg: float,
+    *,
+    allow_low_temperature_extension: bool = False,
+) -> float:
+    """Invert the tabulated dry-air enthalpy curve by bounded bisection."""
+    if not isfinite(enthalpy_j_kg):
+        raise ValueError("enthalpy_j_kg must be finite")
+    if enthalpy_j_kg < 0:
+        if not allow_low_temperature_extension:
+            raise ValueError("Negative reference enthalpy requires low-temperature extension")
+        cp_reference = _AIR_TABLE[0][2]
+        return _AIR_TABLE[0][0] + enthalpy_j_kg / cp_reference
+
+    maximum_enthalpy = air_specific_enthalpy_j_kg(_AIR_TABLE[-1][0])
+    if enthalpy_j_kg > maximum_enthalpy:
+        raise ValueError("Air enthalpy is outside the 300–1200 K source range")
+    low = _AIR_TABLE[0][0]
+    high = _AIR_TABLE[-1][0]
+    for _ in range(80):
+        midpoint = 0.5 * (low + high)
+        if air_specific_enthalpy_j_kg(midpoint) < enthalpy_j_kg:
+            low = midpoint
+        else:
+            high = midpoint
+    return 0.5 * (low + high)

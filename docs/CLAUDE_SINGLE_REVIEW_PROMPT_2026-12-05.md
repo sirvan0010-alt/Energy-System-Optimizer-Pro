@@ -6,8 +6,8 @@ Jsi nezávislý seniorní reviewer energetického modelování, fyzikálních si
 - Repo: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro
 - Větev: feat/multi-technology-storage-core
 - PR #1: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/pull/1 (open, draft; neslučovat)
-- Aktuální head při přípravě zadání: f58b597b90b996f4c22ea07a647a83372ec92c8b
-- Zásadní dokument: docs/TECHNICAL_INTEGRATION_PLAN.md
+- Aktuální head při přípravě zadání: e8a7072d1754e1beca0322f83c27317108b0f24e
+- Zásadní dokument: docs/TECHNICAL_INTEGRATION_PLAN.md\nNový konsolidovaný audit a rozhodnutí: docs/ENGINE_AUDIT_DECISIONS_2026-12-05.md
 - Detailní předání: docs/AI_HANDOFF.md
 - Audit: docs/ENGINE_INTEGRATION_AUDIT_2026-12-05.md
 - POC výsledky: integrations/sam/POC_RESULTS.md, integrations/sam/PVWATTS_POC_RESULTS.md, docs/BREOS_POC_RESULTS_2026-12-05.md
@@ -62,3 +62,6 @@ Odpověz jako jeden ucelený nezávislý audit. Konkrétně:
 - Buď přísný. Lepší je doporučit zjednodušení nebo vyřazení kandidáta než rozšiřovat projekt bez důkazu.
 
 Výstup má být v češtině nebo angličtině, strukturovaný, s jednoznačným doporučením a bez obecných marketingových frází.
+
+## Přístup ke zdrojům — důležité pro Claude
+Claude v tomto pracovním prostředí nemá přístup do GitHub repozitáře. Uživatel proto musí do Claude nahrát tyto tři soubory jako přílohy: `docs/CLAUDE_REVIEW_BUNDLE_2026-12-05.md`, `docs/CLAUDE_SINGLE_REVIEW_PROMPT_2026-12-05.md` a `docs/ENGINE_AUDIT_DECISIONS_2026-12-05.md`. Nežádej Claude, aby tvrdil, že četl live GitHub. Má kontrolovat dodané snapshoty a audit; pokud v balíčku něco chybí, musí to označit jako neověřené a vyžádat přesný soubor/commit.

@@ -207,6 +207,10 @@ class SandBedSimulation:
     total_fan_electricity_kwh: float
     max_abs_energy_balance_residual_kwh: float
     warnings: tuple[str, ...]
+    # False means the numeric air/solid heat total is only a partial sum:
+    # at least one interval was deliberately left unevaluated.
+    air_solid_exchange_complete: bool
+    out_of_model_range_step_indices: tuple[int, ...]
 
 
 def particle_reynolds_number(mass_flow_kg_s: float, spec: SandBedSpec) -> float:
@@ -508,4 +512,11 @@ def simulate_sand_bed(
             default=0.0,
         ),
         warnings=tuple(dict.fromkeys(simulation_warnings)),
+        air_solid_exchange_complete=all(
+            row.status != "OUT_OF_MODEL_RANGE" for row in rows
+        ),
+        out_of_model_range_step_indices=tuple(
+            index for index, row in enumerate(rows)
+            if row.status == "OUT_OF_MODEL_RANGE"
+        ),
     )

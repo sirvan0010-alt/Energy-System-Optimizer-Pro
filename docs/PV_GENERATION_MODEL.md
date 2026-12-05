@@ -7,7 +7,7 @@
 - `PVSystemSpec`: location, DC nameplate kWp, AC nameplate kW, tilt/azimuth, PVWatts temperature coefficient, inverter efficiencies, albedo, aggregate DC loss fraction and SAPM cell-temperature coefficients.
 - `simulate_pv_pvwatts(tmy, spec)`: consumes a parsed `PvgisTmy` and returns an hourly DataFrame plus annual AC/DC energy, specific yield, AC capacity factor, clipped-hour count and pvlib version.
 
-The project pins `pvlib==0.16.1` for reproducibility. The simulator uses pvlib solar position, Hay-Davies plane-of-array transposition, SAPM cell temperature, PVWatts DC and PVWatts inverter models.
+The project pins `pvlib==0.16.1` for reproducibility. The simulator uses pvlib solar position, configurable Hay-Davies or Perez plane-of-array transposition, configurable SAPM or SAM-NOCT cell temperature, PVWatts DC and PVWatts inverter models. Defaults remain Hay-Davies + SAPM; Perez + NOCT-SAM is available for cross-engine comparisons.
 
 ## Time semantics
 
@@ -18,8 +18,9 @@ The ERA5 Prostějov fixture uses `-30:00.0`, so irradiance geometry is evaluated
 ## Model assumptions in v1
 
 - One fixed plane and one inverter.
-- Hay-Davies transposition from GHI/DNI/DHI.
-- SAPM cell temperature with default open-rack glass/glass coefficients: a=-3.47, b=-0.0594, deltaT=3 °C. These are a screening default, not a universal rooftop value; the user must select appropriate parameters for actual mounting/module construction.
+- Hay-Davies transposition by default, with Perez 1990 selectable for comparison.
+- SAPM cell temperature by default with open-rack glass/glass coefficients: a=-3.47, b=-0.0594, deltaT=3 °C.
+- Alternative SAM-NOCT cell temperature is selectable: NOCT 49 °C, module efficiency 0.19, transmittance-absorptance 0.9, array height 1, mounting standoff 4 in. These are comparison defaults, not a verified module datasheet or universal rooftop configuration.
 - PVWatts v5 DC model with `gamma_pdc` default -0.004 / °C.
 - PVWatts inverter with nominal efficiency default 96%; inverter DC input limit is derived from AC nameplate divided by nominal efficiency.
 - Aggregate `dc_system_loss_fraction` default 14% is applied on the DC side before the inverter.
@@ -33,13 +34,15 @@ The model is an engineering screening calculation, not a certified yield guarant
 
 Tests cover:
 - full 8,760-hour ERA5 fixture simulation;
+- both Hay-Davies/SAPM and Perez/NOCT-SAM model paths;
 - AC rating/clipping and energy aggregation;
 - PVGIS negative irradiance time offset;
 - fail-fast behavior for null irradiance;
 - invalid system sizing and geometry.
 
 Not yet validated:
-- SAM PVWatts on identical ERA5 data and identical parameter mappings;
+- second diagnostic comparison using Perez/NOCT-SAM settings against SAM PVWatts V8; the first Hay-Davies/SAPM baseline differed by -5.31% annual AC energy (pvlib 5,534 kWh vs SAM 5,844 kWh) and is not an accuracy verdict;
+- acceptance against independent analytical cases or measured data;
 - independent analytical sun-angle/plane-of-array cases;
 - measured plant comparison;
 - shading, horizon and roof-plane geometry;

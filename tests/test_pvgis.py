@@ -139,3 +139,24 @@ def test_parses_negative_era5_time_offset():
     data["time_offset"] = "-30:00.0"
     result = parse_pvgis_tmy(data, expected_hours=3)
     assert result.irradiance_time_offset_seconds == pytest.approx(-1800.0)
+
+
+def test_archived_prostejov_era5_fixture_roundtrips_and_hashes():
+    root = Path(__file__).resolve().parents[1]
+    archive = root / "data" / "reference" / "pvgis_tmy_prostejov_era5_2026-12-05"
+    manifest = json.loads((archive / "manifest.json").read_text(encoding="utf-8"))
+    parts = sorted(archive.glob("raw_response.json.part*"))
+    assert len(parts) == manifest["archive_parts"] == 5
+    raw = "".join(part.read_text(encoding="utf-8") for part in parts)
+    assert len(raw) == manifest["payload_characters"]
+    assert hashlib.sha256(raw.encode("utf-8")).hexdigest() == manifest["raw_payload_sha256"]
+
+    result = parse_pvgis_tmy(json.loads(raw))
+    assert len(result.source_timestamps_utc) == 8760
+    assert result.source_timestamps_utc[0] == datetime(2021, 1, 1, tzinfo=timezone.utc)
+    assert result.source_timestamps_utc[-1] == datetime(2019, 12, 31, 23, tzinfo=timezone.utc)
+    assert result.tmy_timestamps_utc[0] == datetime(2001, 1, 1, tzinfo=timezone.utc)
+    assert result.tmy_timestamps_utc[-1] == datetime(2001, 12, 31, 23, tzinfo=timezone.utc)
+    assert result.source_years["February"] == 2023
+    assert result.irradiance_time_offset_seconds == pytest.approx(-1800.0)
+    assert all(not indices for indices in result.missing_value_indices.values())

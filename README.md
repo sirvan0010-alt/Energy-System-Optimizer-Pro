@@ -27,7 +27,7 @@ The engine must size the combination and test chronological multi-year weather, 
 
 ## Project status
 
-**Early development / experimental simulation stage.** The Streamlit configurator and annual screening engine remain the main project workflow. A separate **Storage Laboratory** page now exposes water-tank sizing and a single-node hourly temperature simulation, sand thermal-capacity sizing and illustrative battery-chemistry presets. The Python library also contains experimental hourly battery dispatch, integrated PV/battery/sand/water-tank dispatch, a finite candidate-size search and a vendor-neutral automation I/O concept. The new laboratory is an initial UI connection, not yet a complete system optimizer. A fresh CI run for the latest branch head is still unverified. This is not a certified engineering design tool.
+**Early development / experimental simulation stage.** The Streamlit configurator and annual screening engine remain the main project workflow. A separate **Storage Laboratory** page now exposes water-tank sizing and a single-node hourly temperature simulation, sand thermal-capacity sizing and illustrative battery-chemistry presets. The Python library also contains experimental chronological battery and sand storage, a single-node hot-water tank, wind power-curve generation, heat-pump/electric-boiler/LPG screening models and an integrated PV+wind/battery/grid/thermal dispatch with separate electrical and thermal balance diagnostics. The integrated dispatcher is a library API, not yet connected to the main project configurator. These models are accounting-tested screening models, not yet physically validated engineering models. This is not a certified engineering design tool.
 
 ## Core principles
 
@@ -74,6 +74,8 @@ The first prototype uses Python and deliberately transparent calculations. PyPSA
 - [Technology catalog data policy](docs/TECHNOLOGY_CATALOG.md)
 - [Thermal technology and component catalog](docs/THERMAL_TECHNOLOGY_CATALOG.md)
 - [Wind generation model and simulator](docs/WIND_GENERATION_MODEL.md)
+- [Shared simulation model contract](docs/MODEL_CONTRACT.md)
+- [Integrated electrical and thermal dispatch](docs/INTEGRATED_DISPATCH_MODEL.md)
 - [Automation planner](docs/AUTOMATION_PLANNER.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Getting started (developer prototype)](docs/GETTING_STARTED.md)
@@ -90,7 +92,7 @@ See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md). In brief:
 
 ## Current prototype limitations
 
-The main Streamlit project screen still reports an annual screening balance. The separate Storage Laboratory connects selected tank-sizing, single-node water-temperature simulation, sand-sizing and battery-preset functions to a basic UI; it is not yet a full project-level chronological simulator. The integrated dispatch remains an experimental library API. The finite size search is a transparent candidate grid search, not a global optimizer or lifecycle financial model. Location-based weather ingestion, PV generation modelling, heat-pump sizing, multi-year off-grid validation, manufacturer-specific battery ageing, detailed sand thermal gradients, detailed tank stratification and hydraulic engineering and deployable automation remain unimplemented. Generic defaults are illustrative only.
+The main Streamlit project screen still reports an annual screening balance. The separate Storage Laboratory connects selected tank-sizing, single-node water-temperature simulation, sand-sizing and battery-preset functions to a basic UI; it is not yet a full project-level chronological simulator. The integrated dispatch remains an experimental library API. It supports PV and wind interval-energy profiles, battery, grid/outage dispatch, heat pump, electric boiler, LPG boiler and lumped water/sand stores; it does not yet include timestamp-aware weather, PV resource ingestion or detailed building/hydraulic models. The finite size search is a transparent candidate grid search, not a global optimizer or lifecycle financial model. Location-based weather ingestion, PV generation modelling, heat-pump sizing, multi-year off-grid validation, manufacturer-specific battery ageing, detailed sand thermal gradients, detailed tank stratification and hydraulic engineering and deployable automation remain unimplemented. Generic defaults are illustrative only.
 
 ## Disclaimer
 

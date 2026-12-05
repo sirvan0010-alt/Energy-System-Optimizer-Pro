@@ -1,8 +1,12 @@
 import pytest
 
 from eso.thermal_media import (
-    THERMAL_MEDIA, estimate_idle_loss, evaluate_storage_economics,
-    get_thermal_medium, make_sand_bed_spec, sensible_capacity_kwh_th,
+    THERMAL_MEDIA,
+    estimate_idle_loss,
+    evaluate_storage_economics,
+    get_thermal_medium,
+    make_sand_bed_spec,
+    sensible_capacity_kwh_th,
     size_packed_bed,
 )
 

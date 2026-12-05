@@ -80,3 +80,23 @@ def test_cp_curve_must_cover_all_configured_solid_temperatures():
             allow_quartz_transition_override=True,
             heat_capacity_curve=curve,
         ).validate()
+
+def test_ideal_capacity_uses_integrated_cp_curve_enthalpy():
+    curve = variable_curve()
+    spec = SandBedSpec(
+        sand_mass_kg=100.0,
+        bed_height_m=1.0,
+        ambient_temperature_c=20.0,
+        initial_temperature_c=20.0,
+        maximum_solid_temperature_c=500.0,
+        heat_capacity_curve=curve,
+    )
+    expected_kwh = 100.0 * (
+        curve.specific_enthalpy_kj_kg(500.0)
+        - curve.specific_enthalpy_kj_kg(20.0)
+    ) / 3600.0
+    legacy_constant_cp_kwh = (
+        100.0 * spec.specific_heat_kj_kg_k * (500.0 - 20.0) / 3600.0
+    )
+    assert spec.ideal_sensible_capacity_kwh_th == pytest.approx(expected_kwh)
+    assert spec.ideal_sensible_capacity_kwh_th != pytest.approx(legacy_constant_cp_kwh)

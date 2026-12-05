@@ -6,7 +6,7 @@ controller or a substitute for equipment-specific performance maps.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import product
 from math import isfinite
 
@@ -527,8 +527,19 @@ def optimize_storage_sizes(
     water_capacities_kwh_th: Sequence[float],
     battery_power_ratio: float = 0.5,
     costs: CostAssumptions = CostAssumptions(),
+    system_template: HybridSystemSpec | None = None,
+    outdoor_temperature_c: Sequence[float] | None = None,
+    grid_available: Sequence[bool] | None = None,
+    timestep_hours: float = 1.0,
 ):
-    """Finite grid search over electrical battery, sand and hot-water capacities."""
+    """Finite grid search over storage sizes using an optional thermal plant template.
+
+    When a system template is supplied, its heat sources, grid limits, dispatch
+    order, efficiencies and storage power limits are preserved while candidate
+    storage capacities and battery size are substituted. This prevents the
+    optimizer from treating all heat demand as unmet merely because no heat
+    source was configured in its default screening setup.
+    """
     ranked = []
     for batt, sand, water in product(
         battery_capacities_kwh, sand_capacities_kwh_th, water_capacities_kwh_th
@@ -538,13 +549,29 @@ def optimize_storage_sizes(
         battery = BatterySpec(
             batt, batt * battery_power_ratio, batt * battery_power_ratio, initial_soc=0.5
         )
-        spec = HybridSystemSpec(
-            battery, sand, sand, sand,
-            water_capacity_kwh_th=water,
-            water_charge_kw_th=water,
-            water_discharge_kw_th=water,
+        if system_template is None:
+            spec = HybridSystemSpec(
+                battery, sand, sand, sand,
+                water_capacity_kwh_th=water,
+                water_charge_kw_th=water,
+                water_discharge_kw_th=water,
+            )
+        else:
+            spec = replace(
+                system_template,
+                battery=battery,
+                sand_capacity_kwh_th=sand,
+                water_capacity_kwh_th=water,
+            )
+        sim = simulate_hybrid(
+            pv_kwh,
+            electric_load_kwh,
+            heat_load_kwh_th,
+            spec,
+            timestep_hours=timestep_hours,
+            grid_available=grid_available,
+            outdoor_temperature_c=outdoor_temperature_c,
         )
-        sim = simulate_hybrid(pv_kwh, electric_load_kwh, heat_load_kwh_th, spec)
         capex = (
             batt * costs.battery_eur_per_kwh
             + sand * costs.sand_eur_per_kwh_th
@@ -562,6 +589,10 @@ def optimize_storage_sizes(
             "estimated_capex_eur": capex,
             "unmet_electricity_kwh": sim.unmet_electricity_kwh,
             "unmet_heat_kwh_th": sim.unmet_heat_kwh_th,
+            "grid_import_kwh": sim.grid_import_kwh,
+            "grid_export_kwh": sim.grid_export_kwh,
+            "max_abs_electrical_bus_residual_kwh": sim.max_abs_electrical_bus_residual_kwh,
+            "max_abs_thermal_bus_residual_kwh_th": sim.max_abs_thermal_bus_residual_kwh_th,
             "objective_score_eur": score,
         })
     return sorted(ranked, key=lambda x: x["objective_score_eur"])

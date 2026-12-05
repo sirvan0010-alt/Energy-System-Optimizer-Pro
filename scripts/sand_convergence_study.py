@@ -56,8 +56,8 @@ def thermocline_metrics(
 def main() -> None:
     # Charge-only snapshot avoids comparing a fully discharged bed whose
     # final stored energy is approximately zero at every spatial resolution.
-    inlet = [450.0] * 12
-    flow = [0.12] * 12
+    inlet = [450.0] * 2
+    flow = [0.12] * 2
     base = SandBedSpec(
         sand_mass_kg=500.0,
         bed_height_m=2.0,
@@ -132,7 +132,7 @@ def main() -> None:
 
     print(json.dumps({
         "scenario": {
-            "description": "12 h charge-only snapshot at 450 C inlet",
+            "description": "2 h charge-only snapshot at 450 C inlet",
             "mass_kg": base.sand_mass_kg,
             "bed_height_m": base.bed_height_m,
             "particle_diameter_m": base.particle_diameter_m,

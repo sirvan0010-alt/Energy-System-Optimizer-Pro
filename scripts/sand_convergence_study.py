@@ -69,7 +69,7 @@ def main() -> None:
         wall_u_value_w_m2_k=0.0,
         maximum_pressure_drop_pa=None,
     )
-    node_counts = (20, 40, 80, 160, 320, 400, 500)
+    node_counts = (20, 40, 80, 160, 320, 400, 500, 800, 1000, 1500, 2000)
     runs = {}
     for count in node_counts:
         runs[count] = simulate_sand_bed(
@@ -79,7 +79,7 @@ def main() -> None:
             timestep_hours=timestep_hours,
         )
 
-    reference = runs[500]
+    reference = runs[2000]
     reference_outlet = tuple(
         step.air_outlet_temperature_c for step in reference.steps
     )
@@ -156,9 +156,70 @@ def main() -> None:
             "timestep_hours": timestep_hours,
         },
         "reference": (
-            "500-node grid only; not an analytical or experimentally validated truth"
+            "2000-node grid only; not an analytical or experimentally validated truth"
         ),
         "results": rows,
+    }, indent=2, allow_nan=False))
+
+    # Temporal refinement at a fixed 1000-node grid. All runs cover the same
+    # 0.5 h physical interval; the 0.03125 h run is a numerical reference only.
+    temporal_base = replace(base, node_count=1000)
+    duration_hours = 0.5
+    timestep_values = (0.25, 0.125, 0.0625, 0.03125)
+    temporal_runs = {}
+    for step_hours in timestep_values:
+        step_count = round(duration_hours / step_hours)
+        temporal_runs[step_hours] = simulate_sand_bed(
+            [450.0] * step_count,
+            [0.12] * step_count,
+            temporal_base,
+            timestep_hours=step_hours,
+        )
+    temporal_reference = temporal_runs[0.03125]
+    temporal_reference_profile = temporal_reference.final_solid_temperatures_c
+    temporal_reference_energy = temporal_reference.steps[-1].stored_energy_kwh_th
+    temporal_reference_outlet = temporal_reference.steps[-1].air_outlet_temperature_c
+    temporal_rows = []
+    for step_hours in timestep_values:
+        result = temporal_runs[step_hours]
+        profile_errors = [
+            abs(value - reference_value)
+            for value, reference_value in zip(
+                result.final_solid_temperatures_c,
+                temporal_reference_profile,
+            )
+        ]
+        final_step = result.steps[-1]
+        temporal_rows.append({
+            "timestep_hours": step_hours,
+            "step_count": len(result.steps),
+            "final_outlet_abs_error_vs_0_03125h_c": abs(
+                final_step.air_outlet_temperature_c - temporal_reference_outlet
+            ),
+            "final_energy_abs_error_vs_0_03125h_kwh": abs(
+                final_step.stored_energy_kwh_th - temporal_reference_energy
+            ),
+            "final_profile_max_abs_error_vs_0_03125h_c": max(
+                profile_errors, default=0.0
+            ),
+            "final_profile_rmse_vs_0_03125h_c": (
+                sqrt(sum(error * error for error in profile_errors) / len(profile_errors))
+                if profile_errors else 0.0
+            ),
+            "max_abs_energy_balance_residual_kwh": (
+                result.max_abs_energy_balance_residual_kwh
+            ),
+            "all_steps_ok": all(step.status == "OK" for step in result.steps),
+        })
+
+    print(json.dumps({
+        "temporal_study": {
+            "description": "0.5 h charge-only run at fixed 1000 nodes",
+            "node_count": temporal_base.node_count,
+            "duration_hours": duration_hours,
+            "reference_timestep_hours": 0.03125,
+            "results": temporal_rows,
+        }
     }, indent=2, allow_nan=False))
 
 

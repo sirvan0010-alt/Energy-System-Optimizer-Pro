@@ -4,11 +4,11 @@
 
 **Repozitář:** https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro  
 **Vlastník:** `sirvan0010-alt`  
-**Záznam aktualizován:** 2026-12-04  
+**Záznam aktualizován:** 2026-12-05  
 **Aktuální vývojová větev:** `feat/multi-technology-storage-core`  
 **Pull Request:** https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/pull/1  
 **Stav PR při poslední kontrole:** open, draft, nemerged, mergeable  
-**Head SHA při poslední kontrole:** `2c142a8f1db5ea6d069b302413a5dc105340c4d0`  
+**Head SHA při poslední kontrole:** `858258de66735e711330e7f3a3f75c75eac6244c`  
 **Base:** `main`  
 **DŮLEŽITÉ:** PR není sloučen do main. Neměnit main ani neslučovat PR bez výslovného souhlasu vlastníka.
 
@@ -211,9 +211,15 @@ Provedeny opravy v:
 
 Další testy pro non-finite inputs byly přidány.
 
-Nový commit head PR po pozdějších změnách: `2c142a8f1db5ea6d069b302413a5dc105340c4d0`.
+Aktuální branch head při poslední kontrole: `858258de66735e711330e7f3a3f75c75eac6244c`.
 
-GitHub při kontrole nového head SHA vrátil prázdné `workflow_runs` a žádný stav checků. **Nové CI není ověřeno.** Předchozí chyba lint opravená v pěti souborech, ale testy/lint pro současný commit nejsou potvrzeny. Nesmí se tvrdit, že aktuální commit CI prošel.
+Ověřené výsledky:
+- CI push pro předchozí code head `a02cc83b85767e9ef1ba95b6fb283c5eac8c95f4`: PASS, run `47451735136` (tests + Ruff lint).
+- BREOS 0.8.1 Windows smoke + PV DC/inverter energy-balance assertions pro commit `a02cc83b85767e9ef1ba95b6fb283c5eac8c95f4`: PASS, run `47451735074`, job `145454965580`.
+- SAM/PySAM Windows workflow pro commit `7916d3106d82ecb25c5c944d803d101105420341`: PASS, run `47451575562`.
+- Aktuální head `858258de66735e711330e7f3a3f75c75eac6244c) obsahuje po posledním úspěšném code headu pouze dokumentační aktualizace. Jeho CI, BREOS a PySAM PR reruny byly při poslední kontrole stále `in_progress` (runy `47451917601`, `47451924248`, `47451924237`); nesmí se tvrdit, že latest-head checky už prošly.
+
+Předchozí chyba Ruff import ordering/style byla opravena. Aktuální poslední známý úspěšný CI pro code head `a02cc83...` zahrnuje testy i lint. PR zůstává otevřený jako draft a není sloučen do `main`.
 
 PR popis rovněž uvádí:
 - jde o experimentální screeningové modely, nikoli certifikované návrhové výpočty;
@@ -648,3 +654,58 @@ A PVWatts V8 smoke-test script has now been added at `integrations/sam/pvwatts_s
 
 
 PVWatts V8 Windows smoke test passed: https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47449950924. NLR-PySAM 8.0.0 on Windows Server 2025 x64 / CPython 3.11.9 accepted a synthetic in-memory 8,760-hour weather dictionary and returned finite hourly AC/DC outputs. The hourly AC sum (4,369.3914 kWh) matched annual AC output exactly. This synthetic weather is only for execution/API plumbing and is not a real yield estimate. Next PV gate: pinned real TMY/EPW or measured weather and identical hourly comparison against ESO. Details: [PVWATTS_POC_RESULTS.md](../integrations/sam/PVWATTS_POC_RESULTS.md).
+
+
+---
+
+## 12. Aktuální stav integrace výpočtových knihoven — 2026-12-05
+
+### 12.1 Nové soubory v repozitáři
+
+- `docs/ENGINE_INTEGRATION_AUDIT_2026-12-05.md` — předběžný audit licencí, fyzikálních modelů a integrační vhodnosti.
+- `docs/BREOS_POC_RESULTS_2026-12-05.md` — výsledky BREOS Windows POC a limity.
+- `integrations/breos/breos_smoke.py` — offline smoke test BREOS PV + DC/AC baterie.
+- `integrations/breos/requirements.txt` — připnutá volitelná závislost `breos==0.8.1`.
+- `.github/workflows/breos-poc.yml` — samostatný Windows workflow.
+
+### 12.2 BREOS 0.8.1 — ověřený stav
+
+- BREOS v0.8.1 vyžaduje Python >=3.11.5; ESO zatím deklaruje Python >=3.10. BREOS proto musí zůstat volitelný/izolovaný, dokud nebude vyřešena strategie distribuce.
+- Licence BREOS je BSD-3-Clause.
+- Podporuje DC-coupled baterii (default) i AC-coupled baterii přes `battery_coupling = "ac"` a samostatný battery inverter.
+- Native battery degradation je field-calibrated pro LFP; BLAST modely mají vlastní chemické modely a je nutné je vyhodnotit odděleně.
+- Windows Server 2025 x64 / Python 3.11.9 / BREOS 0.8.1: API smoke test PASS.
+- 168 hodin syntetických dat, nikoli reálný výnos:
+  - DC: 70.8631 kWh vstup do baterie na DC straně, 63.0604 kWh dodáno z baterie do AC zátěže, absolutní SOC 10–90 %, konec 24.4429 %.
+  - AC: 73.9842 kWh vstup do baterie na AC straně, 63.3617 kWh dodáno z baterie do AC zátěže, absolutní SOC 10–90 %, konec 24.5386 %.
+- Nabíjecí vstupy jsou na rozdílných elektrických hranicích, takže jejich kWh nelze přímo porovnávat.
+- PV DC a PV inverter energy balance assertions prošly s rezidui přibližně 10^-10 Wh až 10^-12 Wh. To ověřuje účetní identitu tohoto testovacího ledgeru, nikoli fyzikální přesnost vůči měření.
+- Výstup syntetického počasí není výnosový odhad pro Prostějov ani jinou lokalitu.
+
+### 12.3 SAM / PySAM 8.0.0
+
+- PySAM 8.0.0 běží na Windows Server 2025 x64 / Python 3.11.9.
+- Corrected battery dispatch uses `batt_dispatch_choice=2` (InputBatteryPower) with `batt_custom_dispatch`.
+- Choice 3 is ManualDispatch and uses `dispatch_manual_*`; older comparison using choice 3 was invalid and withdrawn.
+- Residential SAM battery smoke, PVWatts V8 synthetic weather smoke and SAM-vs-ESO battery diagnostic passed in earlier runs.
+- Battery SOC diagnostic is calibrated using SAM's own reported average RTE; it is not independent validation.
+- PVWatts smoke uses synthetic weather and is not a real location yield.
+
+### 12.4 Licence and compatibility blockers
+
+- OpenTerrace upstream `LICENSE.txt` contains GPL-3.0, while upstream `pyproject.toml` and PyPI metadata declare MIT. This is a material unresolved conflict. Do not bundle/integrate until the maintainers clarify the authoritative licence for a pinned commit/release in writing and correct the repository.
+- Modelica Sand Heating Package declares BSD-3-Clause but references Modelica Buildings Library 9.0.0. Compatibility with current Buildings 14.0.0/OpenModelica must be tested.
+- Modelica Buildings Library 14.0.0 declares BSD-3-Clause and is a strong candidate for dynamic thermal storage, but Windows deployment needs a Modelica compiler/solver or FMU runtime strategy.
+- EnergyPlus has a mature multi-node stratified water tank model; treat it as a reference engine or optional building-level adapter, not automatically a lightweight tank library.
+
+### 12.5 Next engineering steps
+
+1. Build a pinned real-weather PV benchmark (TMY/EPW or measured data) and feed exactly the same hourly weather, units, timezone, timestamp basis, orientation, module/inverter parameters and losses to SAM and BREOS.
+2. Compare per-step PV DC/AC flows and energy balance, not only annual kWh. Clearly document differences between PVWatts and BREOS/pvlib model assumptions.
+3. Build independent battery comparison cases using product-derived efficiencies, more than one C-rate, SOC window and temperature. Compare flows, energy balance and SOC, not a calibrated RTE-only score.
+4. Create an EnergyPlus stratified hot-water tank reference case and compare it with ESO's one-node model under identical boundary conditions.
+5. Prototype a Modelica Buildings water-tank FMU; record solver, FMU standard, binary dependencies, runtime and Windows packaging impact.
+6. Test Modelica Sand against its declared Buildings 9.0.0 dependency and current toolchain.
+7. Only after these tests define the unified adapter API and optimizer integration. Keep optional heavy engines out of the core installation.
+8. Keep OpenTerrace blocked pending written licence clarification.
+9. Never add hydrogen to this project unless the owner explicitly reverses the decision.

@@ -10,7 +10,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import exp, isfinite, pi
 
-from .enthalpy import (\n    quartz_enthalpy_j_kg,\n    quartz_specific_heat_j_kg_k,\n    quartz_temperature_from_enthalpy_c,\n)
+from .enthalpy import (
+    quartz_enthalpy_j_kg,
+    quartz_specific_heat_j_kg_k,
+    quartz_temperature_from_enthalpy_c,
+)
 
 
 @dataclass(frozen=True)

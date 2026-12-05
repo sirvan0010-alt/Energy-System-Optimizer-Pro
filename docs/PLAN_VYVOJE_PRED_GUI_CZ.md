@@ -44,6 +44,7 @@
 ## 1.2 Tepelná vodivost lože — `lambda_eff(T)`
 
 - [x] Implementována samostatná funkce základní stagnující efektivní vodivosti podle ZBS cell-modelu (bez nucené disperze a bez sálání); funkce má jednotkové testy.
+- [x] Přidán explicitní šedý radiační příspěvek s uživatelsky zadanou mezerou a view factorem; lze jej volitelně přičíst k ZBS vodivosti a použít v radiálním modelu.
 - [x] Přidána funkce `packed_bed_effective_conductivity_at_temperature`: λ_eff(T) se počítá z dodané dohledatelné křivky vodivosti částic a teplotně závislé vodivosti vzduchu.
 - [x] Napojena λ_eff(T) na samostatný ustálený radiální model pískového lože + vícevrstvé izolace.
 - [ ] Napojit radiální model na přechodový packed-bed řešič; doplnit časovou kapacitu stěny, tepelné mosty a oddělené axiální disperzní korelace. Nesmí se bez rozlišení směru zaměnit radiální vodivost a axiální disperze.
@@ -57,7 +58,7 @@
 ## 1.3 Sálání mezi zrny
 
 - [x] Implementován samostatný šedý povrchový model radiačního přenosu mezi dvěma zrny/povrchy s emisivitou, view factorem a explicitní délkou mezery; jde zatím o screeningový pár, nikoliv hotový model porézního lože.
-- [ ] Zvolit a validovat model efektivního radiačního příspěvku v porézním loži a bezpečně jej spojit se ZBS bez dvojího započítání.
+- [ ] Nahradit párový screening homogenizovaným a experimentálně validovaným radiačním modelem porézního lože (optická tloušťka, geometrie a vícečetné view factors); ověřit, že se radiace nezapočítává dvakrát.
 - [ ] Zahrnout emisivitu, charakteristickou velikost zrn, teplotu v kelvinech a optickou/porézní strukturu.
 - [ ] Vyhnout se prostému přičtení radiačního členu bez kontroly dvojího započítání v `lambda_eff`.
 - [ ] Ověřit nízkoteplotní limit, vysokoteplotní trend a citlivost na emisivitu.
@@ -156,7 +157,7 @@
 Bod 1 lze označit za dokončený pouze tehdy, když:
 
 1. Každý použitý materiálový parametr má zdroj a klasifikaci kvality.
-2. Model (lambda_mathrm{eff}(T)), sálání, proudění a tlakové ztráty má popsaný rozsah platnosti.
+2. Model `lambda_eff(T)`, sálání, proudění a tlakové ztráty má popsaný rozsah platnosti.
 3. Ventilátor a výměník respektují skutečné výkonové/průtokové limity.
 4. Izolace zahrnuje dominantní cesty tepelných ztrát.
 5. Nabíjení i vybíjení mají nezávisle ověřené úplné energetické bilance.
@@ -165,7 +166,7 @@ Bod 1 lze označit za dokončený pouze tehdy, když:
 8. Jsou popsány bezpečnostní limity a poruchové stavy. Softwarové safety-checky a předběžná FMEA existují, ale nejsou bezpečnostním PLC ani konstrukčním posouzením.
 9. CI projde na přesném commitu a dokumentace odpovídá implementaci.
 
-**Aktuální stav bodu 1:** rozpracováno. Přidán samostatný ZBS model stagnující vodivosti, křivka vodivosti materiálu s proveniencí, funkce λ_eff(T), šedý radiační model mezi dvěma povrchy, jednofázový LMTD/pinch výměník a ustálený vícevrstvý radiální model izolace; zatím nejsou propojeny s dynamickým teplotním řešičem, protože chybí materiálová křivka vodivosti zrn a validovaný efektivní radiační model pro porézní lože. Teplotně závislé vlastnosti vzduchu jsou integrovány do výpočtu Reynoldsova čísla, Wakao-style přestupu, Ergunovy tlakové ztráty, ventilátorového objemového průtoku a externího elektrického ohřívače. Přenos energie vzduchu je nyní počítán z integrovaného cp(T) a inverze entalpie; pro Nu/Pr/Cdot se zatím používá střední teplota filmu na krok. Pod 300 K se explicitně použije nízkoteplotní cp rozšíření s varováním, nad 1200 K se výpočet odmítne. Jde o screeningový model, nikoli plnohodnotný proměnný profil vlastností podél lože. Poslední potvrzené CI pro kódový stav na commitu `a290289190e885010d875bf8e3ab4ec3c10c8158` je úspěšné (testy, prostorová konvergenční studie, Ruff). Pozdější dokumentační commit `c2dc08191879c1d91a1733677741e2b32d6c4032` přidal rešerši; CI je nutné ověřit i na aktuálním konci větve. Základ (c_p(T))/entalpie, víceuzlový přestup a Ergunova tlaková ztráta existují. Vícevrstvá izolace, teplotně závislé vlastnosti vzduchu, ověřený (lambda_mathrm{eff}(T)), explicitní sálání, ventilátorová křivka a LMTD/pinch výměník dokončeny nejsou. Skutečné materiálové měření a experimentální validace chybí.
+**Aktuální stav bodu 1:** rozpracováno. Přidán samostatný ZBS model stagnující vodivosti, křivka vodivosti materiálu s proveniencí, funkce λ_eff(T), šedý radiační model mezi dvěma povrchy, jednofázový LMTD/pinch výměník a ustálený vícevrstvý radiální model izolace; zatím nejsou propojeny s dynamickým teplotním řešičem, protože chybí materiálová křivka vodivosti zrn a validovaný efektivní radiační model pro porézní lože. Teplotně závislé vlastnosti vzduchu jsou integrovány do výpočtu Reynoldsova čísla, Wakao-style přestupu, Ergunovy tlakové ztráty, ventilátorového objemového průtoku a externího elektrického ohřívače. Přenos energie vzduchu je nyní počítán z integrovaného cp(T) a inverze entalpie; pro Nu/Pr/Cdot se zatím používá střední teplota filmu na krok. Pod 300 K se explicitně použije nízkoteplotní cp rozšíření s varováním, nad 1200 K se výpočet odmítne. Jde o screeningový model, nikoli plnohodnotný proměnný profil vlastností podél lože. Poslední potvrzené CI pro kódový stav na commitu `a290289190e885010d875bf8e3ab4ec3c10c8158` je úspěšné (testy, prostorová konvergenční studie, Ruff). Pozdější dokumentační commit `c2dc08191879c1d91a1733677741e2b32d6c4032` přidal rešerši; CI je nutné ověřit i na aktuálním konci větve. Základ `cp(T)`/entalpie, víceuzlový přestup a Ergunova tlaková ztráta existují. Vícevrstvá izolace, teplotně závislé vlastnosti vzduchu, ověřený (lambda_mathrm{eff}(T)), explicitní sálání, ventilátorová křivka a LMTD/pinch výměník dokončeny nejsou. Skutečné materiálové měření a experimentální validace chybí.
 
 ---
 

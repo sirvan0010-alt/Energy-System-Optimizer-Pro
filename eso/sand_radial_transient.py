@@ -47,7 +47,7 @@ class SandBedRadialWallSpec:
             raise ValueError("outside convection coefficient must be finite and > 0")
         if not self.insulation_layers:
             raise ValueError("At least one radial insulation layer is required")
-        if self.particle_conductivity_curve is None == (
+        if (self.particle_conductivity_curve is None) == (
             self.effective_bed_conductivity_curve is None
         ):
             raise ValueError(

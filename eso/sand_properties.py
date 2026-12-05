@@ -48,7 +48,7 @@ class SandHeatCapacityCurve:
             raise ValueError("At least two cp(T) points are required")
         previous_temperature = None
         for temperature, heat_capacity in self.points_c_kj_kg_k:
-            if not math.isfinite(temperature) or not isfinite(heat_capacity):
+            if not math.isfinite(temperature) or not math.isfinite(heat_capacity):
                 raise ValueError("cp(T) points must contain finite values")
             if heat_capacity <= 0:
                 raise ValueError("Specific heat capacity must be > 0")
@@ -68,7 +68,7 @@ class SandHeatCapacityCurve:
         return self.points_c_kj_kg_k[-1][0]
 
     def _check_temperature(self, temperature_c: float) -> None:
-        if not isfinite(temperature_c):
+        if not math.isfinite(temperature_c):
             raise ValueError("temperature_c must be finite")
         if not self.minimum_temperature_c <= temperature_c <= self.maximum_temperature_c:
             raise ValueError(
@@ -111,7 +111,7 @@ class SandHeatCapacityCurve:
         self, enthalpy_kj_kg: float
     ) -> float:
         """Invert h(T) by bounded bisection without extrapolating the dataset."""
-        if not isfinite(enthalpy_kj_kg) or enthalpy_kj_kg < 0:
+        if not math.isfinite(enthalpy_kj_kg) or enthalpy_kj_kg < 0:
             raise ValueError("enthalpy_kj_kg must be finite and >= 0")
         maximum_enthalpy = self.specific_enthalpy_kj_kg(
             self.maximum_temperature_c
@@ -141,10 +141,10 @@ def constant_cp_screening_curve(
 ) -> SandHeatCapacityCurve:
     """Represent a legacy constant-cp assumption with explicit provenance."""
     if (
-        not isfinite(specific_heat_kj_kg_k)
+        not math.isfinite(specific_heat_kj_kg_k)
         or specific_heat_kj_kg_k <= 0
-        or not isfinite(minimum_temperature_c)
-        or not isfinite(maximum_temperature_c)
+        or not math.isfinite(minimum_temperature_c)
+        or not math.isfinite(maximum_temperature_c)
         or maximum_temperature_c <= minimum_temperature_c
     ):
         raise ValueError("Invalid constant-cp screening curve parameters")

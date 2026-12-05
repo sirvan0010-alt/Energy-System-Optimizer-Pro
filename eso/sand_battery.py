@@ -348,9 +348,28 @@ def simulate_sand_bed(
         air_temperature = inlet
         wall_loss_kwh = 0.0
         next_solid = solid.copy()
-        if flow > 0:
-            air_capacity_rate_w_k = flow * spec.air_specific_heat_j_kg_k
-            h = air_solid_heat_transfer_coefficient_w_m2_k(flow, spec)
+        exchange_flow = flow
+        out_of_model_range = False
+        reynolds = particle_reynolds_number(flow, spec) if flow > 0 else 0.0
+        if (
+            flow > 0
+            and spec.air_solid_heat_transfer_w_m2_k is None
+            and not 15.0 <= reynolds <= 8500.0
+        ):
+            # Do not silently extrapolate the Wakao-style correlation. Keep
+            # the chronology alive, but explicitly mark this interval as
+            # unevaluated: no air/solid heat exchange is applied.
+            exchange_flow = 0.0
+            out_of_model_range = True
+            simulation_warnings.append(
+                "OUT_OF_MODEL_RANGE: step "
+                f"{index} has particle Reynolds number Re_p={reynolds:.3g}, "
+                "outside the automatic correlation interval 15–8500; "
+                "air/solid heat exchange was not simulated for this interval."
+            )
+        if exchange_flow > 0:
+            air_capacity_rate_w_k = exchange_flow * spec.air_specific_heat_j_kg_k
+            h = air_solid_heat_transfer_coefficient_w_m2_k(exchange_flow, spec)
             ua_air_w_k = h * particle_area_per_node_m2
             effectiveness = 1.0 - exp(-ua_air_w_k / air_capacity_rate_w_k)
             node_indices = range(spec.node_count) if direction == 1 else range(
@@ -385,7 +404,7 @@ def simulate_sand_bed(
             air_temperature_substep = inlet
             for node_index in node_indices:
                 temperature = solid[node_index]
-                if flow > 0:
+                if exchange_flow > 0:
                     heat_w = (
                         air_capacity_rate_w_k
                         * (air_temperature_substep - temperature)
@@ -412,9 +431,9 @@ def simulate_sand_bed(
                 next_solid[node_index] = temperature_after_wall
                 wall_loss_kwh += wall_kwh
             solid = next_solid
-            if flow > 0:
+            if exchange_flow > 0:
                 air_heat_from_inlet_kwh += (
-                    flow * spec.air_specific_heat_j_kg_k
+                    exchange_flow * spec.air_specific_heat_j_kg_k
                     * (inlet - air_temperature_substep)
                     * substep_seconds / 3_600_000.0
                 )
@@ -422,10 +441,10 @@ def simulate_sand_bed(
 
         # Report the interval-average outlet temperature, not merely the
         # final internal substep's outlet temperature.
-        if flow > 0:
+        if exchange_flow > 0:
             air_temperature = inlet - (
                 air_heat_from_inlet_kwh * 3_600_000.0
-                / (flow * spec.air_specific_heat_j_kg_k * dt_seconds)
+                / (exchange_flow * spec.air_specific_heat_j_kg_k * dt_seconds)
             )
         stored_after = sum(
             (temperature - spec.ambient_temperature_c) * node_capacity_kwh_per_k
@@ -451,10 +470,14 @@ def simulate_sand_bed(
             "OVER_TEMPERATURE"
             if max(solid) > spec.maximum_solid_temperature_c
             else (
-                "PRESSURE_DROP_EXCESSIVE"
-                if spec.maximum_pressure_drop_pa is not None
-                and pressure_drop > spec.maximum_pressure_drop_pa
-                else "OK"
+                "OUT_OF_MODEL_RANGE"
+                if out_of_model_range
+                else (
+                    "PRESSURE_DROP_EXCESSIVE"
+                    if spec.maximum_pressure_drop_pa is not None
+                    and pressure_drop > spec.maximum_pressure_drop_pa
+                    else "OK"
+                )
             )
         )
         rows.append(SandBedStep(

@@ -4,6 +4,7 @@ import streamlit as st
 from eso.sand_battery import ergun_pressure_drop_pa
 from eso.thermal_media import (
     THERMAL_MEDIA,
+    evaluate_storage_economics,
     estimate_idle_loss,
     make_sand_bed_spec,
     sensible_capacity_kwh_th,
@@ -92,7 +93,6 @@ st.write(
 
 st.divider()
 st.subheader("Ekonomické vyhodnocení zvoleného návrhu")
-from eso.thermal_media import evaluate_storage_economics
 
 e1, e2, e3 = st.columns(3)
 with e1:

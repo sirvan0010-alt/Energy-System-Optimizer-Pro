@@ -82,6 +82,7 @@ class SandBedSpec:
     air_specific_heat_j_kg_k: float = 1005.0
     air_dynamic_viscosity_pa_s: float = 1.81e-5
     fan_efficiency: float = 0.60
+    maximum_pressure_drop_pa: float | None = 5000.0
 
     def validate(self) -> None:
         positive = (
@@ -129,6 +130,11 @@ class SandBedSpec:
             )
         if not 0 < self.fan_efficiency <= 1:
             raise ValueError("fan_efficiency must be in (0, 1]")
+        if self.maximum_pressure_drop_pa is not None and (
+            not isfinite(self.maximum_pressure_drop_pa)
+            or self.maximum_pressure_drop_pa <= 0
+        ):
+            raise ValueError("maximum_pressure_drop_pa must be finite and > 0 or None")
         if self.initial_temperature_c > self.maximum_solid_temperature_c:
             raise ValueError("initial temperature exceeds configured maximum")
 
@@ -421,6 +427,15 @@ def simulate_sand_bed(
         storage_change = stored_after - stored_before
         residual = air_heat_from_inlet_kwh - wall_loss_kwh - storage_change
         pressure_drop = ergun_pressure_drop_pa(flow, spec)
+        if (
+            spec.maximum_pressure_drop_pa is not None
+            and pressure_drop > spec.maximum_pressure_drop_pa
+        ):
+            simulation_warnings.append(
+                "PRESSURE_DROP_EXCESSIVE: estimated packed-bed pressure drop "
+                f"{pressure_drop:.0f} Pa exceeds configured limit "
+                f"{spec.maximum_pressure_drop_pa:.0f} Pa."
+            )
         volumetric_flow_m3_s = flow / spec.air_density_kg_m3
         fan_power_kw = (
             pressure_drop * volumetric_flow_m3_s / spec.fan_efficiency / 1000.0
@@ -428,7 +443,12 @@ def simulate_sand_bed(
         status = (
             "OVER_TEMPERATURE"
             if max(solid) > spec.maximum_solid_temperature_c
-            else "OK"
+            else (
+                "PRESSURE_DROP_EXCESSIVE"
+                if spec.maximum_pressure_drop_pa is not None
+                and pressure_drop > spec.maximum_pressure_drop_pa
+                else "OK"
+            )
         )
         rows.append(SandBedStep(
             solid_temperatures_c=tuple(solid),

@@ -668,3 +668,65 @@ def simulate_embedded_tube_sand_bed(
             (abs(row.energy_balance_residual_kwh) for row in rows), default=0.0
         ),
     )
+
+
+@dataclass(frozen=True)
+class SandHeatingArchitectureComparison:
+    protected_direct: ProtectedDirectHeaterSimulation
+    electric_hot_air: HeatedAirSandSimulation
+    embedded_tube: TubeSandSimulation
+
+
+def compare_sand_heating_architectures(
+    requested_electrical_power_kw: Sequence[float],
+    air_inlet_temperature_c: Sequence[float],
+    air_mass_flow_kg_s: Sequence[float],
+    tube_fluid_inlet_temperature_c: Sequence[float],
+    tube_fluid_mass_flow_kg_s: Sequence[float],
+    bed: SandBedSpec,
+    direct_heater: ProtectedDirectHeaterSpec,
+    air_heater: ElectricAirHeaterSpec,
+    tube: EmbeddedTubeSpec,
+    *,
+    timestep_hours: float = 1.0,
+) -> SandHeatingArchitectureComparison:
+    """Run three independent heating arrangements from the same initial bed.
+
+    The hot-air and tube circuits have separate fluid schedules because their
+    mass flow, heat capacity and pressure characteristics need not be equal.
+    Results are comparable in stored heat, electrical/auxiliary energy and
+    temperature distribution, but only when the caller supplies equivalent
+    scenario boundaries and a consistent initial bed.
+    """
+    series_lengths = {
+        len(requested_electrical_power_kw),
+        len(air_inlet_temperature_c),
+        len(air_mass_flow_kg_s),
+        len(tube_fluid_inlet_temperature_c),
+        len(tube_fluid_mass_flow_kg_s),
+    }
+    if len(series_lengths) != 1:
+        raise ValueError("All comparison scenario series must have equal lengths")
+    return SandHeatingArchitectureComparison(
+        protected_direct=simulate_protected_direct_heater_sand_bed(
+            requested_electrical_power_kw,
+            bed,
+            direct_heater,
+            timestep_hours=timestep_hours,
+        ),
+        electric_hot_air=simulate_electric_air_heated_sand_bed(
+            air_inlet_temperature_c,
+            air_mass_flow_kg_s,
+            requested_electrical_power_kw,
+            bed,
+            air_heater,
+            timestep_hours=timestep_hours,
+        ),
+        embedded_tube=simulate_embedded_tube_sand_bed(
+            tube_fluid_inlet_temperature_c,
+            tube_fluid_mass_flow_kg_s,
+            bed,
+            tube,
+            timestep_hours=timestep_hours,
+        ),
+    )

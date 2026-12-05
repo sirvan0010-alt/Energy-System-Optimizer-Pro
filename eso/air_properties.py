@@ -8,6 +8,7 @@ only when explicitly allowed and are flagged in the returned object.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import pairwise
 from math import isfinite
 
 REFERENCE_PRESSURE_PA = 101_325.0
@@ -82,7 +83,7 @@ def air_properties_at_temperature(
 
     lower = _AIR_TABLE[0]
     upper = _AIR_TABLE[-1]
-    for left, right in zip(_AIR_TABLE, _AIR_TABLE[1:]):
+    for left, right in pairwise(_AIR_TABLE):
         if left[0] <= evaluation_k <= right[0]:
             lower, upper = left, right
             break

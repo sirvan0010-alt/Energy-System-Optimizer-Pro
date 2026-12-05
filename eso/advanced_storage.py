@@ -3,6 +3,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import isfinite, pi
 
+from .contracts import energy_balance_residual_kwh
+
 
 @dataclass(frozen=True)
 class ChemistryPreset:
@@ -205,6 +207,7 @@ class WaterTankHour:
     delivered_kwh_th: float
     standing_loss_kwh_th: float
     unmet_heat_kwh_th: float
+    storage_balance_residual_kwh: float
 
 
 @dataclass(frozen=True)
@@ -215,6 +218,7 @@ class WaterTankSimulation:
     total_delivered_kwh_th: float
     total_losses_kwh_th: float
     total_unmet_heat_kwh_th: float
+    max_abs_storage_balance_residual_kwh: float
 
 
 def simulate_water_tank(charge_power_kw: Sequence[float], heat_demand_kwh_th: Sequence[float],
@@ -233,11 +237,13 @@ def simulate_water_tank(charge_power_kw: Sequence[float], heat_demand_kwh_th: Se
     max_energy=tank.usable_capacity_kwh_th
     rows=[]
     for i,(power,demand) in enumerate(zip(charge_power_kw,heat_demand_kwh_th)):
+        stored_before=stored
         if not isfinite(power) or not isfinite(demand) or power < 0 or demand < 0:
             raise ValueError(f"Invalid tank input at timestep {i}")
         temperature=tank.minimum_temperature_c+stored*3600/capacity_kj_k
-        loss=tank.standing_loss_w_per_k*max(0,temperature-tank.ambient_temperature_c)*timestep_hours/1000
-        stored=max(0,stored-loss)
+        potential_loss=tank.standing_loss_w_per_k*max(0,temperature-tank.ambient_temperature_c)*timestep_hours/1000
+        loss=min(stored,potential_loss)
+        stored-=loss
         charged=min(power,tank.heater_power_kw)*timestep_hours
         charged=min(charged,max(0,max_energy-stored))
         stored+=charged
@@ -245,7 +251,11 @@ def simulate_water_tank(charge_power_kw: Sequence[float], heat_demand_kwh_th: Se
         stored-=delivered
         unmet=demand-delivered
         temperature=tank.minimum_temperature_c+stored*3600/capacity_kj_k
-        rows.append(WaterTankHour(temperature,stored,charged,delivered,loss,unmet))
+        balance_residual=energy_balance_residual_kwh(
+            charged,delivered,stored-stored_before,loss
+        )
+        rows.append(WaterTankHour(temperature,stored,charged,delivered,loss,unmet,balance_residual))
     return WaterTankSimulation(tuple(rows),rows[-1].temperature_c if rows else tank.initial_temperature_c,
         sum(x.charged_kwh_th for x in rows),sum(x.delivered_kwh_th for x in rows),
-        sum(x.standing_loss_kwh_th for x in rows),sum(x.unmet_heat_kwh_th for x in rows))
+        sum(x.standing_loss_kwh_th for x in rows),sum(x.unmet_heat_kwh_th for x in rows),
+        max((abs(x.storage_balance_residual_kwh) for x in rows),default=0.0))

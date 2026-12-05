@@ -1,5 +1,3 @@
-import pytest
-
 from eso.fan_performance import FanCurvePoint, FanPerformanceCurve
 from eso.sand_air_plant import SandAirPlantSpec, simulate_sand_air_plant
 from eso.sand_battery import SandBedSpec

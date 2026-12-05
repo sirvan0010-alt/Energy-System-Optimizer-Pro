@@ -1,0 +1,118 @@
+"""Screening correlations for heat conduction and radiation in packed sand beds.
+
+The stagnant ZBS implementation follows the cell-model expression reproduced
+in the cited packed-bed transport reference. Radiation is deliberately exposed
+as a separate gray-surface gap estimate; it is not silently folded into ZBS.
+"""
+from __future__ import annotations
+
+from math import isfinite, log, sqrt
+
+STEFAN_BOLTZMANN_W_M2_K4 = 5.670374419e-8
+ZBS_REFERENCE_EXPONENT = 10.0 / 9.0
+ZBS_SPHERE_SHAPE_FACTOR = 1.25
+
+
+def effective_thermal_conductivity_zbs_w_m_k(
+    particle_conductivity_w_m_k: float,
+    gas_conductivity_w_m_k: float,
+    void_fraction: float,
+    *,
+    shape_factor: float = ZBS_SPHERE_SHAPE_FACTOR,
+) -> float:
+    """Return stagnant packed-bed conductivity using the ZBS cell model.
+
+    Inputs are in W/(m K); void_fraction is dimensionless. The default shape
+    factor 1.25 is for spherical particles. This model does not include
+    forced-flow thermal dispersion, wall effects, or radiation.
+    """
+    values = (
+        particle_conductivity_w_m_k,
+        gas_conductivity_w_m_k,
+        void_fraction,
+        shape_factor,
+    )
+    if any(not isfinite(value) for value in values):
+        raise ValueError("ZBS inputs must be finite")
+    if particle_conductivity_w_m_k <= 0 or gas_conductivity_w_m_k <= 0:
+        raise ValueError("conductivities must be > 0")
+    if not 0 < void_fraction < 1:
+        raise ValueError("void_fraction must be in (0, 1)")
+    if shape_factor <= 0:
+        raise ValueError("shape_factor must be > 0")
+
+    b = shape_factor * ((1.0 - void_fraction) / void_fraction) ** ZBS_REFERENCE_EXPONENT
+    x = gas_conductivity_w_m_k / particle_conductivity_w_m_k
+    denominator = 1.0 - b * x
+    if denominator <= 1e-10:
+        raise ValueError(
+            "ZBS parameter regime is singular or outside this model's "
+            "screening range (1 - B*x must be > 1e-10)."
+        )
+
+    core_term = (
+        (1.0 - x) * b / denominator**2 * log(1.0 / (b * x))
+        - (b + 1.0) / 2.0
+        - (b - 1.0) / denominator
+    )
+    conductivity_ratio = (
+        1.0
+        - sqrt(1.0 - void_fraction)
+        + sqrt(1.0 - void_fraction) * 2.0 / denominator * core_term
+    )
+    result = gas_conductivity_w_m_k * conductivity_ratio
+    if not isfinite(result) or result <= 0:
+        raise ValueError("ZBS correlation produced a non-positive or non-finite result")
+    return result
+
+
+def radiative_gap_conductivity_w_m_k(
+    temperature_1_c: float,
+    temperature_2_c: float,
+    emissivity_1: float,
+    emissivity_2: float,
+    gap_length_m: float,
+    *,
+    view_factor: float = 1.0,
+) -> float:
+    """Return equivalent conductivity for two diffuse-gray surfaces across a gap.
+
+    This is a pairwise gray-surface screening model. It requires the user to
+    provide an effective radiative gap length and view factor; it is not a
+    packed-bed radiation correlation by itself.
+    """
+    values = (
+        temperature_1_c,
+        temperature_2_c,
+        emissivity_1,
+        emissivity_2,
+        gap_length_m,
+        view_factor,
+    )
+    if any(not isfinite(value) for value in values):
+        raise ValueError("radiation inputs must be finite")
+    if temperature_1_c <= -273.15 or temperature_2_c <= -273.15:
+        raise ValueError("surface temperatures must be above absolute zero")
+    if not 0 < emissivity_1 <= 1 or not 0 < emissivity_2 <= 1:
+        raise ValueError("emissivities must be in (0, 1]")
+    if gap_length_m <= 0:
+        raise ValueError("gap_length_m must be > 0")
+    if not 0 < view_factor <= 1:
+        raise ValueError("view_factor must be in (0, 1]")
+
+    temperature_1_k = temperature_1_c + 273.15
+    temperature_2_k = temperature_2_c + 273.15
+    effective_emissivity = 1.0 / (
+        1.0 / emissivity_1 + 1.0 / emissivity_2 - 2.0
+        + 1.0 / view_factor
+    )
+    radiative_h = (
+        effective_emissivity
+        * STEFAN_BOLTZMANN_W_M2_K4
+        * (temperature_1_k + temperature_2_k)
+        * (temperature_1_k**2 + temperature_2_k**2)
+    )
+    result = radiative_h * gap_length_m
+    if not isfinite(result) or result < 0:
+        raise ValueError("radiative conductivity is non-finite or negative")
+    return result

@@ -170,18 +170,31 @@ External engines are reference/golden-data sources first, not default runtime de
 - [ ] Custom user-defined equipment with explicit parameter source and confidence
 - [ ] Import/export catalog data in documented formats
 
-## Phase 5 — Automation and supervisory control planner
+## Phase 5 — Smart building automation and energy management (HEMS/BEMS)
 
-- [x] Initial vendor-neutral automation concept and safety interlocks
-- [ ] Home Assistant architecture, MQTT/Modbus integration and entity/point list
-- [ ] Loxone architecture, extension/interface and I/O sizing
-- [ ] Siemens LOGO!/S7 architecture, I/O sizing and communication map
-- [ ] Generic PLC/EMS and no-automation options
-- [ ] Source staging, battery reserve, export limiting and load shedding sequences
-- [ ] Control modes, priorities, schedules and operator overrides
-- [ ] Communications-loss fallback and fail-safe matrix
-- [ ] Exportable I/O list, point schedule, state diagram and sequence of operation
-- [ ] No automatic deployment of safety-critical PLC logic
+- [x] Vendor-neutral automation concept and safety boundaries
+- [x] Initial automation planner for Loxone, Siemens LOGO!/S7, Home Assistant, generic PLC/EMS and no automation
+- [x] Specification for Czech low/high distribution tariff (NT/VT) and separate supplier commodity-price modelling
+- [ ] Detailed Loxone architecture, Miniserver/extensions, supported integrations and I/O sizing
+- [ ] Siemens LOGO! architecture for compact installations; S7 architecture where complexity requires it
+- [ ] Home Assistant architecture, MQTT/Modbus integration, entity/point list and limitations
+- [ ] Generic PLC/BMS/EMS adapters: Modbus TCP/RTU, MQTT, BACnet/IP, OPC UA and documented local APIs
+- [ ] Device compatibility registry with exact model, firmware, protocol, register map and read/write support
+- [ ] Read-only monitoring of electricity, heat, water, gas, generation, battery and tariff state
+- [ ] HDO/NT/VT input using real meter/HDO state or verified distributor source; manual schedule only as labelled fallback
+- [ ] Supplier pricing: fixed, VT/NT, time-of-use and dynamic hourly/quarter-hourly price feeds
+- [ ] Full bill model: commodity, distribution, regulated charges, taxes, VAT, fixed fees, export compensation and negative prices
+- [ ] Forecast-aware day-ahead schedules and intraday re-optimization
+- [ ] Flexible-load scheduling: DHW, buffer tank, heat pump, EV, appliances, pool and workshop loads
+- [ ] Battery dispatch based on price spread, round-trip losses, degradation cost, reserve and resilience value
+- [ ] Building efficiency controls: room zones, heating curves, shading, ventilation/recovery, cooling, occupancy and standby reduction
+- [ ] Main-breaker/import peak limiting and load shedding with critical-load priorities
+- [ ] User-selectable modes: comfort-first, cost-first, self-consumption, reserve, low-carbon, peak-limit and off-grid resilience
+- [ ] Manual override, local fallback schedules and communications-loss behavior
+- [ ] Controller/module selection, I/O sizing, topology, point list, state diagrams and sequence-of-operation reports
+- [ ] Compare simulated energy savings with measured consumption and actual bills
+- [ ] Cybersecurity segmentation and least-privilege control access
+- [ ] Safety protections remain independent and local; no automatic deployment of safety-critical PLC logic
 
 ## Phase 6 — User interface, reports and desktop application
 

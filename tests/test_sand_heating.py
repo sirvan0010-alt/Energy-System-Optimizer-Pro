@@ -12,6 +12,7 @@ from eso.sand_heating import (
     heat_air_electrically,
     simulate_electric_air_heated_sand_bed,
     simulate_embedded_tube_sand_bed,
+    simulate_protected_direct_heater_sand_bed,
     size_cylindrical_element,
 )
 

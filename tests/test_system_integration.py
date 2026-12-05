@@ -55,7 +55,7 @@ def test_lpg_boiler_supplies_heat_during_total_electrical_island():
     assert result.unmet_heat_kwh_th == pytest.approx(0)
     assert result.unmet_electricity_kwh == pytest.approx(1)
     assert result.grid_import_kwh == 0
-    assert result.max_abs_thermal_bus_balance_residual_kwh_th < 1e-10
+    assert result.max_abs_thermal_bus_residual_kwh_th < 1e-10
 
 
 def test_pv_wind_battery_thermal_store_and_grid_outage_balances():
@@ -79,7 +79,7 @@ def test_pv_wind_battery_thermal_store_and_grid_outage_balances():
     assert result.total_wind_kwh == pytest.approx(1)
     assert result.grid_import_kwh == 0
     assert result.max_abs_electrical_bus_residual_kwh < 1e-10
-    assert result.max_abs_thermal_bus_balance_residual_kwh_th < 1e-10
+    assert result.max_abs_thermal_bus_residual_kwh_th < 1e-10
     assert result.max_abs_battery_residual_kwh < 1e-10
     assert result.max_abs_sand_residual_kwh_th < 1e-10
     assert result.max_abs_water_residual_kwh_th < 1e-10

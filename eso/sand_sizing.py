@@ -93,7 +93,7 @@ class SandBatteryDesign:
     charge_bed_only_fan_electric_power_kw: float
     required_air_volume_flow_m3_h: float
     estimated_bed_pressure_drop_pa: float
-    estimated_ideal_fan_electric_power_kw: float
+    estimated_discharge_bed_only_fan_electric_power_kw: float
     estimated_heater_electrical_input_kw: float
     screening_spec: SandBedSpec
     warnings: tuple[str, ...]
@@ -111,6 +111,11 @@ class SandBatteryDesign:
     def bed_only_fan_electric_power_kw(self) -> float:
         """Legacy alias for discharge-side packed-bed-only fan power."""
         return self.discharge_bed_only_fan_electric_power_kw
+
+    @property
+    def estimated_ideal_fan_electric_power_kw(self) -> float:
+        """Legacy alias; this is electrical input, not ideal fluid power."""
+        return self.estimated_discharge_bed_only_fan_electric_power_kw
 
 
 def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
@@ -256,7 +261,7 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
         charge_bed_only_fan_electric_power_kw=charge_fan_power_kw,
         required_air_volume_flow_m3_h=air_volume_flow_m3_s * 3600.0,
         estimated_bed_pressure_drop_pa=pressure_drop,
-        estimated_ideal_fan_electric_power_kw=fan_power_kw,
+        estimated_discharge_bed_only_fan_electric_power_kw=fan_power_kw,
         estimated_heater_electrical_input_kw=heater_input_kw,
         screening_spec=provisional_spec,
         warnings=tuple(warnings),

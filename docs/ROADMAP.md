@@ -44,8 +44,8 @@ External engines are reference/golden-data sources first, not default runtime de
 - [x] PVWatts V8 synthetic-weather API/native execution POC (execution only, not yield validation)
 - [x] BREOS synthetic PV/battery execution and accounting POC (accounting only)
 - [x] Document PVGIS TMY benchmark specification for Prostějov reference coordinates
-- [ ] Fetch and archive official PVGIS TMY response, metadata and SHA-256
-- [ ] Verify timestamp convention, timezone, irradiance interval semantics and parser
+- [x] Fetch and archive official PVGIS TMY response, request metadata and SHA-256 (Prostějov reference point)
+- [x] Verify source-hour labels, monthly source-year switches, 8,760-hour non-leap chronology and irradiance-offset semantics; add offline parser and unit tests
 - [ ] Compare pvlib and SAM PVWatts on identical real TMY, orientation, system inputs and interval data
 - [ ] Compare ESO PV output against independent engine and analytical cases
 - [x] Calibrated diagnostic SAM-vs-ESO battery SOC comparison (not independent validation)
@@ -238,6 +238,8 @@ The current branch contains:
 - `eso/advanced_storage.py`: single-node water-tank model with storage residuals and loss cap.
 - `eso/thermal.py`: heat-pump COP map, electric boiler and LPG boiler screening models.
 - `eso/wind.py`: wind turbine power-curve screening simulator.
+- `eso/pvgis.py`: offline PVGIS 6 TMY parser with separate source and synthetic timestamps.
+- `data/reference/pvgis_tmy_prostejov_2026-12-05/`: archived 8,760-hour PVGIS 6 TMY response and SHA-256 manifest.
 - `eso/system.py`: integrated PV/wind interval inputs, electrical loads, battery, grid/outage, thermal stores, heat pump, electric boiler, LPG boiler and per-bus/per-store diagnostics.
 - `tests/test_contracts.py`, `tests/test_storage.py`, `tests/test_system_advanced.py`, `tests/test_system_integration.py`, `tests/test_thermal.py`, `tests/test_wind.py`.
 - `docs/MODEL_CONTRACT.md`, `docs/INTEGRATED_DISPATCH_MODEL.md` and component-specific documentation.

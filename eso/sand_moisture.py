@@ -3,7 +3,8 @@
 The model is an open/vented control volume. It accounts for sensible heating of
 dry sand and liquid water, latent vaporisation, steam superheat and the
 specified maximum vapor discharge. It does NOT calculate vessel pressure,
-two-phase flow, condensation, local boiling, or certify a vent design.
+two-phase flow, condensation, local boiling, or certify a vent design. Dry-solid
+sensible heating may use the imported, bounded cp(T) curve when measured data exist.
 """
 from __future__ import annotations
 

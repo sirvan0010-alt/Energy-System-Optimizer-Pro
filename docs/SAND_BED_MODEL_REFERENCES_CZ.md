@@ -75,6 +75,8 @@ Hilsenrath et al., **Tables of Thermal Properties of Gases**, NBS Circular 564. 
 
 Obsahuje tabulky termodynamických a transportních vlastností vzduchu a dalších plynů, včetně metod a nejistot.
 
+**Implementace v ESO:** `eso/air_properties.py` obsahuje tabulku NRCan/CanmetENERGY 300–1200 K, lineární interpolaci a hustotu přepočtenou s předpokladem ideálního plynu. Mimo rozsah se bez explicitního povolení clamping odmítá; v packed-bed modelu se pro mírně nižší teploty pod 300 K používá 300 K a přidá se varování, zatímco nad 1200 K se výpočet odmítá. To je dočasné screeningové řešení; NBS Circular 564 je evidována jako kandidát pro rozšíření nízkoteplotního rozsahu. cp, viskozita a vodivost se tlakem neškálují.
+
 **Rozhodnutí:** pro implementaci teplotně závislých vlastností použít reprodukovatelnou tabulku s dohledatelným původem a interpolací uvnitř rozsahu. Hustotu při jiném tlaku upravovat pouze s jasně uvedeným předpokladem ideálního plynu; cp, viskozitu a vodivost neškálovat prostě tlakem. Mimo rozsah nepoužívat tichou extrapolaci.
 
 ## 6. Co zdroje zatím nedokazují

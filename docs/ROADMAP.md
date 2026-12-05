@@ -1,125 +1,249 @@
-# Roadmap
+# Energy System Optimizer Pro — complete development roadmap
 
-## Phase 0A — Specialist engine audit and integration (new priority)
-- [x] Initial SAM / SSC / PySAM source and license audit; optional PySAM 8.0.0 Windows battery execution POC passed\n- [x] Run PySAM PVWatts V8 synthetic-weather Windows execution POC (API/native engine passed; synthetic data only)\n- [ ] Pin real TMY/EPW or measured weather and perform controlled PVWatts-versus-ESO hourly benchmark\n- [ ] Compare SAM PVWatts and ESO PV production on identical real weather, orientation and system inputs\n- [x] Run calibrated diagnostic SAM-vs-ESO residential battery SOC comparison (MAE 0.69 pp; independent validation remains pending)\n- [ ] Repeat battery comparison with independent efficiency inputs, multiple C-rates/SOC windows/temperatures and energy-flow balance checks
-- [ ] Audit BREOS for PV/battery models, module boundaries, dependencies and Python >=3.11.5 requirement
-- [ ] Audit EnergyPlus stratified hot-water tank model and headless Windows execution
-- [ ] Audit Modelica Buildings stratified tank models and FMU export/runtime
-- [ ] Audit Modelica Sand package and compatibility with current Buildings Library
-- [ ] Resolve OpenTerrace license conflict between GPL-3.0 LICENSE.txt and MIT package metadata before any integration
-- [ ] Freeze identical benchmark inputs for PV/battery, water tank and packed-bed sand
-- [ ] Compare existing ESO models with analytical baselines and selected reference engines
-- [ ] Define normalized, unit-safe adapter request/result contract
-- [ ] Record ADOPT / ADAPT / REFERENCE_ONLY / REJECT decision for each candidate
-- [ ] Implement optional adapters only after technical, license, benchmark and Windows packaging gates pass
-- [ ] Build ESO optimizer and UI above adapters; do not bind UI directly to external engines
+**Product target:** free, open-source, vendor-neutral Windows desktop application for designing and comparing residential, cottage, small-business and off-grid energy systems. Users select the technologies and constraints; the program performs transparent chronological simulations, sizing and multi-objective comparison. The released application should work offline for core calculations and must not require users to install Python or development tools.
 
-See [TECHNICAL_INTEGRATION_PLAN.md](TECHNICAL_INTEGRATION_PLAN.md) for audit criteria, benchmark cases, initial findings and work packages.
+**Current maturity:** experimental Python library and Streamlit prototype. Several component and integrated dispatch models now exist, but location/weather ingestion, full PV modelling, validated multi-year simulation, optimization, final GUI and Windows installer remain incomplete. No result should be presented as a certified design.
 
+## Non-negotiable scope decisions
 
-## Phase 0 — Repository foundation (current)
+- Included technology families: PV, small wind, micro-hydro where a measured resource exists, grid import/export, electrical batteries, thermal water/sand/building/PCM storage, heat pumps, direct electric heating, natural-gas/LPG/biomass boilers, district heat, EV flexibility and automation.
+- Explicit exclusions: hydrogen in every form, oil-fired/heating-oil boilers, solar-thermal collectors, gas/biogas cogeneration, biogas CHP and domestic biogas production.
+- LPG boiler remains included.
+- A thermal store stores heat, not electricity. Electricity generation from stored heat requires an explicitly modelled conversion device and its losses.
+- Annual net-energy balance is not autonomy. The engine must use chronological weather/load profiles and report unmet energy, outages and fuel dependence.
+- No fabricated manufacturer performance curves, costs or equipment records. Every non-user-supplied value needs a source, date, geography, unit and confidence label.
+- Safety protections remain in certified local equipment/controllers; the optimizer is supervisory only.
+
+---
+
+## Phase 0 — Repository, product and model foundations
+
 - [x] Public project scope and vendor-neutral principles
-- [x] Per-project technology selection states
+- [x] Per-project technology selection states and technology-neutral approach
 - [x] Initial Python package and Streamlit configurator
-- [x] Transparent annual screening calculation
-- [x] Basic unit tests and safety limitations
+- [x] Basic annual screening calculation
+- [x] Initial tests and safety limitations
+- [x] Shared simulation contract v1.0.0 and energy-balance helper
+- [x] Battery, lumped sand and single-node water-tank per-step balance diagnostics
+- [x] Integrated electrical-bus and thermal-bus residual diagnostics
+- [x] Explicit battery, sand-store and water-store residuals in integrated dispatch
+- [x] Heat-pump, electric-boiler and LPG-boiler screening component models
+- [x] Thermal conversion diagnostics: heat-pump ambient heat uptake and boiler conversion losses
+- [x] PV + wind interval-energy input, battery, grid/outage and thermal-store dispatch integration
+- [ ] Add serialized scenario schema with schema version, model versions and input hashes
+- [ ] Add timestamped interval objects (UTC, half-open intervals, N+1 state arrays) to runtime APIs
+- [ ] Add per-step status and diagnostics consistently to every component model
+- [ ] Add strict unit types or validated schemas for kWh_e, kWh_th, kWh_LHV, kW_e and kW_th
 
-## Phase 1 — Reliable project data model and location
-- [ ] Address / map-pin / coordinate input with user confirmation
-- [ ] Geocoding, timezone and elevation metadata
-- [ ] Location privacy controls; no silent device GPS
-- [ ] Weather/resource provider abstraction and provenance metadata
-- [ ] PVGIS solar and temperature adapter proof-of-concept
-- [ ] Historical weather chronology and user-uploaded CSV/EPW
-- [ ] Roof planes, shading, terrain, land and plant-room constraints
-- [ ] Wind screening data and explicit on-site measurement workflow (regional maps are screening only)
-- [ ] Hydrology inputs: measured flow, head, seasonal variation and ecological flow
-- [ ] Measured load profiles and import formats (CSV)
-- [ ] Building heat-loss input separated from annual heat demand
-- [ ] Tariffs, grid limits, export limits and connection phase/current
-- [ ] Versioned project JSON schema and validation
+## Phase 0A — Specialist engines and independent validation
 
-## Phase 2 — Chronological simulation
-- [ ] Hourly PV generation with orientation, tilt and shading
-- [x] First chronological wind-turbine power-curve simulator and unit tests added (site validation pending)
-- [ ] Integrate wind generation with PV, electrical loads, battery, grid and outage dispatch
-- [ ] Validate wind power curves and hub-height resource conversion against independent data
-- [ ] Heat-pump temperature-dependent COP and capacity maps
-- [ ] Hot-water tank thermal state and losses
-- [ ] Battery charge/discharge efficiency, power limits and degradation
-- [ ] EV connection windows and charging schedule
-- [ ] Grid import/export, curtailment and outage scenarios
-- [ ] Multi-year correlated weather and load chronology
+External engines are reference/golden-data sources first, not default runtime dependencies.
 
-## Phase 3 — Optimization and off-grid engine
-- [ ] Candidate capacity ranges per enabled technology
-- [ ] Cost, self-sufficiency, resilience and emissions objectives
-- [ ] Pareto-front comparison instead of one opaque score
-- [ ] Sensitivity analysis and uncertainty bands
-- [ ] PyPSA integration proof-of-concept
-- [ ] Dedicated off-grid / 100% renewable design mode
-- [ ] Seasonal storage: water, sand, building thermal mass and other validated thermal options
+- [x] Initial SAM / SSC / PySAM source and license audit
+- [x] PySAM 8.0.0 Windows battery execution POC
+- [x] PVWatts V8 synthetic-weather API/native execution POC (execution only, not yield validation)
+- [x] BREOS synthetic PV/battery execution and accounting POC (accounting only)
+- [x] Document PVGIS TMY benchmark specification for Prostějov reference coordinates
+- [ ] Fetch and archive official PVGIS TMY response, metadata and SHA-256
+- [ ] Verify timestamp convention, timezone, irradiance interval semantics and parser
+- [ ] Compare pvlib and SAM PVWatts on identical real TMY, orientation, system inputs and interval data
+- [ ] Compare ESO PV output against independent engine and analytical cases
+- [x] Calibrated diagnostic SAM-vs-ESO battery SOC comparison (not independent validation)
+- [ ] Repeat battery comparison with independent datasheet efficiencies, multiple C-rates, SOC windows, temperatures and random dispatch
+- [ ] Add battery energy-flow and storage-state reference comparisons independent of SAM calibration
+- [ ] Audit EnergyPlus stratified hot-water tank and prepare fixed comparison cases
+- [ ] Compare multi-node ESO tank against EnergyPlus and analytical no-flow/standing-loss cases
+- [ ] Resolve OpenTerrace license conflict upstream before considering any use
+- [ ] Keep Modelica Buildings/Sand as research/reference candidates until packaging, licence and maintenance costs are justified
+- [ ] Freeze reference fixtures with source version, inputs, input hash, units, timestamps and model configuration
+- [ ] Record ADOPT / ADAPT / REFERENCE_ONLY / REJECT decisions for every external candidate
+- [ ] Keep SAM/PySAM and EnergyPlus out of the v1 end-user installer unless a later explicit decision changes this
+
+## Phase 1 — Project data, location and resource inputs
+
+- [ ] Guided project wizard: home, cottage, workshop, small business, land/standalone site
+- [ ] User-confirmed address, map pin or coordinates; never silently use device GPS
+- [ ] Geocoding, timezone, elevation and location provenance
+- [ ] Privacy controls and explicit consent before external resource requests
+- [ ] Weather/resource provider interface with source, timestamp, resolution, licence and uncertainty
+- [ ] PVGIS solar and temperature adapter
+- [ ] User-imported CSV/EPW weather and measured wind data
+- [ ] Historical weather chronology and multi-year weather selection
+- [ ] Roof planes: azimuth, tilt, area, shading and horizon
+- [ ] Land, terrain, obstacles, plant-room and equipment-placement constraints
+- [ ] Wind screening plus hub-height profile, turbulence/obstacle prompts and on-site measurement workflow
+- [ ] Hydrology inputs: measured flow, net head, seasonal flow, ecological flow and permission flags
+- [ ] Electrical load profiles: CSV import, tariffs, phases, breaker/current and grid import/export limits
+- [ ] Heat demand profiles and building heat-loss input kept distinct from annual consumption
+- [ ] DHW, EV charging and controllable-load profiles
+- [ ] Fuel price, availability and delivery constraints
+- [ ] Versioned project JSON schema, migrations and validation
+
+## Phase 2 — Component models and chronological simulation
+
+### Electrical generation and grid
+
+- [x] Wind-turbine power-curve screening simulator with hub-height approximation and availability
+- [x] Integrated dispatcher accepts wind interval-energy profile alongside PV
+- [ ] Timestamped wind resource adapter and provenance
+- [ ] Wind curve source metadata, air-density correction and independent validation
+- [ ] PV module/inverter production model with orientation, temperature, shading and clipping
+- [ ] pvlib production model validated against SAM and real TMY
+- [ ] Micro-hydro generation from measured flow/head/efficiency profiles
+- [ ] Grid import/export, export caps, import caps, curtailment and outages
+- [ ] Electrical bus voltage/phase constraints only where sufficient input data exists
+
+### Electrical storage and mobility
+
+- [x] Chronological battery charge/discharge with SOC, efficiency and power limits
+- [x] Battery storage balance residuals
+- [ ] Product-specific chemistry, inverter and operating-window records with provenance
+- [ ] Temperature/C-rate/DoD/calendar ageing model validated against independent data
+- [ ] Battery replacement, usable-capacity fade and lifecycle cost
+- [ ] EV charging windows and smart charging
+- [ ] V2H/V2G only where exact vehicle, charger and local rules support it
+
+### Heat sources, storage and delivery
+
+- [x] Heat-pump screening model with temperature/COP interpolation and rated thermal output
+- [x] Electric resistance boiler model with efficiency and conversion loss
+- [x] LPG boiler model with fuel input on kWh_LHV basis and conversion loss
+- [x] Heat-pump ambient heat uptake diagnostic
+- [x] Water-tank single-node sizing and temperature simulation with standing loss
+- [x] Integrated lumped sand/water storage state, power limits and standing losses
+- [ ] Heat-pump manufacturer maps: capacity/COP vs outdoor and leaving-water temperature, defrost and modulation
+- [ ] Ground/water-source heat pump source-loop models and pump energy
+- [ ] Natural-gas, wood, pellet and wood-chip boiler performance/fuel models
+- [ ] Fireplace and hydronic insert batch-burn/buffer model
+- [ ] Stratified water tank (10–20 nodes initially), inlet mixing, conduction, inversion mixing and ports
+- [ ] DHW draw profiles, hygiene/Legionella schedule and anti-scald constraints
+- [ ] Sand 1D transient model only after water model validation; keep current lumped model labelled screening
+- [ ] PCM enthalpy/phase-fraction model with material-specific curves
+- [ ] Building thermal mass and envelope heat-loss model
+- [ ] Hydronic circuits, emitters, fans, pumps, mixing valves and distribution losses
+- [ ] Cooling and seasonal heat-rejection models
+
+### Whole-system simulation
+
+- [x] Separate electrical and thermal buses in the integrated dispatcher
+- [x] Grid can supply electrical heating loads through heat pump/electric boiler
+- [x] LPG boiler provides heat independently during a full electrical island
+- [x] Grid import cap applies to ordinary electrical demand and electric heat sources together
+- [x] Per-interval electrical, thermal and storage balance residuals
+- [ ] Add fuel availability/outage schedules and minimum run/off times
+- [ ] Add explicit heat-source staging, comfort/DHW priority and user-configurable dispatch modes
+- [ ] Add timestamps, variable time steps and robust missing-data handling
+- [ ] Add 15-minute and sub-hourly simulation support where device dynamics require it
+- [ ] Multi-year correlated weather, load and renewable-resource chronology
+- [ ] Component failure, maintenance and availability scenarios
+
+## Phase 3 — Optimization, sizing and resilience
+
+- [ ] Candidate generation and pruning for all enabled technologies
+- [ ] Size PV, inverter, wind, micro-hydro, battery, thermal storage, heat pump and boiler capacities
+- [ ] Respect physical power, energy, temperature, space, fuel, noise, grid and installation constraints
+- [ ] Add operating-cost, CAPEX, OPEX, replacement and lifecycle-cost models
+- [ ] Multi-objective Pareto front: cost, emissions, self-consumption, autonomy and resilience
+- [ ] Sensitivity analysis for energy prices, weather years, equipment costs and uncertain performance
+- [ ] Uncertainty bands and confidence grades; no false precision
+- [ ] Compare grid-connected, backup-capable, islandable and fully off-grid designs
+- [ ] Dedicated off-grid / 100% renewable mode
 - [ ] 3/7/14/30-day and custom outage stress tests
-- [ ] Explicit annual, hourly, critical-load and fuel-independence metrics
-- [ ] Explain infeasibility and unmet-load periods
+- [ ] Report annual renewable share, annual self-sufficiency, hourly autonomy and critical-load autonomy separately
+- [ ] Report fuel dependence, required fuel reserve and delivery constraints
+- [ ] Load shedding hierarchy and critical-load schedules
+- [ ] Seasonal storage evaluation without virtual transfer of summer exports into winter
+- [ ] Explain infeasibility and exact unmet-load periods
+- [ ] Validate optimization against hand-calculated small cases and reference solvers
+- [ ] Consider PyPSA or another solver only behind a stable adapter and after licence/packaging review
 
-## Phase 4 — Equipment catalog
-- [ ] Vendor-neutral technology archetypes
-- [ ] Manufacturer/product records with provenance
-- [ ] Compatibility and interface constraints
-- [ ] User-defined custom equipment
+## Phase 4 — Equipment catalog and compatibility graph
 
-## Phase 5 — Automation planner
-- [ ] Loxone architecture and interface matrix
-- [ ] Siemens LOGO!/S7 architecture and I/O sizing
-- [ ] Home Assistant / MQTT / Modbus architecture
+- [x] Initial generic thermal archetype catalog
+- [x] Initial generation archetypes for PV, wind and micro-hydro
+- [ ] Add machine-readable schemas and catalog validation tests
+- [ ] Product records: manufacturer, model, datasheet URL, date, geography and provenance
+- [ ] Separate generic archetypes from real manufacturer records
+- [ ] Typed ports for AC/DC electricity, water, air, brine, heat and fuels
+- [ ] Validate carrier, direction, temperature, pressure, flow and power compatibility
+- [ ] Graph validation before simulation (e.g. air-to-air heat pump cannot directly feed hydronic floor heating)
+- [ ] Custom user-defined equipment with explicit parameter source and confidence
+- [ ] Import/export catalog data in documented formats
+
+## Phase 5 — Automation and supervisory control planner
+
+- [x] Initial vendor-neutral automation concept and safety interlocks
+- [ ] Home Assistant architecture, MQTT/Modbus integration and entity/point list
+- [ ] Loxone architecture, extension/interface and I/O sizing
+- [ ] Siemens LOGO!/S7 architecture, I/O sizing and communication map
 - [ ] Generic PLC/EMS and no-automation options
-- [ ] Control modes, priorities, fallback and fail-safe matrix
-- [ ] Exportable I/O list and point schedule
+- [ ] Source staging, battery reserve, export limiting and load shedding sequences
+- [ ] Control modes, priorities, schedules and operator overrides
+- [ ] Communications-loss fallback and fail-safe matrix
+- [ ] Exportable I/O list, point schedule, state diagram and sequence of operation
+- [ ] No automatic deployment of safety-critical PLC logic
 
-## Phase 6 — Reports and release quality
-- [ ] Scenario comparison and printable report
-- [ ] Localization and units
-- [ ] CI, coverage and static analysis
-- [ ] Documentation, examples and contribution guide
-- [ ] Beta release only after validation against reference cases
+## Phase 6 — User interface, reports and desktop application
 
-## Non-goals for early versions
+- [x] Initial Streamlit configurator and Storage Laboratory prototype
+- [ ] Complete project wizard and technology selection interface
+- [ ] Visual system topology/compatibility editor
+- [ ] Scenario comparison, charts, uncertainty and explainability
+- [ ] Technical report: assumptions, sizing, energy balances, equipment and warnings
+- [ ] Financial report: CAPEX/OPEX, replacement, tariffs and sensitivity
+- [ ] Automation report and I/O list
+- [ ] Czech and English localization, units and accessibility
+- [ ] Decide final desktop GUI (evaluate PySide6 or other suitable option)
+- [ ] Windows packaging spike with bundled interpreter and offline core
+- [ ] Clean Windows VM install/uninstall and offline tests
+- [ ] Measure installer size, cold start, memory and runtime
+- [ ] Code signing, SmartScreen reputation and reproducible build process
+- [ ] Keep external reference engines and developer-only dependencies out of the end-user installer
+- [ ] User-friendly logs, diagnostics, project backup and schema migration
 
-- Replacing certified electrical/building design.
-- Automatic deployment of PLC safety logic.
-- Claiming guaranteed savings or payback from generic defaults.
-- Recommending wind turbines without site wind evidence.
-- Claiming off-grid autonomy from annual net-energy balance alone.
+## Phase 7 — Quality, security, release and sustainability
 
+- [x] CI for tests and lint
+- [ ] Expand test matrix across supported Python and Windows versions
+- [ ] Property-based/randomized and boundary-condition tests
+- [ ] Coverage gates and mutation testing for core accounting
+- [ ] Reference/golden fixture regression suite
+- [ ] Dependency and licence audit, SBOM and THIRD_PARTY_NOTICES
+- [ ] Reproducible release builds and checksums
+- [ ] Security review of file imports, project files and update mechanism
+- [ ] Documentation, examples, tutorials and contribution guide
+- [ ] Public beta only after reference validation and installer testing
+- [ ] Stable 1.0 release only after acceptance criteria are met
+- [ ] Free open-source core; optional donations, sponsorship, paid support and custom integration work
 
-## Thermal component domain model (new work package)
+## Current completed implementation slice
 
-- [x] Define residential-first thermal source, converter, storage, distribution and load catalog
-- [x] Define typed thermal/electrical/fuel port vocabulary and initial compatibility rules
-- [x] Add machine-readable generic archetypes in `eso/catalogs/thermal_components.yaml`
-- [ ] Add schema validation and catalog consistency tests
-- [ ] Implement graph-level port compatibility validation (before simulation)
-- [x] Define shared versioned simulation contract v1.0.0 and common energy-balance residual helper; battery and lumped sand storage now expose per-step and maximum residuals
-- [x] Add per-step and whole-run energy-balance diagnostics to the single-node hot-water tank; cap standing loss at available stored energy
-- [ ] Extend balance diagnostics to hybrid electrical/thermal dispatch and wind models
-- [ ] Implement validated thermal component models incrementally (heat pumps, direct electric, boilers, emitters, tanks)
-- [ ] Integrate thermal network with chronological building and electrical dispatch
+The current branch contains:
 
-Scope exclusions: hydrogen, oil-fired boilers, solar-thermal collectors, gas/biogas cogeneration and domestic biogas production. LPG boiler remains included.
+- `eso/contracts.py`: shared balance residual helper, contract version 1.0.0.
+- `eso/storage.py`: battery and lumped sand-store models with storage residuals.
+- `eso/advanced_storage.py`: single-node water-tank model with storage residuals and loss cap.
+- `eso/thermal.py`: heat-pump COP map, electric boiler and LPG boiler screening models.
+- `eso/wind.py`: wind turbine power-curve screening simulator.
+- `eso/system.py`: integrated PV/wind interval inputs, electrical loads, battery, grid/outage, thermal stores, heat pump, electric boiler, LPG boiler and per-bus/per-store diagnostics.
+- `tests/test_contracts.py`, `tests/test_storage.py`, `tests/test_system_advanced.py`, `tests/test_system_integration.py`, `tests/test_thermal.py`, `tests/test_wind.py`.
+- `docs/MODEL_CONTRACT.md`, `docs/INTEGRATED_DISPATCH_MODEL.md` and component-specific documentation.
 
-See [THERMAL_TECHNOLOGY_CATALOG.md](THERMAL_TECHNOLOGY_CATALOG.md) for the domain catalog and [../eso/catalogs/thermal_components.yaml](../eso/catalogs/thermal_components.yaml) for machine-readable archetypes.
+This implementation slice is experimental. It does not yet include timestamp-aware weather, PV resource modelling, stratified tanks, full building heat-loss, lifecycle optimization or a downloadable Windows application.
 
+## Release acceptance gates
 
-## Wind generation module
+A public desktop release is not ready until all of these are true:
 
-- [x] Add generic horizontal-/vertical-axis wind turbine archetype to `eso/catalogs/generation_components.yaml`
-- [x] Add chronological power-curve simulator in `eso/wind.py` with hub-height power-law conversion, availability and downstream electrical losses
-- [x] Add unit tests for cut-in/rated/cut-out, interpolation, hub-height conversion, availability and invalid inputs
-- [x] Document model assumptions and site-assessment limitations in [WIND_GENERATION_MODEL.md](WIND_GENERATION_MODEL.md)
-- [ ] Run the new tests in CI and fix any failures
-- [ ] Add timestamp-aware weather inputs, provenance and multi-year resource data
-- [ ] Integrate wind generation into the whole-system electrical dispatch and off-grid optimizer
-- [ ] Add turbine candidate sizing, uncertainty and low-wind resilience analysis
+1. All supported component models have documented units, input validation, balance diagnostics and analytical tests.
+2. PV, wind and heat-pump results are compared against independent, pinned reference data with declared tolerances.
+3. Water storage is validated against analytical cases and an independent stratified-tank reference.
+4. Battery efficiency/ageing assumptions are independently validated against product/reference data.
+5. Chronological multi-year and outage simulations report autonomy and unmet loads without annual-netting shortcuts.
+6. Optimizer results are reproducible, explainable and uncertainty-aware.
+7. Windows installer works offline on a clean machine without a user-installed Python runtime.
+8. Licences, dependencies, SBOM, safety boundaries and limitations are documented.
 
-The first simulator is a screening model. It requires a documented manufacturer/test power curve and representative wind time series; it does not infer a viable turbine from regional mean wind speed.
+## Scope exclusions
+
+Hydrogen, oil-fired/heating-oil boilers, solar-thermal collectors, gas/biogas cogeneration and domestic biogas production remain excluded unless the project owner explicitly changes the scope.

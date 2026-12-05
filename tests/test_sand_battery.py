@@ -399,3 +399,13 @@ def test_outlet_temperature_spatial_resolution_is_checked_across_node_counts():
     assert all(math.isfinite(value) for value in outlet_temperatures)
     assert finer_resolution_change < coarse_resolution_change
     assert finest_resolution_change < finer_resolution_change
+
+
+
+def test_node_count_supports_two_thousand_cells_for_convergence_studies():
+    spec = SandBedSpec(
+        sand_mass_kg=100.0,
+        bed_height_m=1.0,
+        node_count=2000,
+    )
+    spec.validate()

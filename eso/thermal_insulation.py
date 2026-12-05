@@ -108,6 +108,15 @@ def calculate_multilayer_cylindrical_heat_loss(
             radius_in = radii[index]
             radius_out = radii[index + 1]
             logarithmic_ratio = log(radius_out / radius_in)
+            if layer.thermal_conductivity_curve is not None and not (
+                layer.thermal_conductivity_curve.minimum_temperature_c
+                <= current_temperature
+                <= layer.thermal_conductivity_curve.maximum_temperature_c
+            ):
+                raise ValueError(
+                    f"Temperature range of insulation layer '{layer.name}' "
+                    "does not cover its inner-surface temperature"
+                )
             if heat_rate_w == 0:
                 next_temperature = current_temperature
                 resistance = 0.0

@@ -129,3 +129,17 @@ These are regression and guardrail tests, not experimental validation. The
 remaining physical-model blockers (temperature-dependent properties,
 particle sphericity/size distribution, axial/radial conduction, radiation,
 realistic heater field and manufacturer-specific operating curves) remain open.
+
+
+Further audit regressions added after the initial remediation:
+- non-spherical particle sphericity increases Ergun pressure drop and packed
+  particle surface area through an explicit input;
+- silica/quartz transition guard and sizing override propagation;
+- protected direct-heater long-step energy transfer is bounded using the
+  hottest solid node and an exponential U·A/C transfer limit;
+- separate charging/discharging power, air-flow and bed-only fan estimates;
+- heater electrical input is calculated from charging power; omitted charging
+  power is explicitly assumed equal to discharge power and reported;
+- architecture comparison documentation now states that embedded-tube
+  upstream thermal-source energy is not modelled and cannot be compared as
+  total electrical input against the two electric-heater architectures.

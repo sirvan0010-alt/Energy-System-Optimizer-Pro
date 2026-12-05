@@ -132,3 +132,10 @@ def test_rejects_wrong_input_types_with_type_error():
     data["typical_meteorological_year"]["global_horizontal_irradiance"]["time"][0] = 123
     with pytest.raises(TypeError, match="timestamp"):
         parse_pvgis_tmy(data, expected_hours=3)
+
+
+def test_parses_negative_era5_time_offset():
+    data = payload()
+    data["time_offset"] = "-30:00.0"
+    result = parse_pvgis_tmy(data, expected_hours=3)
+    assert result.irradiance_time_offset_seconds == pytest.approx(-1800.0)

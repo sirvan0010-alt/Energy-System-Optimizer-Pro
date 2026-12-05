@@ -166,3 +166,26 @@ The simulator should calculate the installed element count and aggregate power o
 4. Couple heater outlet air to the existing packed-bed model without yet replacing whole-system dispatch.
 5. Add pressure-loss contributions from heater core, manifolds, pipes and heat exchanger.
 6. Validate against manufacturer curves or a small instrumented test rig before equipment sizing.
+
+
+## 8. Implemented screening models
+
+The following code is now present in `eso/sand_heating.py`:
+
+- `HEATING_ELEMENT_CATALOG` with source-linked Kanthal Globar SG/SR SiC and Watlow high-temperature tubular reference families.
+- `size_cylindrical_element`: computes active cylindrical area and a power interval from an explicitly selected surface loading. This is a geometry/loading estimate, not a supplier rating.
+- `ElectricAirHeaterSpec` and `heat_air_electrically`: electrical input, conversion efficiency, air mass flow, heat capacity, maximum outlet temperature, unmet heat and heater pressure loss.
+- `simulate_electric_air_heated_sand_bed`: passes the calculated heater outlet-air profile into the existing transient packed-bed model and accounts for heater electricity and combined heater/bed blower pressure loss.
+- `EmbeddedTubeSpec` and `simulate_embedded_tube_sand_bed`: indirect tube-to-sand transfer with axial sand nodes, quasi-steady fluid segments, reverse-flow operation, wall losses, Darcy-Weisbach screening pressure loss and auxiliary blower/pump power.
+
+The tube model treats the user-supplied overall heat-transfer coefficient as an input. It does not derive U from tube-wall conductivity, contact resistance, packed-bed conduction or radiation. The fluid-side friction factor uses a laminar expression below Re 2300 and a Blasius turbulent approximation above it; transitional flow and complex manifolds require better correlations. The model currently assumes one equivalent tube circuit and uniform division of tube length across axial nodes.
+
+## 9. Important interpretation limits
+
+- The SiC element sizing function uses only the cylindrical active surface. It does not include cold ends, terminals, support geometry, voltage/resistance curves, ageing or temperature-dependent resistance.
+- A catalogue maximum element temperature is not a permissible sand, tube, vessel or process-fluid temperature.
+- Heater efficiency is a user input; resistance conversion is near unity but heat loss from the external heater, wiring and auxiliaries is not automatically included.
+- The coupled hot-air function reports the combined pressure-drop total and corresponding blower electricity. It assumes one blower efficiency for the combined circuit.
+- The embedded tube model is a simplified transient exchanger approximation, not a full conjugate heat-transfer or tube-stress model.
+- Directly burying live bare elements in ordinary filter sand is not a supported safe configuration.
+- Experimental validation against a real instrumented storage bed remains a release gate.

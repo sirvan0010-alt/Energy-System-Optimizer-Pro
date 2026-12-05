@@ -105,7 +105,7 @@ def balance_electric_hot_air_heater(
                 bed.air_specific_heat_j_kg_k
                 * (heater_step.inlet_air_temperature_c - bed.ambient_temperature_c)
             )
-        baseline_air_input += flow * delta_h * timestep_hours / 3_600_000.0
+        baseline_air_input += flow * delta_h * timestep_hours / 1000.0
     if baseline_air_input < -1e-8:
         raise ValueError("Hot-air charging adapter requires inlet air >= ambient")
     conversion_loss = result.total_heater_electricity_kwh - heater_heat

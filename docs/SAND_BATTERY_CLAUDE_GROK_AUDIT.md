@@ -166,8 +166,8 @@ These items are not claimed as fixed:
 
 Remediation branch: `fix/sand-battery-audit-remediation`
 
-Current head: `191ab168be3e3cc3c9cd6fe058783dcf7ddf583e`
+Current head: `2f7fbb7547baade450bff3377028bf57f9357e02`
 
-GitHub Actions: **111 tests passed; Ruff lint passed**.
+GitHub Actions: **112 tests passed; Ruff lint passed**.
 
 This verifies software regression cases only. It is not experimental validation, equipment qualification, a safety assessment or construction approval.

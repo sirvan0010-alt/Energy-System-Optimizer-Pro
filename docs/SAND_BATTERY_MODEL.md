@@ -17,7 +17,11 @@ It is separate from the legacy lumped `SandStoreSpec` in `eso.storage`.
 - Silica grit, nominal diameter 3.5 mm (2–5 mm).
 
 Nominal particle diameter is representative, not a full particle-size
-distribution. Density (2650 kg/m³) and specific heat (0.84 kJ/kg/K) are
+distribution. Particle sphericity is now an explicit input (default 1.0,
+meaning spherical particles); Ergun viscous and inertial terms and estimated
+particle surface area are adjusted for non-spherical particles. A measured
+sphericity or validated equivalent diameter is still required for real sand.
+Density (2650 kg/m³) and specific heat (0.84 kJ/kg/K) are
 screening defaults. Real design requires supplier data or measurements over
 the actual temperature range.
 
@@ -88,9 +92,14 @@ internal temperature gradients, moisture, dust, channeling, settling, particle
 breakage, chemical reactions, thermal bridges, vessel stress, expansion,
 seals, pressure relief, fire protection or controls.
 
-Ergun pressure drop assumes a reasonably uniform packed bed. Fan estimates
-exclude ducts, filters, bends, heater and heat-exchanger losses. Select a real
-blower from its pressure/flow curve, not this ideal estimate.
+Ergun pressure drop assumes a reasonably uniform packed bed and uses the
+user-supplied particle sphericity (default 1.0). The default therefore remains
+a spherical-particle assumption. A configurable 5 kPa default pressure-drop
+limit is exposed as `PRESSURE_DROP_EXCESSIVE` in simulation and sizing
+results; it is a screening rejection threshold, not a universal equipment
+limit. Fan estimates exclude ducts, filters, bends, heater and heat-exchanger
+losses. Select a real blower from its pressure/flow curve, not this ideal
+estimate.
 
 Quartz has an alpha-beta transition near 573 °C. The model requires an explicit
 `allow_quartz_transition_override=True` acknowledgement when the configured

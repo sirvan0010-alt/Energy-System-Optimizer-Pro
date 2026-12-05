@@ -8,36 +8,55 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
-from math import isfinite
+from math import sqrt
 
 from eso.sand_battery import SandBedSpec, simulate_sand_bed
 
 
-def thermocline_metrics(temperatures: tuple[float, ...], bed_height_m: float) -> tuple[float, float]:
-    """Return 10–90% transition width and its axial centroid (screening metrics)."""
-    low = min(temperatures)
-    high = max(temperatures)
-    span = high - low
-    if span <= 1e-12:
-        return 0.0, float("nan")
-    lower = low + 0.1 * span
-    upper = low + 0.9 * span
-    dx = bed_height_m / len(temperatures)
-    centers = [
-        (index + 0.5) * dx
-        for index, value in enumerate(temperatures)
-        if lower <= value <= upper
-    ]
-    if not centers:
-        return 0.0, float("nan")
-    return len(centers) * dx, sum(centers) / len(centers)
+def interpolate(values: tuple[float, ...], position: float) -> float:
+    """Linearly interpolate cell-centred values at a normalised [0, 1] position."""
+    if len(values) == 1:
+        return values[0]
+    coordinate = position * len(values) - 0.5
+    coordinate = min(max(coordinate, 0.0), len(values) - 1.0)
+    left = int(coordinate)
+    right = min(left + 1, len(values) - 1)
+    fraction = coordinate - left
+    return values[left] * (1.0 - fraction) + values[right] * fraction
+
+
+def threshold_position(
+    values: tuple[float, ...], threshold: float
+) -> float | None:
+    """Find first threshold crossing on a linearly interpolated cell-centre profile."""
+    if len(values) < 2:
+        return None
+    for index, (left, right) in enumerate(zip(values, values[1:])):
+        if (left - threshold) * (right - threshold) <= 0 and left != right:
+            fraction = (threshold - left) / (right - left)
+            return (index + 0.5 + fraction) / len(values)
+    return None
+
+
+def thermocline_metrics(
+    temperatures: tuple[float, ...]
+) -> tuple[float | None, float | None]:
+    """Return interpolated 10–90% width and midpoint, normalised by bed height."""
+    low, high = min(temperatures), max(temperatures)
+    if high - low <= 1e-12:
+        return None, None
+    p10 = threshold_position(temperatures, low + 0.1 * (high - low))
+    p90 = threshold_position(temperatures, low + 0.9 * (high - low))
+    if p10 is None or p90 is None:
+        return None, None
+    return abs(p90 - p10), (p90 + p10) / 2.0
 
 
 def main() -> None:
-    # Deliberately fixed scenario: compare spatial grids, not operating points.
-    inlet = [450.0] * 12 + [20.0] * 12
-    flow = [0.12] * 24
-    direction = [1] * 12 + [-1] * 12
+    # Charge-only snapshot avoids comparing a fully discharged bed whose
+    # final stored energy is approximately zero at every spatial resolution.
+    inlet = [450.0] * 12
+    flow = [0.12] * 12
     base = SandBedSpec(
         sand_mass_kg=500.0,
         bed_height_m=2.0,
@@ -47,52 +66,62 @@ def main() -> None:
         initial_temperature_c=100.0,
         maximum_solid_temperature_c=500.0,
         wall_u_value_w_m2_k=0.0,
-        maximum_pressure_drop_pa=None,  # isolate thermal grid error from fan screening
+        maximum_pressure_drop_pa=None,
     )
     node_counts = (20, 40, 80, 160, 320, 400)
     runs = {}
     for count in node_counts:
-        result = simulate_sand_bed(
+        runs[count] = simulate_sand_bed(
             inlet,
             flow,
             replace(base, node_count=count),
             timestep_hours=1.0,
-            flow_direction=direction,
         )
-        runs[count] = result
 
     reference = runs[400]
-    reference_outlet = [step.air_outlet_temperature_c for step in reference.steps]
-    reference_energy = reference.steps[-1].stored_energy_kwh_th
-    reference_width, reference_position = thermocline_metrics(
-        reference.final_solid_temperatures_c, base.bed_height_m
+    reference_outlet = tuple(
+        step.air_outlet_temperature_c for step in reference.steps
     )
+    reference_profile = reference.final_solid_temperatures_c
+    reference_energy = reference.steps[-1].stored_energy_kwh_th
+    reference_width, reference_position = thermocline_metrics(reference_profile)
     rows = []
     for count in node_counts:
         result = runs[count]
-        outlet = [step.air_outlet_temperature_c for step in result.steps]
-        errors = [abs(a - b) for a, b in zip(outlet, reference_outlet)]
+        outlet = tuple(step.air_outlet_temperature_c for step in result.steps)
+        outlet_errors = [abs(a - b) for a, b in zip(outlet, reference_outlet)]
+        profile_errors = [
+            abs(value - interpolate(reference_profile, (index + 0.5) / count))
+            for index, value in enumerate(result.final_solid_temperatures_c)
+        ]
         final_energy = result.steps[-1].stored_energy_kwh_th
-        width, position = thermocline_metrics(
-            result.final_solid_temperatures_c, base.bed_height_m
-        )
+        width, position = thermocline_metrics(result.final_solid_temperatures_c)
         rows.append({
             "node_count": count,
-            "outlet_max_abs_error_vs_400_nodes_c": max(errors, default=0.0),
+            "outlet_max_abs_error_vs_400_nodes_c": max(outlet_errors, default=0.0),
             "outlet_mean_abs_error_vs_400_nodes_c": (
-                sum(errors) / len(errors) if errors else 0.0
+                sum(outlet_errors) / len(outlet_errors) if outlet_errors else 0.0
             ),
             "final_stored_energy_kwh_th": final_energy,
             "final_energy_abs_error_vs_400_nodes_kwh": abs(
                 final_energy - reference_energy
             ),
-            "thermocline_10_90_width_m": width,
-            "thermocline_width_abs_error_vs_400_nodes_m": abs(width - reference_width),
-            "thermocline_centroid_m": position,
-            "thermocline_centroid_abs_error_vs_400_nodes_m": (
+            "final_profile_max_abs_error_vs_400_nodes_c": max(
+                profile_errors, default=0.0
+            ),
+            "final_profile_rmse_vs_400_nodes_c": (
+                sqrt(sum(error * error for error in profile_errors) / len(profile_errors))
+                if profile_errors else 0.0
+            ),
+            "thermocline_10_90_width_fraction": width,
+            "thermocline_width_abs_error_fraction_vs_400_nodes": (
+                abs(width - reference_width)
+                if width is not None and reference_width is not None else None
+            ),
+            "thermocline_centroid_fraction": position,
+            "thermocline_centroid_abs_error_vs_400_nodes": (
                 abs(position - reference_position)
-                if isfinite(position) and isfinite(reference_position)
-                else None
+                if position is not None and reference_position is not None else None
             ),
             "max_abs_energy_balance_residual_kwh": (
                 result.max_abs_energy_balance_residual_kwh
@@ -102,7 +131,7 @@ def main() -> None:
 
     print(json.dumps({
         "scenario": {
-            "description": "12 h charge at 450 C then 12 h discharge at 20 C",
+            "description": "12 h charge-only snapshot at 450 C inlet",
             "mass_kg": base.sand_mass_kg,
             "bed_height_m": base.bed_height_m,
             "particle_diameter_m": base.particle_diameter_m,
@@ -113,7 +142,7 @@ def main() -> None:
             "400-node grid only; not an analytical or experimentally validated truth"
         ),
         "results": rows,
-    }, indent=2))
+    }, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

@@ -46,7 +46,8 @@ External engines are reference/golden-data sources first, not default runtime de
 - [x] Document PVGIS TMY benchmark specification for Prostějov reference coordinates
 - [x] Fetch and archive default SARAH-3 and explicit ERA5 PVGIS TMY responses, request metadata and SHA-256 (Prostějov reference point)
 - [x] Verify source-hour labels, monthly source-year switches, 8,760-hour non-leap chronology and signed irradiance-offset semantics; add offline parser and full-fixture SHA tests
-- [ ] Compare pvlib and SAM PVWatts on identical real TMY, orientation, system inputs and interval data
+- [x] Run diagnostic pvlib/SAM PVWatts comparison on identical archived ERA5 TMY, orientation, system inputs and interval data
+- [ ] Explain residual ~2% annual difference and hourly peak errors; define independent acceptance tolerances
 - [ ] Compare ESO PV output against independent engine and analytical cases
 - [x] Calibrated diagnostic SAM-vs-ESO battery SOC comparison (not independent validation)
 - [ ] Repeat battery comparison with independent datasheet efficiencies, multiple C-rates, SOC windows, temperatures and random dispatch
@@ -242,6 +243,7 @@ The current branch contains:
 - `eso/wind.py`: wind turbine power-curve screening simulator.
 - `eso/pvgis.py`: offline PVGIS 6 TMY parser with separate source and synthetic timestamps.
 - `eso/pv.py`: first fixed-plane pvlib PVWatts model with signed irradiance-offset handling.
+- `integrations/sam/compare_pvlib_sam.py` and `integrations/sam/PVLIB_SAM_COMPARISON_RESULTS.md`: Windows PySAM cross-engine diagnostic and recorded results.
 - `data/reference/pvgis_tmy_prostejov_2026-12-05/` and `data/reference/pvgis_tmy_prostejov_era5_2026-12-05/`: archived SARAH-3 and ERA5 8,760-hour PVGIS 6 TMY responses with SHA-256 manifests.
 - `eso/system.py`: integrated PV/wind interval inputs, electrical loads, battery, grid/outage, thermal stores, heat pump, electric boiler, LPG boiler and per-bus/per-store diagnostics.
 - `tests/test_pv.py`: PVWatts integration test against the archived ERA5 TMY.

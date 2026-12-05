@@ -474,14 +474,21 @@ def simulate_protected_direct_heater_sand_bed(
         sheath_temperature_headroom_k = max(
             0.0, maximum_allowed_temperature_c - maximum_sand_temperature
         )
-        # Exact first-order transfer bound for a fixed maximum sheath
-        # temperature. Using the hottest node prevents the uniform-node
-        # approximation from driving any node above the sheath limit.
-        maximum_transfer_energy_kwh = (
+        # Local-capacitance transfer screening bound. The enthalpy headroom
+        # clamp below independently prevents any node exceeding its limit.
+        transfer_bound_kwh = (
             total_bed_capacity_j_k
             * sheath_temperature_headroom_k
             * (1.0 - exp(-ua_heater * dt_seconds / total_bed_capacity_j_k))
             / 3_600_000.0
+        )
+        enthalpy_headroom_kwh = sum(
+            _node_energy_kwh(bed, maximum_allowed_temperature_c)
+            - _node_energy_kwh(bed, temperature)
+            for temperature in sand
+        )
+        maximum_transfer_energy_kwh = min(
+            transfer_bound_kwh, max(0.0, enthalpy_headroom_kwh)
         )
         transfer_limit_kw = maximum_transfer_energy_kwh / timestep_hours
         delivered_heat_kw = min(available_heat_kw, transfer_limit_kw)
@@ -700,8 +707,15 @@ def simulate_embedded_tube_sand_bed(
             for j in indices:
                 if flow > 0:
                     heat_w = capacity_rate * (fluid_out_substep - sand[j]) * effectiveness
-                    fluid_out_substep -= heat_w / capacity_rate
                     heat_kwh = heat_w * substep_seconds / 3_600_000.0
+                    if heat_kwh > 0:
+                        node_headroom_kwh = (
+                            _node_energy_kwh(bed, bed.maximum_solid_temperature_c)
+                            - _node_energy_kwh(bed, sand[j])
+                        )
+                        heat_kwh = min(heat_kwh, max(0.0, node_headroom_kwh))
+                        heat_w = heat_kwh * 3_600_000.0 / substep_seconds
+                    fluid_out_substep -= heat_w / capacity_rate
                 else:
                     heat_kwh = 0.0
                 after_exchange = _node_temperature_after_energy(bed, sand[j], heat_kwh)

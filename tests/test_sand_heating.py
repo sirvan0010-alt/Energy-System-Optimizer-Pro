@@ -4,8 +4,8 @@ import pytest
 
 from eso.sand_battery import SandBedSpec
 from eso.sand_heating import (
-    EmbeddedTubeSpec,
     ElectricAirHeaterSpec,
+    EmbeddedTubeSpec,
     get_heating_element_family,
     heat_air_electrically,
     simulate_electric_air_heated_sand_bed,

@@ -5,15 +5,15 @@ from eso.sand_battery import SandBedSpec, simulate_sand_bed
 
 def test_axial_conduction_smooths_temperature_profile_and_conserves_energy():
     common = {
-        sand_mass_kg=100.0,
-        bed_height_m=1.0,
-        node_count=8,
-        particle_diameter_m=0.003,
-        initial_temperature_c=100.0,
-        maximum_solid_temperature_c=500.0,
-        air_solid_heat_transfer_w_m2_k=100.0,
-        wall_u_value_w_m2_k=0.0,
-        maximum_pressure_drop_pa=None,
+        "sand_mass_kg": 100.0,
+        "bed_height_m": 1.0,
+        "node_count": 8,
+        "particle_diameter_m": 0.003,
+        "initial_temperature_c": 100.0,
+        "maximum_solid_temperature_c": 500.0,
+        "air_solid_heat_transfer_w_m2_k": 100.0,
+        "wall_u_value_w_m2_k": 0.0,
+        "maximum_pressure_drop_pa": None,
     }
     no_axial = simulate_sand_bed(
         [450.0], [0.1],

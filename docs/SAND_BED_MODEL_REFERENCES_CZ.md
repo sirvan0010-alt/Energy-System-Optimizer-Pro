@@ -121,3 +121,16 @@ kde pro protiproud a souběh jsou koncové teplotní rozdíly definovány podle 
 **Rozsah:** jednofázové médium, konstantní cp a UA, ustálený stav. Zatím není modelována změna cp s teplotou, fázová změna, tlaková ztráta, tepelná kapacita stěny ani prostorové rozložení v loži. Výměník zatím není napojen na `SandThermalPlant`, protože jeho aktuální rozhraní neobsahuje primární průtok a tepelnou kapacitu primárního média.
 
 **Akceptační testy:** obě strany mají nezávislou energetickou bilanci; protiproud a souběh nejsou považovány za ekvivalentní; minimální přiblížení a maximální výkon se nesmějí překročit.
+
+
+## 9. Křivka vodivosti částic a λ_eff(T)
+
+`eso/sand_properties.py` nyní obsahuje `SandThermalConductivityCurve` s teplotními body, zdrojem, metodou měření, kvalitativním štítkem a zákazem extrapolace. `eso/sand_thermal_conductivity.py` nabízí `packed_bed_effective_conductivity_at_temperature`, která kombinuje tuto křivku s teplotně závislou vodivostí vzduchu a ZBS korelací.
+
+**Důležité omezení:** v repozitáři zatím není ověřená křivka tepelné vodivosti konkrétního filtračního písku. Jednotkové testy používají syntetickou křivku `ASSUMED_SCREENING`; výsledky se nesmí vydávat za materiálovou charakteristiku skutečného písku. Funkce zatím počítá stagnující ZBS vodivost, nikoli kompletní směrově závislou axiální disperzi při proudění.
+
+## 10. Vícevrstvá válcová izolace
+
+`eso/thermal_insulation.py` obsahuje ustálený radiální model válce: logaritmický tepelný odpor každé soustředné vrstvy a vnější konvekční odpor. Vypočítá tepelné ztráty, teploty na rozhraních a energetické reziduum.
+
+**Omezení:** konstantní vodivosti vrstev, předepsaná vnitřní povrchová teplota, bez čelních ztrát, tepelného mostu, kontaktního odporu, vnějšího sálání a tepelné kapacity stěny. Zatím není přímo spojen s λ_eff(T) pískového lože.

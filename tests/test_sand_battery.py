@@ -100,7 +100,7 @@ def test_time_step_convergence_against_one_node_analytical_schumann_limit():
     assert errors[2] / abs(expected - 100) < 0.01
 
 
-def test_node_count_sensitivity_is_exposed_and_energy_conserved():
+def test_node_count_sensitivity_converges_and_energy_is_conserved():
     base = {
         "sand_mass_kg": 300,
         "bed_height_m": 1.5,
@@ -108,14 +108,20 @@ def test_node_count_sensitivity_is_exposed_and_energy_conserved():
         "maximum_solid_temperature_c": 500,
         "wall_u_value_w_m2_k": 0,
     }
-    results = []
-    for nodes in (5, 10, 20, 40):
-        result = simulate_sand_bed([450] * 20, [0.03] * 20,
-            SandBedSpec(**base, node_count=nodes), timestep_hours=0.05)
-        results.append(result)
+    stored_energies = []
+    for nodes in (10, 20, 40, 80):
+        result = simulate_sand_bed(
+            [450] * 20,
+            [0.03] * 20,
+            SandBedSpec(**base, node_count=nodes),
+            timestep_hours=0.05,
+        )
+        stored_energies.append(result.steps[-1].stored_energy_kwh_th)
         assert result.max_abs_energy_balance_residual_kwh < 1e-9
-    assert all(math.isfinite(r.final_solid_temperatures_c[0]) for r in results)
-    assert len({round(r.final_solid_temperatures_c[0], 5) for r in results}) > 1
+        assert all(math.isfinite(value) for value in result.final_solid_temperatures_c)
+    coarse_error = abs(stored_energies[2] - stored_energies[1])
+    fine_error = abs(stored_energies[3] - stored_energies[2])
+    assert fine_error < coarse_error
 
 
 def test_quartz_transition_warning_and_overtemperature_status():

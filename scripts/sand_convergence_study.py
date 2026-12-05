@@ -54,10 +54,10 @@ def thermocline_metrics(
 
 
 def main() -> None:
-    # Charge-only snapshot avoids comparing a fully discharged bed whose
-    # final stored energy is approximately zero at every spatial resolution.
+    # A half-hour charge window keeps the reference bed away from full saturation.
     inlet = [450.0] * 2
     flow = [0.12] * 2
+    timestep_hours = 0.25
     base = SandBedSpec(
         sand_mass_kg=500.0,
         bed_height_m=2.0,
@@ -69,23 +69,38 @@ def main() -> None:
         wall_u_value_w_m2_k=0.0,
         maximum_pressure_drop_pa=None,
     )
-    node_counts = (20, 40, 80, 160, 320, 400)
+    node_counts = (20, 40, 80, 160, 320, 400, 500)
     runs = {}
     for count in node_counts:
         runs[count] = simulate_sand_bed(
             inlet,
             flow,
             replace(base, node_count=count),
-            timestep_hours=1.0,
+            timestep_hours=timestep_hours,
         )
 
-    reference = runs[400]
+    reference = runs[500]
     reference_outlet = tuple(
         step.air_outlet_temperature_c for step in reference.steps
     )
     reference_profile = reference.final_solid_temperatures_c
     reference_energy = reference.steps[-1].stored_energy_kwh_th
     reference_width, reference_position = thermocline_metrics(reference_profile)
+    maximum_capacity = (
+        base.sand_mass_kg
+        * base.specific_heat_kj_kg_k
+        * (base.maximum_solid_temperature_c - base.ambient_temperature_c)
+        / 3600.0
+    )
+    if reference_width is None or reference_position is None:
+        raise RuntimeError("Reference case does not contain a measurable thermocline")
+    if reference_energy >= 0.8 * maximum_capacity:
+        raise RuntimeError(
+            "Reference case is too close to full saturation for a useful grid study"
+        )
+    if max(reference_profile) - min(reference_profile) < 20.0:
+        raise RuntimeError("Reference temperature profile is too close to uniform")
+
     rows = []
     for count in node_counts:
         result = runs[count]
@@ -99,28 +114,28 @@ def main() -> None:
         width, position = thermocline_metrics(result.final_solid_temperatures_c)
         rows.append({
             "node_count": count,
-            "outlet_max_abs_error_vs_400_nodes_c": max(outlet_errors, default=0.0),
-            "outlet_mean_abs_error_vs_400_nodes_c": (
+            "outlet_max_abs_error_vs_500_nodes_c": max(outlet_errors, default=0.0),
+            "outlet_mean_abs_error_vs_500_nodes_c": (
                 sum(outlet_errors) / len(outlet_errors) if outlet_errors else 0.0
             ),
             "final_stored_energy_kwh_th": final_energy,
-            "final_energy_abs_error_vs_400_nodes_kwh": abs(
+            "final_energy_abs_error_vs_500_nodes_kwh": abs(
                 final_energy - reference_energy
             ),
-            "final_profile_max_abs_error_vs_400_nodes_c": max(
+            "final_profile_max_abs_error_vs_500_nodes_c": max(
                 profile_errors, default=0.0
             ),
-            "final_profile_rmse_vs_400_nodes_c": (
+            "final_profile_rmse_vs_500_nodes_c": (
                 sqrt(sum(error * error for error in profile_errors) / len(profile_errors))
                 if profile_errors else 0.0
             ),
             "thermocline_10_90_width_fraction": width,
-            "thermocline_width_abs_error_fraction_vs_400_nodes": (
+            "thermocline_width_abs_error_fraction_vs_500_nodes": (
                 abs(width - reference_width)
                 if width is not None and reference_width is not None else None
             ),
             "thermocline_centroid_fraction": position,
-            "thermocline_centroid_abs_error_vs_400_nodes": (
+            "thermocline_centroid_abs_error_vs_500_nodes": (
                 abs(position - reference_position)
                 if position is not None and reference_position is not None else None
             ),
@@ -132,15 +147,16 @@ def main() -> None:
 
     print(json.dumps({
         "scenario": {
-            "description": "2 h charge-only snapshot at 450 C inlet",
+            "description": "0.5 h charge-only snapshot at 450 C inlet",
             "mass_kg": base.sand_mass_kg,
             "bed_height_m": base.bed_height_m,
             "particle_diameter_m": base.particle_diameter_m,
             "mass_flow_kg_s": 0.12,
-            "timestep_hours": 1.0,
+            "duration_hours": len(inlet) * timestep_hours,
+            "timestep_hours": timestep_hours,
         },
         "reference": (
-            "400-node grid only; not an analytical or experimentally validated truth"
+            "500-node grid only; not an analytical or experimentally validated truth"
         ),
         "results": rows,
     }, indent=2, allow_nan=False))

@@ -1,0 +1,95 @@
+# Energy System Optimizer Pro – český přehled
+
+**Otevřený, na výrobci nezávislý nástroj pro návrh a optimalizaci energetických
+systémů domů, chat, dílen a menších provozů.**
+
+Tento soubor je českým vstupním bodem do dokumentace. Zdrojový kód,
+názvy tříd, funkcí, proměnných a programátorské identifikátory zůstávají
+v angličtině. Vysvětlení, technické popisy, návody a uživatelské rozhraní
+chceme postupně sjednotit do češtiny.
+
+## Co má program řešit
+
+Uživatel bude moci popsat nemovitost, spotřebu a omezení a zvolit technologie,
+které se mají vyhodnotit. Program nebude vnucovat jednu značku ani pevnou
+sestavu zařízení. Má umožnit porovnat technicky proveditelné varianty
+z hlediska investice, provozních nákladů, soběstačnosti, odolnosti a využití
+obnovitelných zdrojů.
+
+Plánované oblasti:
+- fotovoltaika a další lokální výroba elektřiny;
+- malé větrné elektrárny a mikrohydro tam, kde existuje skutečný zdroj;
+- elektrické baterie včetně LFP a dalších chemických systémů s doloženými daty;
+- akumulace tepla ve vodě, stavební hmotě a písku;
+- tepelná čerpadla, elektrické a další povolené zdroje tepla;
+- elektromobilita a řízené nabíjení;
+- automatizace domu a energetický management – například Home Assistant,
+  Loxone, Siemens LOGO!/PLC, Modbus a MQTT.
+
+Mimo rozsah projektu zůstávají vodík, kotle na topný olej, solární termické
+kolektory a kogenerace včetně bioplynové.
+
+## Zásady výpočtů
+
+1. Každá technologie je volitelná a její omezení určuje uživatel.
+2. Výpočty musí být vysvětlitelné a uvádět použité předpoklady.
+3. Naměřená data, údaje výrobců, odhady a výchozí předpoklady musí být
+   zřetelně odděleny.
+4. Simulace má respektovat počasí, časový průběh spotřeby, účinnost,
+   ztráty, degradaci a provozní limity.
+5. Optimalizace nesmí nahrazovat certifikované ochrany, místní regulátory
+   ani odborný návrh zařízení.
+6. Program má být distribuován jako hotová bezplatná aplikace pro Windows,
+   bez nutnosti ruční instalace Pythonu a vývojových závislostí.
+
+## Aktuální stav
+
+Projekt je ve fázi raného vývoje a experimentálních simulací. Obsahuje
+výpočetní části pro fotovoltaiku, vítr, baterie, vodní akumulaci, pískovou
+akumulaci, tepelné zdroje a integrovaný dispečink. Některé části jsou pouze
+knihovní prototypy a nejsou zatím propojené s hlavním konfigurátorem.
+
+Model pískového lože je technický screeningový model. Jeho energetická
+bilance a numerické regresní testy samy o sobě nedokazují fyzikální přesnost.
+Experimentální validace na skutečném zařízení zůstává otevřená.
+
+## Česká dokumentace pískové baterie
+
+- [Technický popis modelu pískové baterie](docs/SAND_BATTERY_MODEL_CS.md)
+- [Tepelné vlastnosti písku a rešerše zdrojů](docs/SAND_BATTERY_PROPERTY_DATA_REVIEW_CS.md)
+- [Architektury ohřevu a přenosu tepla](docs/SAND_BATTERY_HEATING_ARCHITECTURES_CS.md)
+- [Prostorová konvergence a přesnost teplotního profilu](docs/SAND_BATTERY_GRID_CONVERGENCE_CS.md)
+- [Ověřování a validační plán](docs/SAND_BATTERY_VALIDATION_CS.md)
+
+## Hlavní projektová dokumentace
+
+Anglické dokumenty zůstávají prozatím zachovány jako technický podklad.
+České verze budeme doplňovat postupně a odkazovat je z tohoto souboru.
+- [Produktová vize](docs/PRODUCT_VISION.md)
+- [Plán vývoje](docs/ROADMAP.md)
+- [Architektura aplikace](docs/ARCHITECTURE.md)
+- [Distribuce pro Windows](docs/DISTRIBUTION.md)
+
+## Vývoj a testování
+
+Vývojářský prototyp používá Python. Základní příkazy:
+
+```bash
+pip install -e ".[dev]"
+pytest
+streamlit run app/Home.py
+```
+
+Tyto příkazy jsou určeny pro vývojáře. Cílem finální verze je uživatelská
+instalace bez ruční instalace Pythonu a dalších knihoven.
+
+## Licence
+
+MIT. Podrobnosti jsou v souboru [LICENSE](LICENSE).
+
+## Upozornění
+
+Program slouží k předběžným výpočtům a vzdělávání. Nenahrazuje výpočet
+tepelné ztráty budovy, elektroprojekt, požární posouzení, statiku,
+schválení připojení k síti, odborný návrh ochranných prvků ani uvedení
+zařízení do provozu kvalifikovanou osobou.

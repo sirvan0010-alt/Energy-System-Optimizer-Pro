@@ -1,5 +1,7 @@
 # Energy System Optimizer Pro
 
+**Český přehled projektu:** [README_CS.md](README_CS.md)
+
 **Open-source, vendor-neutral design and optimization platform for residential and small-scale energy systems.**
 
 The project helps each user configure a home, cottage, workshop, small business or off-grid site, select which technologies should be considered, and compare technically feasible energy-system designs.

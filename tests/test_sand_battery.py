@@ -100,8 +100,13 @@ def test_time_step_convergence_against_one_node_analytical_schumann_limit():
 
 
 def test_node_count_sensitivity_is_exposed_and_energy_conserved():
-    base = dict(sand_mass_kg=300, bed_height_m=1.5, initial_temperature_c=100,
-        maximum_solid_temperature_c=500, wall_u_value_w_m2_k=0)
+    base = {
+        "sand_mass_kg": 300,
+        "bed_height_m": 1.5,
+        "initial_temperature_c": 100,
+        "maximum_solid_temperature_c": 500,
+        "wall_u_value_w_m2_k": 0,
+    }
     results = []
     for nodes in (5, 10, 20, 40):
         result = simulate_sand_bed([450] * 20, [0.03] * 20,

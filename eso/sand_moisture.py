@@ -112,14 +112,18 @@ def simulate_moisture_step(
     """Apply one heat-input interval; excess heat is explicitly left unused."""
     spec.validate()
 
-    def dry_sand_enthalpy_delta(start_temperature_c: float, end_temperature_c: float) -> float:
+    def dry_sand_enthalpy_delta(
+        start_temperature_c: float, end_temperature_c: float
+    ) -> float:
         curve = spec.dry_sand_heat_capacity_curve
         if curve is not None:
             return (
                 curve.specific_enthalpy_kj_kg(end_temperature_c)
                 - curve.specific_enthalpy_kj_kg(start_temperature_c)
             )
-        return spec.dry_sand_cp_kj_kg_k * (end_temperature_c - start_temperature_c)
+        return spec.dry_sand_cp_kj_kg_k * (
+            end_temperature_c - start_temperature_c
+        )
 
     def temperature_after_sensible_heat(
         start_temperature_c: float,

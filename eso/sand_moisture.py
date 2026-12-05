@@ -96,7 +96,10 @@ def simulate_moisture_step(
     if (
         not isfinite(state.sand_temperature_c)
         or state.sand_temperature_c < spec.initial_temperature_c
-        or state.sand_temperature_c > 100.0
+        or (
+            state.liquid_water_kg > 1e-12
+            and state.sand_temperature_c > 100.0
+        )
         or not isfinite(state.liquid_water_kg)
         or state.liquid_water_kg < 0
         or not isfinite(state.cumulative_vapor_kg)

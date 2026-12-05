@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from math import exp, isfinite, pi, sqrt
+from math import ceil, exp, isfinite, pi, sqrt
 
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
 

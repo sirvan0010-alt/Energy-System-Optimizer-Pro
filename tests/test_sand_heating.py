@@ -111,6 +111,7 @@ def test_embedded_tube_exchanger_heats_sand_and_closes_energy_balance():
     assert step.fluid_outlet_temperature_c < 350
     assert step.pressure_drop_pa > 0
     assert step.auxiliary_electric_power_kw > 0
+    assert step.status == "OK"
     assert result.max_abs_energy_balance_residual_kwh < 1e-10
 
 

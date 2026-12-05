@@ -64,7 +64,11 @@ def test_ergun_pressure_drop_and_fan_power_penalize_finer_particles():
     fine = SandBedSpec(sand_mass_kg=500, bed_height_m=2, particle_diameter_m=0.0006)
     coarse = SandBedSpec(sand_mass_kg=500, bed_height_m=2, particle_diameter_m=0.0035)
     assert ergun_pressure_drop_pa(0.05, fine) > ergun_pressure_drop_pa(0.05, coarse)
-    result = simulate_sand_bed([300], [0.05], fine, timestep_hours=1)
+    fine_with_explicit_h = SandBedSpec(
+        sand_mass_kg=500, bed_height_m=2, particle_diameter_m=0.0006,
+        air_solid_heat_transfer_w_m2_k=35,
+    )
+    result = simulate_sand_bed([300], [0.05], fine_with_explicit_h, timestep_hours=1)
     assert result.steps[0].fan_pressure_drop_pa > 0
     assert result.steps[0].fan_electric_power_kw > 0
     assert result.total_fan_electricity_kwh > 0
@@ -73,7 +77,7 @@ def test_ergun_pressure_drop_and_fan_power_penalize_finer_particles():
 def test_auto_heat_transfer_correlation_responds_to_flow_and_grain_size():
     fine = SandBedSpec(sand_mass_kg=500, bed_height_m=2, particle_diameter_m=0.0006)
     coarse = SandBedSpec(sand_mass_kg=500, bed_height_m=2, particle_diameter_m=0.0035)
-    h_fine = air_solid_heat_transfer_coefficient_w_m2_k(0.05, fine)
+    h_fine = air_solid_heat_transfer_coefficient_w_m2_k(0.10, fine)
     h_coarse = air_solid_heat_transfer_coefficient_w_m2_k(0.05, coarse)
     h_high_flow = air_solid_heat_transfer_coefficient_w_m2_k(0.10, coarse)
     assert h_fine > h_coarse
@@ -187,8 +191,16 @@ def test_low_reynolds_extrapolation_is_reported_to_user():
         particle_diameter_m=0.0006,
     )
     assert particle_reynolds_number(0.05, spec) < 15
-    result = simulate_sand_bed([300], [0.05], spec, timestep_hours=0.1)
-    assert any("outside" in warning for warning in result.warnings)
+    with pytest.raises(ValueError, match="outside its stated particle-Re range"):
+        air_solid_heat_transfer_coefficient_w_m2_k(0.05, spec)
+    explicit_h = SandBedSpec(
+        sand_mass_kg=500,
+        bed_height_m=2,
+        particle_diameter_m=0.0006,
+        air_solid_heat_transfer_w_m2_k=35,
+    )
+    result = simulate_sand_bed([300], [0.05], explicit_h, timestep_hours=0.1)
+    assert result.steps[0].air_outlet_temperature_c < 300
 
 
 

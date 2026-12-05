@@ -10,15 +10,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil, exp, isfinite, pi
 
-from .packed_bed_transport import (
-    calculate_axial_transport_conductivity,
-    calculate_wakao_kagei_axial_transport,
-)
 from .air_properties import (
     AirProperties,
     air_properties_at_temperature,
     air_specific_enthalpy_j_kg,
     air_temperature_from_specific_enthalpy_k,
+)
+from .packed_bed_transport import (
+    calculate_axial_transport_conductivity,
+    calculate_wakao_kagei_axial_transport,
 )
 from .sand_properties import SandHeatCapacityCurve
 
@@ -531,7 +531,7 @@ def simulate_sand_bed(
                 if air_properties else spec.air_dynamic_viscosity_pa_s
             )
             prandtl = air_cp_j_kg_k * gas_viscosity / gas_conductivity
-            transport_kwargs = dict(
+            transport_kwargs = {
                 mean_temperature_k=film_temperature_c + 273.15,
                 particle_reynolds_number=reynolds,
                 prandtl_number=prandtl,
@@ -546,7 +546,7 @@ def simulate_sand_bed(
                 optically_thick_assumption_confirmed=(
                     spec.optically_thick_radiation
                 ),
-            )
+            }
             if spec.axial_transport_model == "wakao_kagei":
                 transport = calculate_wakao_kagei_axial_transport(
                     gas_thermal_conductivity_w_m_k=gas_conductivity,

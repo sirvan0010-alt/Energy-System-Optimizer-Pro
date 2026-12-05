@@ -3,6 +3,7 @@ import pytest
 from eso.sand_properties import SandThermalConductivityCurve
 from eso.sand_thermal_conductivity import (
     packed_bed_effective_conductivity_at_temperature,
+    packed_bed_effective_conductivity_with_radiation_at_temperature,
 )
 
 
@@ -49,3 +50,22 @@ def test_packed_bed_conductivity_rejects_uncovered_air_temperature():
         packed_bed_effective_conductivity_at_temperature(
             curve, 20.0, 0.4
         )
+
+
+
+def test_gray_gap_radiation_is_separate_and_adds_to_stagnant_zbs_conductivity():
+    curve = screening_quartz_curve()
+    base = packed_bed_effective_conductivity_at_temperature(
+        curve, 600.0, 0.4
+    )
+    combined = packed_bed_effective_conductivity_with_radiation_at_temperature(
+        curve,
+        600.0,
+        0.4,
+        radiation_gap_length_m=0.001,
+        grain_emissivity=0.8,
+        radiation_view_factor=0.8,
+    )
+    assert combined.radiative_conductivity_w_m_k > 0
+    assert combined.effective_conductivity_w_m_k > base.effective_conductivity_w_m_k
+    assert combined.radiation_model is not None

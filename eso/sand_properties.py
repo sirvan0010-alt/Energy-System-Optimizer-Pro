@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import pairwise
 from math import isfinite
 
 
@@ -83,7 +84,7 @@ class SandHeatCapacityCurve:
         points = self.points_c_kj_kg_k
         if temperature_c == points[-1][0]:
             return points[-1][1]
-        for (t0, cp0), (t1, cp1) in zip(points, points[1:]):
+        for (t0, cp0), (t1, cp1) in pairwise(points):
             if t0 <= temperature_c <= t1:
                 fraction = (temperature_c - t0) / (t1 - t0)
                 return cp0 + fraction * (cp1 - cp0)
@@ -96,9 +97,7 @@ class SandHeatCapacityCurve:
             return 0.0
 
         enthalpy = 0.0
-        for (t0, cp0), (t1, cp1) in zip(
-            self.points_c_kj_kg_k, self.points_c_kj_kg_k[1:]
-        ):
+        for (t0, cp0), (t1, cp1) in pairwise(self.points_c_kj_kg_k):
             if temperature_c >= t1:
                 enthalpy += (cp0 + cp1) * 0.5 * (t1 - t0)
                 continue

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from math import isfinite
 
 from eso.sand_battery import SandBedSpec, simulate_sand_bed
 
@@ -90,7 +91,7 @@ def main() -> None:
             "thermocline_centroid_m": position,
             "thermocline_centroid_abs_error_vs_400_nodes_m": (
                 abs(position - reference_position)
-                if position == position and reference_position == reference_position
+                if isfinite(position) and isfinite(reference_position)
                 else None
             ),
             "max_abs_energy_balance_residual_kwh": (

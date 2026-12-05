@@ -50,13 +50,15 @@ def _parse_irradiance_offset(value: Any) -> float:
     """Parse PVGIS MM:SS.s into seconds; this offset is not applied globally."""
     if not isinstance(value, str):
         raise TypeError("PVGIS time_offset must be a MM:SS.s string")
-    match = re.fullmatch(r"(\d{1,3}):(\d{1,2}(?:\.\d+)?)", value.strip())
+    match = re.fullmatch(r"(-?\d{1,3}):(\d{1,2}(?:\.\d+)?)", value.strip())
     if not match:
         raise ValueError(f"Unsupported PVGIS time_offset format: {value!r}")
-    minutes, seconds = int(match.group(1)), float(match.group(2))
+    minute_text, seconds = match.group(1), float(match.group(2))
     if seconds >= 60:
         raise ValueError("PVGIS time_offset seconds component must be < 60")
-    return minutes * 60.0 + seconds
+    sign = -1.0 if minute_text.startswith("-") else 1.0
+    minutes = abs(int(minute_text))
+    return sign * (minutes * 60.0 + seconds)
 
 
 def _parse_timestamp(value: Any, index: int) -> datetime:

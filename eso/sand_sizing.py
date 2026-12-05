@@ -128,6 +128,7 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
         ),
         allow_quartz_transition_override=request.allow_quartz_transition_override,
         fan_efficiency=request.fan_efficiency,
+        maximum_pressure_drop_pa=request.maximum_pressure_drop_pa,
     )
     provisional_spec.validate()
 

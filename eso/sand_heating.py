@@ -318,6 +318,162 @@ def simulate_electric_air_heated_sand_bed(
 
 
 @dataclass(frozen=True)
+class ProtectedDirectHeaterSpec:
+    """Resistance elements in replaceable protected channels, not loose in sand."""
+
+    rated_electrical_power_kw: float
+    number_of_elements: int
+    heat_transfer_area_per_element_m2: float
+    overall_heat_transfer_w_m2_k: float
+    maximum_sheath_temperature_c: float
+    efficiency: float = 0.98
+
+    def validate(self) -> None:
+        if not isfinite(self.rated_electrical_power_kw) or self.rated_electrical_power_kw <= 0:
+            raise ValueError("rated_electrical_power_kw must be finite and > 0")
+        if not isinstance(self.number_of_elements, int) or self.number_of_elements < 1:
+            raise ValueError("number_of_elements must be a positive integer")
+        for name in ("heat_transfer_area_per_element_m2", "overall_heat_transfer_w_m2_k"):
+            value = getattr(self, name)
+            if not isfinite(value) or value <= 0:
+                raise ValueError(f"{name} must be finite and > 0")
+        if not isfinite(self.maximum_sheath_temperature_c):
+            raise ValueError("maximum_sheath_temperature_c must be finite")
+        if not 0 < self.efficiency <= 1:
+            raise ValueError("efficiency must be in (0, 1]")
+
+    @property
+    def total_heat_transfer_area_m2(self) -> float:
+        return self.number_of_elements * self.heat_transfer_area_per_element_m2
+
+
+@dataclass(frozen=True)
+class ProtectedDirectHeaterStep:
+    sand_temperatures_c: tuple[float, ...]
+    requested_electrical_power_kw: float
+    actual_electrical_power_kw: float
+    delivered_heat_kw_th: float
+    unmet_heat_kw_th: float
+    stored_energy_kwh_th: float
+    wall_loss_kwh_th: float
+    energy_balance_residual_kwh: float
+    status: str
+
+
+@dataclass(frozen=True)
+class ProtectedDirectHeaterSimulation:
+    steps: tuple[ProtectedDirectHeaterStep, ...]
+    final_sand_temperatures_c: tuple[float, ...]
+    total_electrical_energy_kwh: float
+    total_heat_to_sand_kwh_th: float
+    total_wall_loss_kwh_th: float
+    max_abs_energy_balance_residual_kwh: float
+
+
+def simulate_protected_direct_heater_sand_bed(
+    requested_electrical_power_kw: Sequence[float],
+    bed: SandBedSpec,
+    heater: ProtectedDirectHeaterSpec,
+    *,
+    timestep_hours: float = 1.0,
+) -> ProtectedDirectHeaterSimulation:
+    """Screen a protected direct-resistance heater exchanging heat with sand.
+
+    Heater power is capped both by the electrical rating and by
+    U*A*(maximum sheath temperature - mean sand temperature). Heat is spread
+    uniformly over axial sand nodes. This is not a bare-element burial model.
+    """
+    bed.validate()
+    heater.validate()
+    if not isfinite(timestep_hours) or timestep_hours <= 0:
+        raise ValueError("timestep_hours must be finite and > 0")
+
+    node_capacity_kwh_k = (
+        bed.sand_mass_kg * bed.specific_heat_kj_kg_k / 3600.0 / bed.node_count
+    )
+    wall_ua_per_node = bed.wall_u_value_w_m2_k * bed.external_area_m2 / bed.node_count
+    dt_seconds = timestep_hours * 3600.0
+    ua_heater = (
+        heater.overall_heat_transfer_w_m2_k * heater.total_heat_transfer_area_m2
+    )
+    sand = [bed.initial_temperature_c] * bed.node_count
+    rows = []
+
+    for index, requested_power in enumerate(requested_electrical_power_kw):
+        if not isfinite(requested_power) or requested_power < 0:
+            raise ValueError(f"requested_electrical_power_kw[{index}] must be finite and >= 0")
+        before = sum(
+            (temperature - bed.ambient_temperature_c) * node_capacity_kwh_k
+            for temperature in sand
+        )
+        mean_sand_temperature = sum(sand) / len(sand)
+        requested_heat_kw = requested_power * heater.efficiency
+        available_heat_kw = (
+            min(requested_power, heater.rated_electrical_power_kw) * heater.efficiency
+        )
+        transfer_limit_kw = max(
+            0.0,
+            ua_heater * (heater.maximum_sheath_temperature_c - mean_sand_temperature)
+            / 1000.0,
+        )
+        delivered_heat_kw = min(available_heat_kw, transfer_limit_kw)
+        actual_power_kw = delivered_heat_kw / heater.efficiency
+        heat_per_node_kwh = delivered_heat_kw * timestep_hours / bed.node_count
+        wall_loss_kwh = 0.0
+        updated = []
+        wall_exponent = wall_ua_per_node * dt_seconds / (
+            node_capacity_kwh_k * 3_600_000.0
+        )
+        for temperature in sand:
+            after_heating = temperature + heat_per_node_kwh / node_capacity_kwh_k
+            after_wall = bed.ambient_temperature_c + (
+                after_heating - bed.ambient_temperature_c
+            ) * exp(-wall_exponent)
+            wall_loss_kwh += (after_heating - after_wall) * node_capacity_kwh_k
+            updated.append(after_wall)
+        sand = updated
+        stored_after = sum(
+            (temperature - bed.ambient_temperature_c) * node_capacity_kwh_k
+            for temperature in sand
+        )
+        residual = (
+            delivered_heat_kw * timestep_hours
+            - wall_loss_kwh
+            - (stored_after - before)
+        )
+        rows.append(ProtectedDirectHeaterStep(
+            sand_temperatures_c=tuple(sand),
+            requested_electrical_power_kw=requested_power,
+            actual_electrical_power_kw=actual_power_kw,
+            delivered_heat_kw_th=delivered_heat_kw,
+            unmet_heat_kw_th=max(0.0, requested_heat_kw - delivered_heat_kw),
+            stored_energy_kwh_th=stored_after,
+            wall_loss_kwh_th=wall_loss_kwh,
+            energy_balance_residual_kwh=residual,
+            status=(
+                "OVER_TEMPERATURE"
+                if max(sand) > bed.maximum_solid_temperature_c
+                else "OK"
+            ),
+        ))
+
+    return ProtectedDirectHeaterSimulation(
+        steps=tuple(rows),
+        final_sand_temperatures_c=tuple(sand),
+        total_electrical_energy_kwh=sum(
+            row.actual_electrical_power_kw * timestep_hours for row in rows
+        ),
+        total_heat_to_sand_kwh_th=sum(
+            row.delivered_heat_kw_th * timestep_hours for row in rows
+        ),
+        total_wall_loss_kwh_th=sum(row.wall_loss_kwh_th for row in rows),
+        max_abs_energy_balance_residual_kwh=max(
+            (abs(row.energy_balance_residual_kwh) for row in rows), default=0.0
+        ),
+    )
+
+
+@dataclass(frozen=True)
 class EmbeddedTubeSpec:
     """Indirect tube/coil exchanger embedded in a sand bed."""
 

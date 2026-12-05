@@ -108,3 +108,24 @@ The current branch additionally tests:
 - side-by-side execution of protected direct, electric hot-air and embedded-tube arrangements from the same initial bed state.
 
 Current GitHub Actions head `fb92b8af7f2d7acabda0b1f7853ecb367b01684d`: **87 tests passed; Ruff lint passed**. This is software verification only. It does not replace experimental validation, supplier-specific element curves, measured overall U-values, or certified electrical and mechanical design.
+
+
+## Independent audit regression gates (2026-12-05)
+
+Added regression checks for:
+- coarse time steps in air/solid and tube/solid exchange: solid and outlet
+  temperatures remain between the initial solid and inlet-fluid temperatures
+  for a monotonic single-direction exchange;
+- adaptive internal substepping in both transient exchange solvers;
+- zero-flow electric air-heater interlock: requested heater power is not
+  energized when airflow is zero;
+- explicit override required for silica/quartz scenarios reaching 550 °C;
+- rejection of automatic Wakao-style correlation extrapolation outside
+  particle Reynolds 15–8500 unless the caller supplies an explicit h value;
+- sizing status `PRESSURE_DROP_EXCESSIVE` above the default 5 kPa bed-only
+  pressure-drop limit and explicit labelling of the fan/capacity estimate scope.
+
+These are regression and guardrail tests, not experimental validation. The
+remaining physical-model blockers (temperature-dependent properties,
+particle sphericity/size distribution, axial/radial conduction, radiation,
+realistic heater field and manufacturer-specific operating curves) remain open.

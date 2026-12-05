@@ -1,0 +1,142 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "manufacturer_reference_benchmark",
+  "manufacturer": "SANDTHERM",
+  "retrieved_on": "2026-12-05",
+  "independent_validation": false,
+  "records": [
+    {
+      "record_id": "sandtherm_website_m4_2026-12-05",
+      "model_label": "M4",
+      "source_type": "manufacturer_webpage",
+      "source_url": "https://www.sandtherm.eu/prumyslova-akumulace-tepla-pripadove-studie",
+      "capacity_useful_kwh_th": {
+        "value": 4000,
+        "unit": "kWh_th",
+        "evidence": "manufacturer_claim"
+      },
+      "media": {
+        "value": "silica sand",
+        "evidence": "manufacturer_claim"
+      },
+      "temperature_range_c": {
+        "minimum": 50,
+        "normal_maximum": 400,
+        "absolute_maximum": 420,
+        "evidence": "manufacturer_claim"
+      },
+      "total_system_mass_kg": {
+        "value": 68000,
+        "evidence": "manufacturer_claim"
+      },
+      "external_dimensions_mm": {
+        "width": 3750,
+        "height": 3860,
+        "length": 7290,
+        "evidence": "manufacturer_claim"
+      },
+      "insulation": {
+        "material": "FoamGlas",
+        "nominal_thickness_mm": 600,
+        "evidence": "manufacturer_claim"
+      },
+      "standard_installed_charge_power_kw": {
+        "value": 10,
+        "evidence": "manufacturer_claim",
+        "caveat": "The page says the installed power can be increased; system boundary and section rating are not clarified."
+      },
+      "discharge_power_kw": {
+        "value": 12,
+        "evidence": "manufacturer_claim",
+        "caveat": "Described as stable output; no independent time-series or complete test boundary supplied."
+      },
+      "control": {
+        "plc": ["Siemens", "Teco"],
+        "monitoring": "SANDTHERM APP",
+        "evidence": "manufacturer_claim"
+      },
+      "source_confidence": "manufacturer_published_but_not_independently_verified"
+    },
+    {
+      "record_id": "sandtherm_pdf_v2_3_body_m5_2026-02-24",
+      "model_label": "M5 (as identified in the PDF specification table)",
+      "source_type": "manufacturer_pdf",
+      "source_url": "https://www.sandtherm.eu/documents/technicky-list-sandtherm-m4.pdf",
+      "document_version": "2.3",
+      "valid_from": "2026-02-24",
+      "document_filename_model_conflict": "The PDF filename refers to M4, while the specification table identifies model M5.",
+      "capacity_useful_kwh_th": {
+        "value": 5500,
+        "unit": "kWh_th",
+        "evidence": "manufacturer_claim"
+      },
+      "media": {
+        "value": "proprietary mineral mixture",
+        "evidence": "manufacturer_claim",
+        "caveat": "Do not substitute quartz-sand cp(T) data for this material."
+      },
+      "temperature_range_c": {
+        "minimum": 50,
+        "normal_maximum": 350,
+        "absolute_maximum": 380,
+        "evidence": "manufacturer_claim"
+      },
+      "total_system_mass_kg": {
+        "value": 68000,
+        "evidence": "manufacturer_claim",
+        "caveat": "Total system mass is not identified as storage-medium mass."
+      },
+      "external_dimensions_mm": {
+        "width": 3750,
+        "height": 3860,
+        "length": 7290,
+        "evidence": "manufacturer_claim"
+      },
+      "insulation": {
+        "material": "FoamGlas",
+        "nominal_thickness_mm": 600,
+        "nominal_thermal_conductivity_w_m_k": 0.04,
+        "evidence": "manufacturer_claim"
+      },
+      "standard_installed_charge_power_kw": {
+        "value": 10,
+        "evidence": "manufacturer_claim",
+        "caveat": "The document says power can be increased; exact standard system/section boundary is ambiguous."
+      },
+      "heater_units": {
+        "value": 12,
+        "evidence": "manufacturer_claim"
+      },
+      "independent_sections": {
+        "value": 4,
+        "evidence": "manufacturer_claim"
+      },
+      "discharge_power_kw_table": {
+        "value": 11,
+        "evidence": "manufacturer_claim"
+      },
+      "discharge_power_kw_text": {
+        "value": 12,
+        "evidence": "manufacturer_claim",
+        "caveat": "The same document describes stable output up to 12 kW and includes a temperature-dependent table with a reported value of 17.6 kW at 194 °C."
+      },
+      "control": {
+        "plc": ["Siemens", "Teco"],
+        "monitoring": "SANDTHERM APP",
+        "protocols": ["Modbus TCP/IP", "OPC UA"],
+        "sensors": ["temperature", "pressure"],
+        "evidence": "manufacturer_claim"
+      },
+      "source_confidence": "manufacturer_published_but_not_independently_verified"
+    }
+  ],
+  "global_warnings": [
+    "M4 and M5 records are separate and must not be merged.",
+    "The technical PDF filename says M4 but its body specification table says M5.",
+    "Website M4 and PDF M5 disagree on capacity, medium and temperature limits.",
+    "Electrical resistance conversion efficiency is not the same as thermal storage retention or delivered-heat efficiency.",
+    "Do not use total system mass as storage-medium mass.",
+    "Do not infer charging duration without a confirmed installed electrical power and its measurement boundary.",
+    "No manufacturer time-series test data was supplied in the inspected public documents; performance claims remain unvalidated."
+  ]
+}

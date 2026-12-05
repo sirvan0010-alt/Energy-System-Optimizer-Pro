@@ -135,12 +135,15 @@
 ## 1.10 Numerická konvergence a validace
 
 - [x] Existuje CI prostorová konvergenční studie uzlového modelu a testy energetického rezidua.
-- [ ] Rozšířit konvergenci na teplotní profil, polohu a šířku termokliny, výstupní teplotu a výkon.
+- [x] Existující studie sleduje teplotní profil, polohu/šířku termokliny, výstupní teplotu a uloženou energii.
+- [x] Rozšířen skript na prostorové sítě až 2000 uzlů a samostatnou časovou konvergenci při stejném fyzickém trvání.
+- [ ] Spustit rozšířenou studii v CI, vyhodnotit chyby a stanovit akceptační limity.
 - [ ] Testovat kombinace počtu uzlů a časového kroku; prostorová a časová chyba musí být oddělena.
 - [ ] Zvolit kritéria přijatelné chyby podle použití modelu, ne pouze podle shody uložené energie.
 - [ ] Přidat analytické benchmarky s uzavřeným řešením.
 - [ ] Přidat nezávislé referenční benchmarky z publikací nebo ověřeného softwaru.
-- [ ] Připravit datový formát pro kalibraci podle měřeného zařízení: geometrie, hmotnost, průtok, tlak, vícebodové teploty a elektrický příkon.
+- [x] Připravena česká kalibrační metodika a CSV šablona pro měřené zařízení (teploty, průtok, tlak, výkon, vlhkost a stavy).
+- [ ] Implementovat import, fitting parametrů a validaci na skutečných měřených bězích.
 - [ ] Vést kalibrační data odděleně od validačních dat.
 - [ ] Zveřejnit protokol nejistoty a seznam neověřených předpokladů.
 

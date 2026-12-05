@@ -250,7 +250,7 @@ The current branch contains:
 - `tests/test_contracts.py`, `tests/test_storage.py`, `tests/test_system_advanced.py`, `tests/test_system_integration.py`, `tests/test_thermal.py`, `tests/test_wind.py`.
 - `docs/MODEL_CONTRACT.md`, `docs/INTEGRATED_DISPATCH_MODEL.md` and component-specific documentation.
 
-This implementation slice is experimental. It does not yet include timestamp-aware weather, PV resource modelling, stratified tanks, full building heat-loss, lifecycle optimization or a downloadable Windows application.
+This implementation slice is experimental. It has an offline timestamp-aware PVGIS TMY parser and a first PVWatts screening model, but it does not yet include a production weather-ingestion/forecast service, multi-year resource adapters, independent PV validation, stratified tanks, full building heat-loss, lifecycle optimization or a downloadable Windows application.
 
 ## Release acceptance gates
 

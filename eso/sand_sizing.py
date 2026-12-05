@@ -200,16 +200,17 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
         )
     if (
         request.maximum_pressure_drop_pa is not None
-        and pressure_drop > request.maximum_pressure_drop_pa
+        and max(pressure_drop, charge_pressure_drop) > request.maximum_pressure_drop_pa
     ):
         warnings.append(
             "Estimated packed-bed pressure drop exceeds the user-specified limit; "
             "change grain size, bed geometry or air-flow architecture."
         )
-    if pressure_drop > 5000:
+    if max(pressure_drop, charge_pressure_drop) > 5000:
         warnings.append(
-            "High packed-bed pressure drop: compare indirect heat exchange or a "
-            "different bed geometry before selecting a blower."
+            "High packed-bed pressure drop on at least one operating direction: "
+            "compare indirect heat exchange or a different bed geometry before "
+            "selecting a blower."
         )
     warnings.append(
         "Capacity uses a user-supplied utilization factor; it is a derated sensible-heat "

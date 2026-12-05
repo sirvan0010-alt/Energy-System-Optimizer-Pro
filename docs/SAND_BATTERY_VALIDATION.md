@@ -58,7 +58,7 @@ A reproducible Ergun-equation calculation for 500 kg of sand, a 2.0 m bed,
 void fraction 0.40, air density 1.20 kg/m³, air mass flow 0.05 kg/s and fan
 efficiency 0.60 gives:
 
-| Representative grain diameter | Pressure drop | Ideal fan electric power |
+| Representative grain diameter | Pressure drop | Bed-only fan electrical input (η = 0.60) |
 |---:|---:|---:|
 | 0.6 mm (filter sand) | 27.1 kPa | 1.88 kW |
 | 1.4 mm (coarse sand) | 6.10 kPa | 0.424 kW |
@@ -69,7 +69,7 @@ particle density and void fraction. The pressure drop is highly sensitive to
 particle diameter (the viscous Ergun term scales with 1/dp²). The 0.6 mm case
 has particle Reynolds number about 10.5, below the commonly reported lower
 range of the Wakao-style heat-transfer correlation, so its h estimate is
-flagged as uncertain. These are idealized calculations, not blower selection
+flagged as uncertain. These are idealized calculations; the tabulated fan value is Δp·V̇/η and excludes external circuit losses. It is not blower selection
 data: real ducts, screens, manifolds, bends, filters, heater cores, non-spherical
 grains, size distribution, packing and channeling can materially change the
 result.

@@ -35,7 +35,9 @@ Do not set a strict installer-size limit until the first measurement exists. Do 
 
 ## Licensing gate
 
-PySide6 6.12.1 is published under the Qt for Python open-source licensing options (LGPLv3 or GPLv2/GPLv3; a commercial licence is also offered). A PySide6 build is therefore **not** MIT-only. Before shipping any bundled Qt application, review the exact Qt modules and DLLs included, provide required licence/attribution notices, preserve the ability to replace LGPL shared libraries as applicable, and check all other Qt/PyInstaller components. This spike is not approval to distribute a product binary.
+PySide6 6.12.1 is published under the Qt for Python open-source licensing options (LGPLv3 or GPLv2/GPLv3; a commercial licence is also offered). A PySide6 build is therefore **not** MIT-only. Before shipping any bundled Qt application, review the exact Qt modules and DLLs included, provide required licence/attribution notices, preserve the ability to replace LGPL shared libraries as applicable, and check all other Qt/PyInstaller components. PyInstaller 6.22.3 itself uses GPL-2.0-or-later with a bootloader exception, plus Apache-2.0 for specified runtime-hook files. The upstream exception permits generated bundles to be shipped under the application's own licence, subject to the licences of bundled dependencies; modifying and redistributing PyInstaller itself has separate GPL obligations. Do not confuse the build tool's licence with the Qt runtime's LGPL obligations.
+
+This spike is not approval to distribute a product binary.
 
 Primary references:
 - PySide6 6.12.1 package and licence: https://pypi.org/project/PySide6/6.12.1/

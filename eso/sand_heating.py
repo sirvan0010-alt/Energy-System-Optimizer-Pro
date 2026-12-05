@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil, exp, isfinite, pi, sqrt
 
+from .air_properties import air_properties_at_temperature
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
 
 
@@ -258,6 +259,8 @@ def heat_air_electrically(
     *,
     air_specific_heat_j_kg_k: float = 1005.0,
     air_density_kg_m3: float = 1.20,
+    use_temperature_dependent_air_properties: bool = False,
+    air_pressure_pa: float = 101325.0,
 ) -> ElectricAirHeaterStep:
     """Calculate air temperature rise from an electric resistance air heater."""
     spec.validate()
@@ -293,17 +296,71 @@ def heat_air_electrically(
         min(requested_electrical_power_kw, spec.rated_electrical_power_kw)
         * spec.efficiency
     )
-    max_heat_kw = (
-        air_mass_flow_kg_s
-        * air_specific_heat_j_kg_k
-        * max(0.0, spec.maximum_outlet_air_temperature_c - inlet_air_temperature_c)
-        / 1000.0
-    )
-    delivered = min(available_heat_kw, max_heat_kw)
-    outlet = inlet_air_temperature_c + (
-        delivered * 1000.0 / (air_mass_flow_kg_s * air_specific_heat_j_kg_k)
-    )
-    volume_flow = air_mass_flow_kg_s / air_density_kg_m3
+    property_clamped = False
+    if use_temperature_dependent_air_properties:
+        if not isfinite(air_pressure_pa) or air_pressure_pa <= 0:
+            raise ValueError("air_pressure_pa must be finite and > 0")
+        maximum_mean_k = (
+            0.5 * (
+                inlet_air_temperature_c + spec.maximum_outlet_air_temperature_c
+            ) + 273.15
+        )
+        if maximum_mean_k > 1200.0:
+            raise ValueError(
+                "Air property source ends at 1200 K; heater outlet limit is too high."
+            )
+        max_properties = air_properties_at_temperature(
+            max(300.0, maximum_mean_k),
+            pressure_pa=air_pressure_pa,
+            allow_temperature_clamp=True,
+        )
+        property_clamped = max_properties.source_temperature_clamped
+        max_heat_kw = (
+            air_mass_flow_kg_s
+            * max_properties.specific_heat_j_kg_k
+            * max(0.0, spec.maximum_outlet_air_temperature_c - inlet_air_temperature_c)
+            / 1000.0
+        )
+        delivered = min(available_heat_kw, max_heat_kw)
+        outlet = inlet_air_temperature_c
+        mean_properties = max_properties
+        for _ in range(20):
+            mean_temperature_c = 0.5 * (inlet_air_temperature_c + outlet)
+            mean_temperature_k = mean_temperature_c + 273.15
+            if mean_temperature_k > 1200.0:
+                raise ValueError(
+                    "Air property source ends at 1200 K; heater outlet is outside range."
+                )
+            mean_properties = air_properties_at_temperature(
+                mean_temperature_k,
+                pressure_pa=air_pressure_pa,
+                allow_temperature_clamp=True,
+            )
+            property_clamped = (
+                property_clamped or mean_properties.source_temperature_clamped
+            )
+            next_outlet = inlet_air_temperature_c + (
+                delivered * 1000.0
+                / (air_mass_flow_kg_s * mean_properties.specific_heat_j_kg_k)
+            )
+            if abs(next_outlet - outlet) < 1e-8:
+                outlet = next_outlet
+                break
+            outlet = next_outlet
+        air_density_used = mean_properties.density_kg_m3
+    else:
+        max_heat_kw = (
+            air_mass_flow_kg_s
+            * air_specific_heat_j_kg_k
+            * max(0.0, spec.maximum_outlet_air_temperature_c - inlet_air_temperature_c)
+            / 1000.0
+        )
+        delivered = min(available_heat_kw, max_heat_kw)
+        outlet = inlet_air_temperature_c + (
+            delivered * 1000.0 / (air_mass_flow_kg_s * air_specific_heat_j_kg_k)
+        )
+        air_density_used = air_density_kg_m3
+    volume_flow = air_mass_flow_kg_s / air_density_used
     fan_kw = spec.total_pressure_drop_pa * volume_flow / spec.fan_efficiency / 1000.0
     return ElectricAirHeaterStep(
         inlet_air_temperature_c=inlet_air_temperature_c,
@@ -341,8 +398,15 @@ def simulate_electric_air_heated_sand_bed(
     if len(lengths) != 1:
         raise ValueError("Air temperature, mass flow and heater power series must match")
     heater_steps = tuple(
-        heat_air_electrically(t, m, p, heater, air_specific_heat_j_kg_k=bed.air_specific_heat_j_kg_k,
-                              air_density_kg_m3=bed.air_density_kg_m3)
+        heat_air_electrically(
+            t, m, p, heater,
+            air_specific_heat_j_kg_k=bed.air_specific_heat_j_kg_k,
+            air_density_kg_m3=bed.air_density_kg_m3,
+            use_temperature_dependent_air_properties=(
+                bed.use_temperature_dependent_air_properties
+            ),
+            air_pressure_pa=bed.air_pressure_pa,
+        )
         for t, m, p in zip(inlet_air_temperature_c, air_mass_flow_kg_s, heater_power_kw)
     )
     bed_result = simulate_sand_bed(

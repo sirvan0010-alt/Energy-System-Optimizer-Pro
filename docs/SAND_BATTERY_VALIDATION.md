@@ -95,3 +95,16 @@ packed-bed dispatch adapter that coordinates the heat source, air heater or
 heat exchanger, blower, flow direction and heat demand. Until then, the legacy
 lumped store remains the whole-system dispatch abstraction and the detailed
 packed-bed model is an independent engineering simulator.
+
+
+## Heater and exchanger software verification update
+
+The current branch additionally tests:
+- SiC cylindrical element active area and per-element / bank power estimates from selected surface loading;
+- electric air-heater thermal output, rated electrical power cap, maximum outlet-air temperature, unmet heat and ideal supply-current calculation;
+- coupling of the external air heater to the packed-bed simulation and combined blower pressure-loss accounting;
+- protected direct-resistance channel heating with element count, sheath-temperature transfer limit and storage energy-balance closure;
+- embedded-tube charge and reverse-flow discharge, tube/manifold/heat-exchanger/fittings pressure losses, auxiliary pump/blower power and energy-balance closure;
+- side-by-side execution of protected direct, electric hot-air and embedded-tube arrangements from the same initial bed state.
+
+Current GitHub Actions head `fb92b8af7f2d7acabda0b1f7853ecb367b01684d`: **87 tests passed; Ruff lint passed**. This is software verification only. It does not replace experimental validation, supplier-specific element curves, measured overall U-values, or certified electrical and mechanical design.

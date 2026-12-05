@@ -282,9 +282,10 @@ def air_solid_heat_transfer_coefficient_w_m2_k(
 ) -> float:
     """Estimate particle convection using Nu = 2 + 1.1 Re^0.6 Pr^(1/3).
 
-    Uses superficial velocity and constant air properties. The correlation is
-    an engineering estimate; it does not account for particle shape, radiation,
-    channeling or temperature-dependent gas properties.
+    Uses superficial velocity. If enabled on SandBedSpec, gas properties are
+    evaluated at the supplied mean film temperature; otherwise legacy
+    constant properties are retained. The correlation remains an engineering
+    estimate and does not account for particle shape, radiation or channeling.
     """
     spec.validate()
     if not isfinite(mass_flow_kg_s) or mass_flow_kg_s < 0:

@@ -366,7 +366,7 @@ def test_embedded_tube_uses_variable_cp_enthalpy_and_closes_balance():
     bed = SandBedSpec(
         sand_mass_kg=100, bed_height_m=1, node_count=5,
         initial_temperature_c=50, maximum_solid_temperature_c=450,
-        heat_capacity_curve=curve, wall_u_value_w_m2_k=0,
+        heat_capacity_curve=curve, wall_u_value_w_m2_k=1.5,
     )
     tube = EmbeddedTubeSpec(
         tube_outer_diameter_m=0.025, tube_inner_diameter_m=0.021,
@@ -387,5 +387,8 @@ def test_embedded_tube_uses_variable_cp_enthalpy_and_closes_balance():
     )
     assert step.heat_to_sand_kwh_th > 0
     assert step.sand_temperatures_c != (50.0,) * 5
-    assert stored == pytest.approx(step.heat_to_sand_kwh_th, abs=1e-8)
+    assert step.wall_loss_kwh_th > 0
+    assert stored == pytest.approx(
+        step.heat_to_sand_kwh_th - step.wall_loss_kwh_th, abs=1e-8
+    )
     assert abs(step.energy_balance_residual_kwh) < 1e-9

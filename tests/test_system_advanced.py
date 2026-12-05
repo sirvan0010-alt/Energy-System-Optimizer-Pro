@@ -35,6 +35,8 @@ def test_water_tank_sizing_and_simulation():
     assert result.total_charged_kwh_th > 0
     assert result.total_delivered_kwh_th > 0
     assert result.final_temperature_c < tank.maximum_temperature_c
+    assert result.max_abs_storage_balance_residual_kwh < 1e-10
+    assert all(abs(row.storage_balance_residual_kwh) < 1e-10 for row in result.hours)
 
 
 def test_hybrid_dispatch_with_sand_water_and_outage():
@@ -80,3 +82,25 @@ def test_hybrid_simulation_rejects_non_finite_values():
         HybridSystemSpec(battery, sand_capacity_kwh_th=float("nan")).validate()
     with pytest.raises(ValueError):
         simulate_hybrid([float("nan")], [0], [0], HybridSystemSpec(battery))
+
+
+
+def test_water_tank_caps_standing_loss_at_available_stored_energy():
+    tank = WaterTank(
+        volume_litres=200,
+        minimum_temperature_c=35,
+        maximum_temperature_c=75,
+        ambient_temperature_c=20,
+        standing_loss_w_per_k=2,
+        heater_power_kw=0,
+        heat_exchanger_power_kw=0,
+        initial_temperature_c=35.1,
+    )
+    result = simulate_water_tank([0], [0], tank)
+    initial_energy = (
+        tank.water_mass_kg * tank.specific_heat_kj_kg_k
+        * (tank.initial_temperature_c - tank.minimum_temperature_c) / 3600
+    )
+    assert result.total_losses_kwh_th == pytest.approx(initial_energy)
+    assert result.max_abs_storage_balance_residual_kwh < 1e-10
+    assert result.hours[0].stored_energy_kwh_th == pytest.approx(0)

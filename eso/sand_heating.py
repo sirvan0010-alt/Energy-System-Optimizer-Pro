@@ -203,6 +203,7 @@ class ElectricAirHeaterStep:
     unmet_heat_kw_th: float
     pressure_drop_pa: float
     fan_electric_power_kw: float
+    status: str = "OK"
 
 
 def heat_air_electrically(
@@ -225,10 +226,23 @@ def heat_air_electrically(
     ):
         if not isfinite(value):
             raise ValueError(f"{name} must be finite")
-    if air_mass_flow_kg_s <= 0 or requested_electrical_power_kw < 0:
-        raise ValueError("Air mass flow must be > 0 and requested power >= 0")
+    if air_mass_flow_kg_s < 0 or requested_electrical_power_kw < 0:
+        raise ValueError("Air mass flow must be >= 0 and requested power >= 0")
     if air_specific_heat_j_kg_k <= 0 or air_density_kg_m3 <= 0:
         raise ValueError("Air properties must be > 0")
+    if air_mass_flow_kg_s == 0:
+        # Fail-safe interlock: no airflow means no heater energization.
+        return ElectricAirHeaterStep(
+            inlet_air_temperature_c=inlet_air_temperature_c,
+            outlet_air_temperature_c=inlet_air_temperature_c,
+            requested_electrical_power_kw=requested_electrical_power_kw,
+            actual_electrical_power_kw=0.0,
+            delivered_heat_kw_th=0.0,
+            unmet_heat_kw_th=requested_electrical_power_kw * spec.efficiency,
+            pressure_drop_pa=0.0,
+            fan_electric_power_kw=0.0,
+            status="NO_FLOW_HEATER_INHIBITED",
+        )
 
     requested_heat_kw = requested_electrical_power_kw * spec.efficiency
     available_heat_kw = (
@@ -615,28 +629,58 @@ def simulate_embedded_tube_sand_bed(
         if flow > 0:
             capacity_rate = flow * tube.fluid_specific_heat_j_kg_k
             effectiveness = 1.0 - exp(-ua_per_node / capacity_rate)
+            node_capacity_j_k = node_capacity_kwh_k * 3_600_000.0
+            exchange_fraction = (
+                capacity_rate * effectiveness * dt_seconds / node_capacity_j_k
+            )
+            substep_count = max(1, ceil(exchange_fraction / 0.20))
+            if substep_count > 10000:
+                raise ValueError(
+                    "Requested timestep/flow requires more than 10000 stability "
+                    "substeps; reduce timestep_hours or revise the operating point."
+                )
         else:
             capacity_rate = 0.0
             effectiveness = 0.0
-        updated = sand.copy()
-        for j in indices:
+            substep_count = 1
+
+        substep_seconds = dt_seconds / substep_count
+        heat_from_fluid_kwh = 0.0
+        wall_loss_kwh = 0.0
+        fluid_out = float(inlet)
+        for _ in range(substep_count):
+            updated = sand.copy()
+            fluid_out_substep = float(inlet)
+            for j in indices:
+                if flow > 0:
+                    heat_w = capacity_rate * (fluid_out_substep - sand[j]) * effectiveness
+                    fluid_out_substep -= heat_w / capacity_rate
+                    heat_kwh = heat_w * substep_seconds / 3_600_000.0
+                else:
+                    heat_kwh = 0.0
+                after_exchange = sand[j] + heat_kwh / node_capacity_kwh_k
+                wall_exponent = wall_ua_per_node * substep_seconds / (
+                    node_capacity_kwh_k * 3_600_000.0
+                )
+                after_wall = bed.ambient_temperature_c + (
+                    after_exchange - bed.ambient_temperature_c
+                ) * exp(-wall_exponent)
+                wall_loss_kwh += (after_exchange - after_wall) * node_capacity_kwh_k
+                updated[j] = after_wall
+            sand = updated
             if flow > 0:
-                heat_w = capacity_rate * (fluid_out - sand[j]) * effectiveness
-                fluid_out -= heat_w / capacity_rate
-                heat_kwh = heat_w * dt_seconds / 3_600_000.0
-                heat_from_fluid_kwh += heat_kwh
-            else:
-                heat_kwh = 0.0
-            after_exchange = sand[j] + heat_kwh / node_capacity_kwh_k
-            wall_exponent = wall_ua_per_node * dt_seconds / (
-                node_capacity_kwh_k * 3_600_000.0
+                heat_from_fluid_kwh += (
+                    capacity_rate * (float(inlet) - fluid_out_substep)
+                    * substep_seconds / 3_600_000.0
+                )
+                fluid_out = fluid_out_substep
+
+        # Interval-average outlet temperature consistent with integrated heat.
+        if flow > 0:
+            fluid_out = float(inlet) - (
+                heat_from_fluid_kwh * 3_600_000.0
+                / (flow * tube.fluid_specific_heat_j_kg_k * dt_seconds)
             )
-            after_wall = bed.ambient_temperature_c + (
-                after_exchange - bed.ambient_temperature_c
-            ) * exp(-wall_exponent)
-            wall_loss_kwh += (after_exchange - after_wall) * node_capacity_kwh_k
-            updated[j] = after_wall
-        sand = updated
         after = sum(
             (temp - bed.ambient_temperature_c) * node_capacity_kwh_k for temp in sand
         )

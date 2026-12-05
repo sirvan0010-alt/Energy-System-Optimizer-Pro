@@ -134,3 +134,10 @@ kde pro protiproud a souběh jsou koncové teplotní rozdíly definovány podle 
 `eso/thermal_insulation.py` obsahuje ustálený radiální model válce: logaritmický tepelný odpor každé soustředné vrstvy a vnější konvekční odpor. Vypočítá tepelné ztráty, teploty na rozhraních a energetické reziduum.
 
 **Omezení:** konstantní vodivosti vrstev, předepsaná vnitřní povrchová teplota, bez čelních ztrát, tepelného mostu, kontaktního odporu, vnějšího sálání a tepelné kapacity stěny. Zatím není přímo spojen s λ_eff(T) pískového lože.
+
+
+## 11. Ventilátorová charakteristika
+
+`eso/fan_performance.py` zavádí zdrojově označenou křivku průtok–tlak–celková účinnost a bisekční řešení pracovního bodu proti tlakové ztrátě lože podle Ergunovy rovnice a dalším zadaným ztrátám.
+
+**Omezení:** testovací křivky jsou syntetické. Pro reálný výpočet je nutná křivka výrobce pro konkrétní ventilátor, otáčky, hustotu a jasná definice statického/celkového tlaku. Model zatím není automaticky zapojen do časové simulace; pracovní bod lze vypočítat a předat jako hmotnostní průtok.

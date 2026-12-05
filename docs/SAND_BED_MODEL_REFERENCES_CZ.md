@@ -133,7 +133,7 @@ kde pro protiproud a souběh jsou koncové teplotní rozdíly definovány podle 
 
 `eso/thermal_insulation.py` obsahuje ustálený radiální model válce: logaritmický tepelný odpor každé soustředné vrstvy a vnější konvekční odpor. Vypočítá tepelné ztráty, teploty na rozhraních a energetické reziduum.
 
-**Omezení:** konstantní vodivosti vrstev, předepsaná vnitřní povrchová teplota, bez čelních ztrát, tepelného mostu, kontaktního odporu, vnějšího sálání a tepelné kapacity stěny. Zatím není přímo spojen s λ_eff(T) pískového lože.
+**Omezení:** proměnné křivky vrstev se řeší iterativně při střední teplotě každé vrstvy; předepsaná vnitřní povrchová teplota. Model je bez čelních ztrát, tepelného mostu, kontaktního odporu, vnějšího sálání a tepelné kapacity stěny. Zatím není přímo spojen s λ_eff(T) pískového lože.
 
 
 ## 11. Ventilátorová charakteristika

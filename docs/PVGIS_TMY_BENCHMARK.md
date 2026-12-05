@@ -67,7 +67,7 @@ The parser stores source timestamps and a canonical 2001 non-leap TMY timeline s
 
 ## Parser
 
-`eso/pvgis.py` is an offline parser; it does not fetch the network resource. It validates required series, identical source timestamps, month blocks, source-year metadata, finite numeric values, physical ranges and the irradiance offset. Unit tests cover year switches, invalid month boundaries, missing series and invalid values.
+`eso/pvgis.py` is an offline parser; it does not fetch the network resource. It validates required series, identical source timestamps, month blocks, source-year metadata, finite numeric values, physical ranges and the irradiance offset. It preserves null samples and reports their indices instead of silently imputing them. The live fixture contains 23 null values each in GHI, direct horizontal and diffuse horizontal irradiance, all at the same indices; DNI has no nulls. Unit tests cover year switches, invalid month boundaries, missing series, null preservation, invalid values and the full archived fixture.
 
 ## Benchmark interpretation and remaining work
 

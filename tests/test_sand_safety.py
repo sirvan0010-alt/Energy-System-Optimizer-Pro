@@ -16,16 +16,16 @@ def limits():
 
 
 def state(**overrides):
-    values = dict(
-        bed_temperatures_c=(300.0, 320.0, 340.0),
-        sheath_temperature_c=500.0,
-        vessel_pressure_pa=101_325.0,
-        air_mass_flow_kg_s=0.05,
-        heater_electrical_power_kw=5.0,
-        fan_running=True,
-        moisture_mass_fraction=0.0,
-        sensor_validity=(True, True, True),
-    )
+    values = {
+        "bed_temperatures_c": (300.0, 320.0, 340.0),
+        "sheath_temperature_c": 500.0,
+        "vessel_pressure_pa": 101_325.0,
+        "air_mass_flow_kg_s": 0.05,
+        "heater_electrical_power_kw": 5.0,
+        "fan_running": True,
+        "moisture_mass_fraction": 0.0,
+        "sensor_validity": (True, True, True),
+    }
     values.update(overrides)
     return SandSafetyOperatingState(**values)
 

@@ -23,6 +23,7 @@ class SandBatteryDesignRequest:
     air_temperature_drop_k: float = 150.0
     material_key: str = "coarse_silica_0_8_2"
     void_fraction: float = 0.40
+    particle_sphericity: float = 1.0
     utilization_factor: float = 0.85
     node_count: int = 20
     ambient_temperature_c: float = 20.0
@@ -46,6 +47,8 @@ class SandBatteryDesignRequest:
                 raise ValueError(f"{name} must be finite and > 0")
         if not isfinite(self.void_fraction) or not 0 < self.void_fraction < 1:
             raise ValueError("void_fraction must be finite and in (0, 1)")
+        if not isfinite(self.particle_sphericity) or not 0 < self.particle_sphericity <= 1:
+            raise ValueError("particle_sphericity must be finite and in (0, 1]")
         for name in ("utilization_factor", "fan_efficiency", "heater_efficiency"):
             value = getattr(self, name)
             if not isfinite(value) or not 0 < value <= 1:
@@ -121,6 +124,7 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
         sand_mass_kg=sand_mass,
         bed_height_m=request.bed_height_m,
         particle_diameter_m=material.particle_diameter_m,
+        particle_sphericity=request.particle_sphericity,
         particle_density_kg_m3=material.particle_density_kg_m3,
         specific_heat_kj_kg_k=material.specific_heat_kj_kg_k,
         void_fraction=request.void_fraction,

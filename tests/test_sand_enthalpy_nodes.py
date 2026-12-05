@@ -39,7 +39,7 @@ def test_cp_curve_is_applied_to_each_node_and_energy_balance_closes():
         flow_direction=[1, -1, -1],
     )
     assert len(result.final_solid_temperatures_c) == spec.node_count
-    assert len(set(round(t, 6) for t in result.final_solid_temperatures_c)) > 1
+    assert len({round(t, 6) for t in result.final_solid_temperatures_c}) > 1
     assert result.max_abs_energy_balance_residual_kwh < 1e-9
     assert result.total_wall_loss_kwh_th >= 0
     assert all(curve.minimum_temperature_c <= t <= curve.maximum_temperature_c
@@ -48,7 +48,7 @@ def test_cp_curve_is_applied_to_each_node_and_energy_balance_closes():
 
 def test_constant_cp_curve_matches_legacy_constant_cp_solver():
     curve = constant_cp_screening_curve(0.84, 0.0, 600.0)
-    common = dict(
+    common = {
         sand_mass_kg=120.0,
         bed_height_m=1.0,
         node_count=6,
@@ -57,7 +57,7 @@ def test_constant_cp_curve_matches_legacy_constant_cp_solver():
         maximum_solid_temperature_c=500.0,
         wall_u_value_w_m2_k=0.1,
         air_solid_heat_transfer_w_m2_k=30.0,
-    )
+    }
     legacy = simulate_sand_bed([300.0, 20.0], [0.04, 0.04],
         SandBedSpec(**common, specific_heat_kj_kg_k=0.84), timestep_hours=0.02)
     enthalpy = simulate_sand_bed([300.0, 20.0], [0.04, 0.04],

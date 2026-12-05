@@ -22,6 +22,78 @@ class AxialTransportConductivity:
     radiative_w_m_k: float
     total_axial_w_m_k: float
     radiation_model: str
+    gas_axial_model: str = "piecewise_fluid_phase"
+
+
+def wakao_kagei_axial_gas_conductivity_w_m_k(
+    gas_thermal_conductivity_w_m_k: float,
+    particle_reynolds_number: float,
+    prandtl_number: float,
+) -> float:
+    """Wakao–Kagei packed-bed axial gas dispersion: kg*(7 + 0.5*Re*Pr)."""
+    values = (
+        gas_thermal_conductivity_w_m_k,
+        particle_reynolds_number,
+        prandtl_number,
+    )
+    if any(not isfinite(value) for value in values):
+        raise ValueError("Wakao–Kagei inputs must be finite")
+    if gas_thermal_conductivity_w_m_k <= 0 or particle_reynolds_number < 0 or prandtl_number <= 0:
+        raise ValueError("kg and Pr must be > 0 and Re must be >= 0")
+    return gas_thermal_conductivity_w_m_k * (
+        7.0 + 0.5 * particle_reynolds_number * prandtl_number
+    )
+
+
+def calculate_wakao_kagei_axial_transport(
+    *,
+    gas_thermal_conductivity_w_m_k: float,
+    particle_reynolds_number: float,
+    prandtl_number: float,
+    solid_axial_conductivity_w_m_k: float,
+    mean_temperature_k: float,
+    rosseland_extinction_coefficient_m_inv: float | None = None,
+    optically_thick_assumption_confirmed: bool = False,
+) -> AxialTransportConductivity:
+    """Combine measured solid axial conduction with Wakao–Kagei gas dispersion."""
+    values = (
+        gas_thermal_conductivity_w_m_k,
+        particle_reynolds_number,
+        prandtl_number,
+        solid_axial_conductivity_w_m_k,
+        mean_temperature_k,
+    )
+    if any(not isfinite(value) for value in values):
+        raise ValueError("Axial transport inputs must be finite")
+    if solid_axial_conductivity_w_m_k < 0 or mean_temperature_k <= 0:
+        raise ValueError("Solid axial conductivity must be >= 0 and T must be > 0")
+    gas_axial = wakao_kagei_axial_gas_conductivity_w_m_k(
+        gas_thermal_conductivity_w_m_k,
+        particle_reynolds_number,
+        prandtl_number,
+    )
+    radiative = 0.0
+    radiation_model = "disabled"
+    if rosseland_extinction_coefficient_m_inv is not None:
+        if not optically_thick_assumption_confirmed:
+            raise ValueError(
+                "Rosseland radiation requires explicit confirmation of the "
+                "optically thick assumption"
+            )
+        radiative = rosseland_radiative_conductivity_w_m_k(
+            mean_temperature_k, rosseland_extinction_coefficient_m_inv
+        )
+        radiation_model = "rosseland_optically_thick_screening"
+    elif optically_thick_assumption_confirmed:
+        raise ValueError("An extinction coefficient is required when radiation is enabled")
+    return AxialTransportConductivity(
+        solid_axial_w_m_k=solid_axial_conductivity_w_m_k,
+        gas_axial_w_m_k=gas_axial,
+        radiative_w_m_k=radiative,
+        total_axial_w_m_k=solid_axial_conductivity_w_m_k + gas_axial + radiative,
+        radiation_model=radiation_model,
+        gas_axial_model="Wakao-Kagei-1982: kg*(7 + 0.5*Re*Pr)",
+    )
 
 
 def rosseland_radiative_conductivity_w_m_k(

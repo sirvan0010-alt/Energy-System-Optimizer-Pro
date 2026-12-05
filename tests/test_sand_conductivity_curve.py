@@ -45,7 +45,7 @@ def test_packed_bed_effective_conductivity_is_temperature_dependent_and_traceabl
 
 def test_packed_bed_conductivity_rejects_uncovered_air_temperature():
     curve = screening_quartz_curve()
-    with pytest.raises(ValueError, match="covers"):
+    with pytest.raises(ValueError, match="outside"):
         packed_bed_effective_conductivity_at_temperature(
             curve, 20.0, 0.4
         )

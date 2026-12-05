@@ -1,5 +1,3 @@
-import pytest
-
 from eso.sand_properties import SandThermalConductivityCurve
 from eso.sand_radial_transient import (
     SandBedRadialWallSpec,

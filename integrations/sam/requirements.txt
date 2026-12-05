@@ -1,1 +1,2 @@
 NLR-PySAM==8.0.0
+pvlib==0.16.1

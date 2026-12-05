@@ -36,8 +36,10 @@ residual = input - output - storage_change - losses
 For a correctly accounted control volume, the residual should be zero within
 a documented numerical tolerance. The helper
 eso.contracts.energy_balance_residual_kwh implements this definition.
-Battery and lumped sand-store models now report per-step storage residuals and
-the maximum absolute residual over the run.
+Battery, lumped sand-store and single-node hot-water tank models now report
+per-step storage residuals and the maximum absolute residual over the run.
+The hot-water model also caps standing loss at the energy actually available,
+so a low-energy tank cannot lose more energy than it contains.
 
 Electrical-bus and thermal-network balances are separate control volumes.
 They must not be mixed into one equation or hide conversion losses.

@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil, exp, isfinite, pi
 
+from .air_properties import AirProperties, air_properties_at_temperature
 from .sand_properties import SandHeatCapacityCurve
 
 
@@ -87,6 +88,8 @@ class SandBedSpec:
     air_dynamic_viscosity_pa_s: float = 1.81e-5
     fan_efficiency: float = 0.60
     maximum_pressure_drop_pa: float | None = 5000.0
+    use_temperature_dependent_air_properties: bool = False
+    air_pressure_pa: float = 101325.0
 
     def validate(self) -> None:
         positive = (
@@ -137,6 +140,10 @@ class SandBedSpec:
             )
         if not 0 < self.fan_efficiency <= 1:
             raise ValueError("fan_efficiency must be in (0, 1]")
+        if not isinstance(self.use_temperature_dependent_air_properties, bool):
+            raise ValueError("use_temperature_dependent_air_properties must be bool")
+        if not isfinite(self.air_pressure_pa) or self.air_pressure_pa <= 0:
+            raise ValueError("air_pressure_pa must be finite and > 0")
         if self.maximum_pressure_drop_pa is not None and (
             not isfinite(self.maximum_pressure_drop_pa)
             or self.maximum_pressure_drop_pa <= 0
@@ -238,25 +245,40 @@ class SandBedSimulation:
     out_of_model_range_step_indices: tuple[int, ...]
 
 
-def particle_reynolds_number(mass_flow_kg_s: float, spec: SandBedSpec) -> float:
+def _air_properties_for_spec(
+    spec: SandBedSpec, temperature_c: float | None = None
+) -> AirProperties | None:
+    """Return sourced variable air properties when that mode is enabled."""
+    if not spec.use_temperature_dependent_air_properties:
+        return None
+    evaluation_c = spec.ambient_temperature_c if temperature_c is None else temperature_c
+    temperature_k = evaluation_c + 273.15
+    if temperature_k > 1200.0:
+        raise ValueError("Air property source ends at 1200 K; extrapolation is not allowed.")
+    return air_properties_at_temperature(
+        temperature_k, pressure_pa=spec.air_pressure_pa, allow_temperature_clamp=True
+    )
+
+
+def particle_reynolds_number(
+    mass_flow_kg_s: float, spec: SandBedSpec, *, air_temperature_c: float | None = None
+) -> float:
     """Return particle Reynolds number based on superficial bed velocity."""
     spec.validate()
     if not isfinite(mass_flow_kg_s) or mass_flow_kg_s < 0:
         raise ValueError("mass_flow_kg_s must be finite and >= 0")
-    superficial_velocity = mass_flow_kg_s / (
-        spec.air_density_kg_m3 * spec.cross_section_area_m2
-    )
-    return (
-        spec.air_density_kg_m3
-        * superficial_velocity
-        * spec.particle_diameter_m
-        / spec.air_dynamic_viscosity_pa_s
-    )
+    properties = _air_properties_for_spec(spec, air_temperature_c)
+    density = properties.density_kg_m3 if properties else spec.air_density_kg_m3
+    viscosity = properties.dynamic_viscosity_pa_s if properties else spec.air_dynamic_viscosity_pa_s
+    superficial_velocity = mass_flow_kg_s / (density * spec.cross_section_area_m2)
+    return density * superficial_velocity * spec.particle_diameter_m / viscosity
 
 
 def air_solid_heat_transfer_coefficient_w_m2_k(
     mass_flow_kg_s: float,
     spec: SandBedSpec,
+    *,
+    air_temperature_c: float | None = None,
 ) -> float:
     """Estimate particle convection using Nu = 2 + 1.1 Re^0.6 Pr^(1/3).
 
@@ -271,7 +293,10 @@ def air_solid_heat_transfer_coefficient_w_m2_k(
         return spec.air_solid_heat_transfer_w_m2_k
     if mass_flow_kg_s == 0:
         return 0.0
-    reynolds = particle_reynolds_number(mass_flow_kg_s, spec)
+    properties = _air_properties_for_spec(spec, air_temperature_c)
+    reynolds = particle_reynolds_number(
+        mass_flow_kg_s, spec, air_temperature_c=air_temperature_c
+    )
     if reynolds < 15 or reynolds > 8500:
         raise ValueError(
             f"Wakao-style correlation is outside its stated particle-Re range "
@@ -279,35 +304,37 @@ def air_solid_heat_transfer_coefficient_w_m2_k(
             "Supply an independently justified air_solid_heat_transfer_w_m2_k "
             "or change the operating point."
         )
-    prandtl = (
-        spec.air_specific_heat_j_kg_k
-        * spec.air_dynamic_viscosity_pa_s
-        / spec.air_thermal_conductivity_w_m_k
-    )
+    cp = properties.specific_heat_j_kg_k if properties else spec.air_specific_heat_j_kg_k
+    viscosity = properties.dynamic_viscosity_pa_s if properties else spec.air_dynamic_viscosity_pa_s
+    conductivity = properties.thermal_conductivity_w_m_k if properties else spec.air_thermal_conductivity_w_m_k
+    prandtl = cp * viscosity / conductivity
     nusselt = 2.0 + 1.1 * reynolds**0.6 * prandtl ** (1.0 / 3.0)
-    return nusselt * spec.air_thermal_conductivity_w_m_k / spec.particle_diameter_m
+    return nusselt * conductivity / spec.particle_diameter_m
 
 
-def ergun_pressure_drop_pa(mass_flow_kg_s: float, spec: SandBedSpec) -> float:
+def ergun_pressure_drop_pa(
+    mass_flow_kg_s: float, spec: SandBedSpec, *, air_temperature_c: float | None = None
+) -> float:
     """Estimate packed-bed pressure drop using the Ergun equation."""
     spec.validate()
     if not isfinite(mass_flow_kg_s) or mass_flow_kg_s < 0:
         raise ValueError("mass_flow_kg_s must be finite and >= 0")
     if mass_flow_kg_s == 0:
         return 0.0
-    velocity = mass_flow_kg_s / (
-        spec.air_density_kg_m3 * spec.cross_section_area_m2
-    )
+    properties = _air_properties_for_spec(spec, air_temperature_c)
+    density = properties.density_kg_m3 if properties else spec.air_density_kg_m3
+    viscosity = properties.dynamic_viscosity_pa_s if properties else spec.air_dynamic_viscosity_pa_s
+    velocity = mass_flow_kg_s / (density * spec.cross_section_area_m2)
     epsilon = spec.void_fraction
     diameter = spec.particle_diameter_m
     viscous = (
-        150.0 * spec.air_dynamic_viscosity_pa_s * (1.0 - epsilon) ** 2
+        150.0 * viscosity * (1.0 - epsilon) ** 2
         / (
             epsilon**3 * diameter**2 * spec.particle_sphericity**2
         ) * velocity
     )
     inertial = (
-        1.75 * spec.air_density_kg_m3 * (1.0 - epsilon)
+        1.75 * density * (1.0 - epsilon)
         / (epsilon**3 * diameter * spec.particle_sphericity) * velocity**2
     )
     return (viscous + inertial) * spec.bed_height_m
@@ -404,7 +431,17 @@ def simulate_sand_bed(
         next_solid = solid.copy()
         exchange_flow = flow
         out_of_model_range = False
-        reynolds = particle_reynolds_number(flow, spec) if flow > 0 else 0.0
+        mean_solid_temperature_c = sum(solid) / len(solid)
+        film_temperature_c = 0.5 * (inlet + mean_solid_temperature_c)
+        air_properties = _air_properties_for_spec(spec, film_temperature_c)
+        air_cp_j_kg_k = air_properties.specific_heat_j_kg_k if air_properties else spec.air_specific_heat_j_kg_k
+        reynolds = particle_reynolds_number(
+            flow, spec, air_temperature_c=film_temperature_c
+        ) if flow > 0 else 0.0
+        if air_properties and air_properties.source_temperature_clamped:
+            warning = "AIR_PROPERTY_TABLE_CLAMPED: below 300 K, 300 K properties were used."
+            if warning not in simulation_warnings:
+                simulation_warnings.append(warning)
         if (
             flow > 0
             and spec.air_solid_heat_transfer_w_m2_k is None
@@ -422,8 +459,10 @@ def simulate_sand_bed(
                 "air/solid heat exchange was not simulated for this interval."
             )
         if exchange_flow > 0:
-            air_capacity_rate_w_k = exchange_flow * spec.air_specific_heat_j_kg_k
-            h = air_solid_heat_transfer_coefficient_w_m2_k(exchange_flow, spec)
+            air_capacity_rate_w_k = exchange_flow * air_cp_j_kg_k
+            h = air_solid_heat_transfer_coefficient_w_m2_k(
+                exchange_flow, spec, air_temperature_c=film_temperature_c
+            )
             ua_air_w_k = h * particle_area_per_node_m2
             effectiveness = 1.0 - exp(-ua_air_w_k / air_capacity_rate_w_k)
             node_indices = range(spec.node_count) if direction == 1 else range(
@@ -495,7 +534,7 @@ def simulate_sand_bed(
             solid = next_solid
             if exchange_flow > 0:
                 air_heat_from_inlet_kwh += (
-                    exchange_flow * spec.air_specific_heat_j_kg_k
+                    exchange_flow * air_cp_j_kg_k
                     * (inlet - air_temperature_substep)
                     * substep_seconds / 3_600_000.0
                 )
@@ -506,12 +545,16 @@ def simulate_sand_bed(
         if exchange_flow > 0:
             air_temperature = inlet - (
                 air_heat_from_inlet_kwh * 3_600_000.0
-                / (exchange_flow * spec.air_specific_heat_j_kg_k * dt_seconds)
+                / (exchange_flow * air_cp_j_kg_k * dt_seconds)
             )
         stored_after = sum(node_stored_energy_kwh(temperature) for temperature in solid)
         storage_change = stored_after - stored_before
         residual = air_heat_from_inlet_kwh - wall_loss_kwh - storage_change
-        pressure_drop = ergun_pressure_drop_pa(flow, spec)
+        mean_air_temperature_c = 0.5 * (inlet + air_temperature)
+        pressure_properties = _air_properties_for_spec(spec, mean_air_temperature_c)
+        pressure_drop = ergun_pressure_drop_pa(
+            flow, spec, air_temperature_c=mean_air_temperature_c
+        )
         if (
             spec.maximum_pressure_drop_pa is not None
             and pressure_drop > spec.maximum_pressure_drop_pa
@@ -521,7 +564,8 @@ def simulate_sand_bed(
                 f"{pressure_drop:.0f} Pa exceeds configured limit "
                 f"{spec.maximum_pressure_drop_pa:.0f} Pa."
             )
-        volumetric_flow_m3_s = flow / spec.air_density_kg_m3
+        fan_density = pressure_properties.density_kg_m3 if pressure_properties else spec.air_density_kg_m3
+        volumetric_flow_m3_s = flow / fan_density
         fan_power_kw = (
             pressure_drop * volumetric_flow_m3_s / spec.fan_efficiency / 1000.0
         )

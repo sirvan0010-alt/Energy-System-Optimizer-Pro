@@ -1,8 +1,9 @@
 """Grid-refinement study for the packed-bed sand screening model.
 
 Run with: python scripts/sand_convergence_study.py
-The 400-node run is a numerical reference for this study only, not an
-analytical solution or experimental truth. Results are emitted as JSON.
+The 2000-node spatial grid and 0.03125 h temporal step are numerical references
+for refinement studies only, not analytical solutions or experimental truth.
+Results are emitted as JSON.
 """
 from __future__ import annotations
 

@@ -305,3 +305,97 @@ def test_audit_reference_case_20_nodes_one_hour_cannot_exceed_500c_inlet():
     assert min(result.final_solid_temperatures_c) >= 20
     assert 20 <= result.steps[0].air_outlet_temperature_c <= 500
     assert abs(result.max_abs_energy_balance_residual_kwh) < 1e-8
+
+
+def test_ergun_sphericity_matches_both_viscous_and_inertial_corrections():
+    spec = SandBedSpec(
+        sand_mass_kg=500,
+        bed_height_m=2,
+        particle_diameter_m=0.0014,
+        particle_sphericity=0.7,
+    )
+    flow = 0.05
+    velocity = flow / (spec.air_density_kg_m3 * spec.cross_section_area_m2)
+    epsilon = spec.void_fraction
+    diameter = spec.particle_diameter_m
+    viscous = (
+        150.0 * spec.air_dynamic_viscosity_pa_s * (1.0 - epsilon) ** 2
+        / (epsilon**3 * diameter**2 * spec.particle_sphericity**2)
+        * velocity
+    )
+    inertial = (
+        1.75 * spec.air_density_kg_m3 * (1.0 - epsilon)
+        / (epsilon**3 * diameter * spec.particle_sphericity)
+        * velocity**2
+    )
+    expected = (viscous + inertial) * spec.bed_height_m
+    assert ergun_pressure_drop_pa(flow, spec) == pytest.approx(expected)
+
+
+def test_low_re_interval_is_flagged_without_aborting_chronological_simulation():
+    spec = SandBedSpec(
+        sand_mass_kg=500,
+        bed_height_m=2,
+        particle_diameter_m=0.0014,
+        node_count=10,
+        initial_temperature_c=100,
+        maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0,
+        maximum_pressure_drop_pa=100_000.0,
+    )
+    result = simulate_sand_bed(
+        [300.0, 300.0],
+        [0.02, 0.12],
+        spec,
+        timestep_hours=1.0,
+    )
+    low_re_step, in_range_step = result.steps
+    assert low_re_step.status == "OUT_OF_MODEL_RANGE"
+    assert low_re_step.air_outlet_temperature_c == pytest.approx(300.0)
+    assert low_re_step.air_heat_to_solid_kwh_th == pytest.approx(0.0)
+    assert in_range_step.status == "OK"
+    assert in_range_step.air_heat_to_solid_kwh_th > 0
+    assert result.air_solid_exchange_complete is False
+    assert result.out_of_model_range_step_indices == (0,)
+    assert any("OUT_OF_MODEL_RANGE" in warning for warning in result.warnings)
+
+
+def test_particle_reynolds_definition_is_superficial_and_excludes_sphericity():
+    spherical = SandBedSpec(
+        sand_mass_kg=500, bed_height_m=2,
+        particle_diameter_m=0.0014, particle_sphericity=1.0,
+    )
+    irregular = SandBedSpec(
+        sand_mass_kg=500, bed_height_m=2,
+        particle_diameter_m=0.0014, particle_sphericity=0.7,
+    )
+    assert particle_reynolds_number(0.12, spherical) == pytest.approx(
+        particle_reynolds_number(0.12, irregular)
+    )
+
+
+def test_outlet_temperature_spatial_resolution_is_checked_across_node_counts():
+    base = {
+        "sand_mass_kg": 300,
+        "bed_height_m": 1.5,
+        "initial_temperature_c": 100,
+        "maximum_solid_temperature_c": 500,
+        "wall_u_value_w_m2_k": 0,
+        "particle_diameter_m": 0.01,
+        "air_solid_heat_transfer_w_m2_k": 10,
+    }
+    outlet_temperatures = []
+    for nodes in (10, 20, 40, 80):
+        result = simulate_sand_bed(
+            [450.0] * 20,
+            [0.5] * 20,
+            SandBedSpec(**base, node_count=nodes),
+            timestep_hours=0.05,
+        )
+        outlet_temperatures.append(result.steps[-1].air_outlet_temperature_c)
+    coarse_resolution_change = abs(outlet_temperatures[1] - outlet_temperatures[0])
+    finer_resolution_change = abs(outlet_temperatures[2] - outlet_temperatures[1])
+    finest_resolution_change = abs(outlet_temperatures[3] - outlet_temperatures[2])
+    assert all(math.isfinite(value) for value in outlet_temperatures)
+    assert finer_resolution_change < coarse_resolution_change
+    assert finest_resolution_change < finer_resolution_change

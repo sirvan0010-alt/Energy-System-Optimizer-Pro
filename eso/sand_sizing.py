@@ -233,7 +233,8 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
     status = (
         "PRESSURE_DROP_EXCESSIVE"
         if request.maximum_pressure_drop_pa is not None
-        and pressure_drop > request.maximum_pressure_drop_pa
+        and max(pressure_drop, charge_pressure_drop)
+        > request.maximum_pressure_drop_pa
         else "SCREENING_ONLY"
     )
     warnings.append(

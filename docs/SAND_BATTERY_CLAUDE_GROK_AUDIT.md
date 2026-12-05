@@ -171,3 +171,30 @@ Code head with all implemented remediations: `989372169913d757c18aabc04367c2fb18
 GitHub Actions on that code head: **112 tests passed; Ruff lint passed**. Subsequent commits only update audit and terminology documentation.
 
 This verifies software regression cases only. It is not experimental validation, equipment qualification, a safety assessment or construction approval.
+
+
+## Follow-up audit remediation — second-round Claude findings
+
+Follow-up review of snapshot `45902cccd67e3dea99e6241d1e517bd277002594`
+confirmed that the sizing warning used the maximum charge/discharge pressure
+drop, while the result status checked discharge pressure only. The sizing
+status now uses the same maximum, with a regression case where only the charge
+side exceeds the configured limit.
+
+The Ergun regression suite now checks the explicit sphericity factors in both
+the viscous (`1 / phi^2`) and inertial (`1 / phi`) terms. The Reynolds-number
+definition is documented as based on superficial velocity and without a
+sphericity correction.
+
+For automatic Wakao-style heat transfer, an interval outside `15 <= Re_p <=
+8500` is no longer allowed to abort the complete chronological simulation.
+It is marked `OUT_OF_MODEL_RANGE`, air/solid exchange is not calculated for
+that interval, and a diagnostic is added. The interval is therefore
+unevaluated, not evidence of zero real heat transfer. This is intentionally
+conservative and does not replace a validated low-Re correlation.
+
+Spatial convergence remains an open limitation. Energy convergence alone is
+not sufficient; outlet-temperature history and thermocline resolution must be
+checked across node counts. The default 20 nodes remains a screening default,
+not a generally converged setting. No dispatch integration or experimental
+validation is claimed by this follow-up.

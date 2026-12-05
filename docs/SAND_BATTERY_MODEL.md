@@ -163,3 +163,60 @@ The 5 kPa default pressure-drop rejection status is applied to the larger of
 the charge and discharge packed-bed pressure drops. The air temperature
 changes remain user-supplied screening assumptions; the sizing screen does not
 predict them from a transient cycle.
+
+
+## Correlation range and unsupported operating intervals
+
+The automatic Wakao-style heat-transfer estimate uses particle Reynolds number
+based on **superficial bed velocity**:
+
+`Re_p = rho_air * u_superficial * d_p / mu_air`.
+
+Particle sphericity is not included in this Reynolds-number definition. It is
+used separately in the Ergun pressure-drop terms and the estimated particle
+surface area. This is an explicit modelling convention, not a correction for
+irregular-particle flow physics.
+
+When automatic-correlation operation is outside the configured screening
+interval `15 <= Re_p <= 8500`, the affected time interval is returned with
+status `OUT_OF_MODEL_RANGE`. The chronology continues, but air/solid heat
+exchange is **not simulated** for that interval; outlet temperature is left at
+the inlet temperature and the interval must be treated as unevaluated, not as
+zero physical heat transfer. Wall losses and bed-only fan estimates are still
+calculated. Supply an independently justified heat-transfer coefficient or
+revise the operating point if a quantitative result is required. This behavior
+prevents an unsupported extrapolation from aborting an annual simulation or
+silently producing a fabricated heat-transfer estimate. The returned
+simulation also exposes `air_solid_exchange_complete` and
+`out_of_model_range_step_indices`. When completeness is false,
+`total_air_heat_to_solid_kwh_th` is only the sum of evaluated intervals and
+must not be treated as a complete cycle/year energy total. Downstream
+optimisation must reject or explicitly label such a result as incomplete rather
+than interpreting the skipped interval as physically zero transfer.
+
+The axial node count is a spatial-resolution parameter, not a guarantee of
+convergence. Users must perform a node-resolution study on outlet-temperature
+history and thermocline position/width, as well as total energy. Similar energy
+totals alone do not demonstrate convergence of outlet temperature or useful
+heat above a temperature threshold. The default 20-node setting is a screening
+default and is not certified as converged for every geometry and operating
+profile.
+
+
+## Reproducible spatial grid-refinement study
+
+Run `python scripts/sand_convergence_study.py` (also executed by CI). The
+script compares 20, 40, 80, 160, 320 and 400 axial nodes for one fixed
+2-hour charge-only case. It compares the complete outlet-temperature history,
+the final stored sensible energy, the interpolated final axial temperature
+profile, and 10–90% thermocline width/centroid. The charge-only snapshot is
+intentional: a a long charge case that saturates the bed and flattens the final thermocline would make
+final stored-energy differences nearly zero and conceal spatial errors.
+
+The 400-node case is a numerical reference grid, not an analytical solution,
+an asymptotically proven limit or experimental truth. A single operating point
+does not establish convergence for other geometries, particle sizes, flow
+rates, inlet schedules or time steps. Inspect the reported temperature-profile
+and outlet errors before choosing a node count; energy agreement alone is not
+sufficient. The study is a numerical diagnostic, not validation of the
+underlying heat-transfer correlation.

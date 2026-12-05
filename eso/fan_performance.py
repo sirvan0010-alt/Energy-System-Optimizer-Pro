@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import pairwise
 from math import isfinite
 
 from .air_properties import air_properties_at_temperature
@@ -64,7 +65,7 @@ class FanPerformanceCurve:
             raise ValueError("flow_m3_s must be finite")
         if not self.minimum_flow_m3_s <= flow_m3_s <= self.maximum_flow_m3_s:
             raise ValueError("Flow is outside the supplied fan curve; extrapolation forbidden")
-        for left, right in zip(self.points, self.points[1:]):
+        for left, right in pairwise(self.points):
             if left.volumetric_flow_m3_s <= flow_m3_s <= right.volumetric_flow_m3_s:
                 fraction = (
                     (flow_m3_s - left.volumetric_flow_m3_s)

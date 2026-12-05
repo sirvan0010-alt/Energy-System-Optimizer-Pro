@@ -17,9 +17,9 @@ A green CI or smoke test proves execution only.
 | Candidate | Domain | Decision now | Why | What could change the decision |
 |---|---|---|---|---|
 | NREL SAM / SSC / PySAM 8.0.0 | PV and battery reference | **REFERENCE_ONLY** | Strong documented PV and detailed battery models; BSD-3-Clause; Windows x64 execution POCs passed. Heavy/native runtime and SAM's own dispatch/economic assumptions make it unsuitable as the mandatory ESO core. | Promote to ADAPT for optional local reference worker after independent benchmark and packaging/redistribution audit. |
-| BREOS 0.8.1 | PV, battery, ageing, economics | **ADAPT** | Python-first, BSD-3-Clause, PV pipeline based on pvlib, supports DC and AC coupling; Windows API smoke and energy-boundary checks passed. It is an opinionated whole workflow, has Python >=3.11.5 and heavier dependencies. | Keep as optional comparison/analysis worker only after fair benchmark and stable API review; do not make core dependency. |
+| BREOS 0.8.1 | PV, battery, ageing, economics | **REFERENCE_ONLY** | BSD-3-Clause and successful Windows smoke/accounting POC, but opinionated whole-workflow API, Python >=3.11.5, heavier dependencies and LFP-specific ageing assumptions. | Reconsider a narrow adapter only after a concrete capability gap and fair benchmark; no core dependency or production adoption now. |
 | EnergyPlus 26.x | Stratified water tank / building context | **REFERENCE_ONLY** | Mature stratified hot-water storage with node-level dynamics, flow, conduction and inversion mixing. Headless executable is a plausible Windows worker, but no ESO POC yet and tank-only setup may be disproportionate. | Use as reference oracle after a minimal IDF case, reproducible node output extraction and packaging/runtime test. |
-| Modelica Buildings 14.0.0 | Stratified water tank / HVAC | **ADAPT** | Dedicated stratified, enhanced and internal-HX tank models; BSD-3-Clause; broad component compatibility and validation package. Requires compiler/solver or FMU runtime. | Best candidate for an optional detailed thermal model if one minimal FMU runs reproducibly on supported Windows without a user toolchain. |
+| Modelica Buildings 14.0.0 | Stratified water tank / HVAC | **REFERENCE_ONLY** | BSD-3-Clause family licence with additional conditions to preserve; detailed tank models are promising, but no FMU has been built or executed in ESO and compiler/runtime packaging is unproven. | Reconsider only after a minimal FMU runs reproducibly on clean Windows and its compiler/runtime redistribution is cleared. |
 | Modelica Sand package | Silica-sand thermal storage | **REFERENCE_ONLY** | BSD-3-Clause, but small research package and README pins Buildings 9.0.0. Its reference system is a high-temperature particle/sand plant, not automatically a domestic low-temperature stationary store. | Only adapt a clearly reusable submodel after physical relevance and compatibility with the chosen Buildings/toolchain versions are demonstrated. |
 | OpenTerrace | Transient packed-bed storage | **REJECT for distribution / BLOCKED** | Physically relevant 1-D finite-volume packed-bed framework, but upstream source has conflicting licence declarations: GPL-3.0 text in LICENSE.txt vs MIT metadata. | Reconsider only after written rights-holder clarification, corrected pinned source/release and legal review; separately validate physical model scope and suspected source issue. |
 
@@ -162,27 +162,43 @@ Use a **modular monolith with ESO-owned adapters**. UI, optimizer and domain log
 - Measure installer size, cold-start time, peak RAM, simulation wall time, offline behavior, antivirus false positives and upgrade/uninstall behavior on a clean Windows 10/11 x64 VM.
 - Do not claim "no dependencies" if the installer actually contains a private runtime or native libraries; explain that these are bundled.
 
-## 10. Five next technical iterations
+## 10. Revised execution order after Grok and Claude review
 
-### Iteration 1 — Freeze and validate the PV reference fixture
-Deliverable: versioned 8,760-hour PVGIS TMY fixture with manifest, exact hashes, unit/timezone contract and benchmark script for ESO vs SAM vs BREOS.  
-Exit: no network during runs; hourly and annual energy metrics, clipping, peak differences and energy residuals reported; all input provenance recorded. Establish tolerances before inspecting final error.
+The previous five-iteration sequence is superseded by this order. The current repository already contains part of the electrical/thermal dispatch and residual work; do not duplicate completed code.
 
-### Iteration 2 — Independent battery cases
-Deliverable: battery-only deterministic AC-side fixtures and PV+load+storage fixture using independent product/datasheet parameters.  
-Exit: at least two SOC windows, two C-rates and two temperatures; per-step energy closure and SOC/throughput comparisons; no efficiency calibrated from the reference engine.
+### Step 1 — Close optimizer and energy-balance gaps
+- Preserve a configured thermal plant, grid limits, dispatch order and outdoor-temperature profile when evaluating storage-size candidates.
+- Expose grid import/export and maximum electrical/thermal residuals in optimizer result rows.
+- Test explicit cases with grid-fed heat pump, resistance boiler and LPG backup.
+- Run deterministic randomized integrated scenarios and require per-step/whole-run balance residuals below the agreed numerical tolerance.
+- Keep the 250 EUR/kWh_th unmet-heat penalty, but ensure candidate simulations include the actual heat-source configuration when the user has one. If no heat source is supplied, report unmet heat transparently; do not pretend storage-only candidates can heat the building.
 
-### Iteration 3 — EnergyPlus tank reference
-Deliverable: minimal IDF generator/input, node output extraction and frozen WATER-A/WATER-B fixtures.  
-Exit: repeatable headless Windows run; per-node temperature and total thermal energy outputs; energy balance within predeclared numerical tolerance; runtime and output footprint measured.
+### Step 2 — Windows packaging spike
+- Test the existing Streamlit/core prototype on a clean Windows x64 VM with no Python and no internet.
+- Record installer/portable bundle size, cold start, peak RAM, simulation runtime, offline behavior, install/uninstall and SmartScreen observations.
+- Decide whether the present Streamlit packaging path is viable or whether a desktop GUI migration should be planned. Do not start a full GUI rewrite before this evidence.
 
-### Iteration 4 — Modelica Buildings FMU and sand package compatibility
-Deliverable: one water-tank FMU prototype plus a compatibility report for Modelica Sand against Buildings 9.0.0 and the chosen toolchain.  
-Exit: Windows x64 run with no user-installed compiler; deterministic outputs; documented FMU/runtime licence and package size. Sand decision remains reference-only unless domestic physical mapping is demonstrated.
+### Step 3 — PV production benchmark and independent checks
+- Use archived PVGIS ERA5 TMY, pvlib 0.16.1 and PySAM 8.0.0 with exact pinned fixture hashes and explicit parameter mappings.
+- Existing diagnostic: Variant A (Hay-Davies/SAPM) is -5.3083% annual vs SAM; Variant B (Perez/SAM-NOCT) is +1.9937%. Variant B hourly AC RMSE is 27.92 W and peak difference is 20.48 W; these are cross-engine diagnostic values, not independent accuracy claims.
+- Decompose remaining differences; add analytical cases and freeze acceptance criteria before any further tuning. Do not calibrate pvlib to SAM as if SAM were ground truth.
 
-### Iteration 5 — Adapter contract and OpenTerrace disposition
-Deliverable: versioned JSON request/result schema, worker protocol tests, OpenTerrace maintainer licence clarification request and final ADOPT/ADAPT/REFERENCE_ONLY/REJECT record.  
-Exit: worker failures/timeouts/invalid data handled explicitly; all units/time conventions validated; OpenTerrace stays blocked unless written clarification and corrected upstream metadata exist.
+### Step 4 — Independent battery validation
+- Use independent manufacturer/datasheet parameters, not SAM-derived efficiencies.
+- Test at least 0.1C, 0.5C and 1C; two SOC windows; two temperatures; controlled AC-side charge/discharge and a PV/load case.
+- Investigate the systematic SOC residual in the previous calibrated diagnostic. Keep that diagnostic labelled calibrated and non-independent.
+
+### Step 5 — ESO-owned multi-node water tank
+- Implement the product model in ESO first: stratification, node energy states, inlet/outlet flows, conduction, standing losses and mixing.
+- Validate no-flow cooling against analytical solutions and conservation invariants.
+- Use EnergyPlus WATER-A/WATER-B as a one-time reference oracle after the ESO model is testable; do not make EnergyPlus the product runtime.
+- Defer Modelica Buildings FMU, Modelica Sand and OpenTerrace until this step passes. OpenTerrace remains blocked by its MIT/GPL source conflict.
+
+### Later, not on the critical path
+- Modelica FMU: optional independent reference only after a reproducible Windows x64 FMU and runtime/licence audit.
+- Modelica Sand: investigate the declared Buildings 9.0.0 compatibility and physical mapping to domestic stationary sand storage.
+- OpenTerrace: request written rights-holder clarification and corrected upstream licence declarations; do not integrate based only on PyPI MIT metadata.
+- Project-document import: design-only backlog item; no implementation during the current validation work.
 
 ## 11. External independent review
 

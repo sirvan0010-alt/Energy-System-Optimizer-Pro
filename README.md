@@ -21,7 +21,7 @@ Confirmed location drives the climate/resource assessment: solar irradiation, te
 
 ## 100% renewable and off-grid design
 
-A dedicated mode will evaluate fully off-grid and 100% renewable operational-energy scenarios. The user chooses whether the optimizer may consider PV, solar thermal, wind, micro-hydro, sustainable biomass/biogas, LFP/Li-ion and other batteries, hot-water tanks, sand/high-temperature storage, heat pumps, EV flexibility and other validated technologies.
+A dedicated mode will evaluate fully off-grid and 100% renewable operational-energy scenarios. The user chooses whether the optimizer may consider PV, wind, micro-hydro, sustainable solid biomass, LFP/Li-ion and other batteries, hot-water tanks, sand/high-temperature storage, heat pumps, EV flexibility and other validated technologies. Hydrogen, oil-fired boilers, solar-thermal collectors and cogeneration (including biogas CHP) are out of scope.
 
 The engine must size the combination and test chronological multi-year weather, winter low-resource periods, storage limits, equipment outages and user-selected resilience periods. It must distinguish annual renewable share, annual self-sufficiency, hourly autonomy, critical-load autonomy, outage endurance and dependence on delivered fuels. Annual exports cannot be treated as if they were physically stored for winter.
 
@@ -71,7 +71,7 @@ The first prototype uses Python and deliberately transparent calculations. PyPSA
 - [Location-based resource assessment](docs/LOCATION_RESOURCE_ASSESSMENT.md)
 - [Off-grid and 100% renewable independence](docs/OFFGRID_INDEPENDENCE.md)
 - [Roadmap](docs/ROADMAP.md)
-- [Technology catalog data policy](docs/TECHNOLOGY_CATALOG.md)
+- [Technology catalog data policy](docs/TECHNOLOGY_CATALOG.md)\n- [Thermal technology and component catalog](docs/THERMAL_TECHNOLOGY_CATALOG.md)
 - [Automation planner](docs/AUTOMATION_PLANNER.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Getting started (developer prototype)](docs/GETTING_STARTED.md)

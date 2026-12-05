@@ -77,6 +77,7 @@ class SandBedSpec:
     ambient_temperature_c: float = 20.0
     initial_temperature_c: float = 20.0
     maximum_solid_temperature_c: float = 500.0
+    allow_quartz_transition_override: bool = False
     air_density_kg_m3: float = 1.20
     air_specific_heat_j_kg_k: float = 1005.0
     air_dynamic_viscosity_pa_s: float = 1.81e-5
@@ -117,6 +118,15 @@ class SandBedSpec:
                 raise ValueError(f"{name} must be finite")
         if self.maximum_solid_temperature_c <= self.ambient_temperature_c:
             raise ValueError("maximum_solid_temperature_c must exceed ambient")
+        if (
+            self.maximum_solid_temperature_c >= 550.0
+            and not self.allow_quartz_transition_override
+        ):
+            raise ValueError(
+                "Silica/quartz maximum temperature reaches the alpha-beta transition "
+                "risk zone (>=550 °C). Set allow_quartz_transition_override=True only "
+                "for an explicitly reviewed research scenario; this is not a safety approval."
+            )
         if not 0 < self.fan_efficiency <= 1:
             raise ValueError("fan_efficiency must be in (0, 1]")
         if self.initial_temperature_c > self.maximum_solid_temperature_c:

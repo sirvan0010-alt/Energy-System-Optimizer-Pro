@@ -11,6 +11,7 @@ Pro bazénový filtrační písek nelze bez identifikace konkrétního výrobku 
 | EVERS – filtrační křemičitý písek | Obvyklé frakce 0,4–0,8 až 3,15–5,6 mm, SiO₂ přibližně 97 %, částicová hustota přibližně 2,65 g/cm³, sypná hustota 1400–1600 kg/m³ | Neobsahuje vysokoteplotní λ(T) konkrétní šarže |
 | Covia AQUAQUARTZ TDS | Typické zrnitostní rozdělení, subúhlový tvar zrn, měrná hustota 2,65 g/cm³; uvedené hodnoty jsou typické průměry, nikoli specifikace | Není to univerzální certifikát jiného výrobce ani měření vodivosti |
 | NPL Report CMMT(A)110 – Thermal conductivity quartz or silica sand | Přehled experimentálních vysokoteplotních měření několika křemičitých písků; výsledky se liší podle zrnitosti, hutnosti, složení a metody. Uvádí minimum v oblasti přibližně 400–600 °C a rozdíly mezi písky řádově desítky procent | Není to charakterizace bazénového filtračního písku, který bude použit v našem zařízení |
+| Verheijen (2003), TU/e, PhD thesis, §4.5.1, Eq. 4.41 | Naměřená efektivní vodivost silica-sand bed s objemovou/sypnou hustotou 1605 kg/m³: λ_eff = 0,235 + 3,07×10⁻⁴·T, T v K; zdroj uvádí rozsah přibližně 273–1273 K | Jde o konkrétní laboratorní šarži, nikoli bazénový filtrační písek; λ_eff lože, nikoli intrinsická vodivost zrna. Používáme jen jako referenční benchmark |
 | Kiyohashi, Sasaki, Masuda (2003) | Experimentální efektivní vodivost suchého lože křemičitého písku při 25, 45, 65 a 85 °C; publikované hodnoty 0,17–0,46 W/(m·K) pro testované zrnitosti a porozity | Rozsah a vzorky nelze extrapolovat na stovky °C ani na jinou šarži |
 | VZJ 2012 – Temperature Dependence of Thermal Properties of Sands | Měření vodivosti a difuzivity konkrétních křemičitých písků při 30–70 °C; závislost na vlhkosti a hutnosti | Nejde o vysokoteplotní data pro bazénový filtr |
 
@@ -19,6 +20,7 @@ Pro bazénový filtrační písek nelze bez identifikace konkrétního výrobku 
 - EVERS: https://www.evers.de/en/products/everzitr-filter-materials/filtration/quartz-sand-and-quartz-gravel/
 - Covia AQUAQUARTZ TDS: https://www.coviacorp.com/media/a4rdx3e2/aquaquartz_tds_chardon_821_0719_wtr_eng.pdf
 - NPL Report CMMT(A)110: https://eprintspublications.npl.co.uk/976/1/CMMT110.pdf
+- Verheijen, O. S. (2003), Thermal and chemical behavior of glass forming batches, TU/e PhD thesis: https://doi.org/10.6100/IR565202 (measured silica-sand-bed fit, Eq. 4.41; PDF: https://pure.tue.nl/ws/portalfiles/portal/2075516/200311763.pdf)
 - Kiyohashi et al. (2003): https://www.oldcitypublishing.com/journals/hthp-electronic-archive-home/hthp-electronic-archive-issue-contents/hthp-volume-35-36-number-2-2003-2007/hthp-35-36-2-p-179-192/
 - VZJ 2012: https://acsess.onlinelibrary.wiley.com/doi/full/10.2136/vzj2012.0033
 

@@ -7,13 +7,12 @@ and identifiable experiment design.
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
 import csv
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from math import isfinite, sqrt
 from pathlib import Path
-
 
 REQUIRED_COLUMNS = (
     "experiment_id",

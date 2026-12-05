@@ -1,7 +1,5 @@
 """Traceable variable-cp quartz enthalpy packed-bed model laboratory."""
 
-import streamlit as st
-
 from eso.enthalpy import (
     NIST_SOURCE,
     nist_quartz_data,
@@ -9,6 +7,8 @@ from eso.enthalpy import (
     quartz_data_provenance,
 )
 from eso.sand_battery import SandBedSpec, simulate_sand_bed
+
+import streamlit as st
 
 st.set_page_config(page_title="Quartz Enthalpy Model", layout="wide")
 st.title("Fyzikální model pískové baterie – entalpický výpočet")

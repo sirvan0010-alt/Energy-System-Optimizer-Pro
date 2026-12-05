@@ -341,6 +341,7 @@ def test_low_re_interval_is_flagged_without_aborting_chronological_simulation():
         initial_temperature_c=100,
         maximum_solid_temperature_c=500,
         wall_u_value_w_m2_k=0,
+        maximum_pressure_drop_pa=100_000.0,
     )
     result = simulate_sand_bed(
         [300.0, 300.0],

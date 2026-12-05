@@ -63,3 +63,13 @@ def test_invalid_flow_and_temperature_crossing_are_handled():
         100, 120, 1, 1, 1000, 1000, 500
     )
     assert result.heat_transfer_w == 0.0
+
+
+
+def test_zero_maximum_heat_transfer_limit_returns_zero_duty():
+    result = calculate_lmtd_heat_exchanger(
+        400.0, 100.0, 1.0, 1.0, 1000.0, 1000.0, 500.0,
+        maximum_heat_transfer_w=0.0,
+    )
+    assert result.heat_transfer_w == 0.0
+    assert result.limiting_reason == "maximum_heat_transfer_limit"

@@ -253,7 +253,6 @@ def simulate_sand_bed(
             for temperature in solid
         )
         air_temperature = inlet
-        air_heat_to_solid_kwh = 0.0
         wall_loss_kwh = 0.0
         next_solid = []
         if flow > 0:
@@ -279,7 +278,6 @@ def simulate_sand_bed(
             wall_kwh = wall_loss_w * dt_seconds / 3_600_000.0
             temperature_after_wall = temperature_after_air - wall_kwh / node_capacity_kwh_per_k
             next_solid.append(temperature_after_wall)
-            air_heat_to_solid_kwh += heat_kwh
             wall_loss_kwh += wall_kwh
 
         solid = next_solid

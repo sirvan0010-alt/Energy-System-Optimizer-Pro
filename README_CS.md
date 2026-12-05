@@ -58,6 +58,7 @@ Experimentální validace na skutečném zařízení zůstává otevřená.
 - [Technický popis modelu pískové baterie](docs/SAND_BATTERY_MODEL_CS.md)
 - [Tepelné vlastnosti písku a rešerše zdrojů](docs/SAND_BATTERY_PROPERTY_DATA_REVIEW_CS.md)
 - [Architektury ohřevu a přenosu tepla](docs/SAND_BATTERY_HEATING_ARCHITECTURES_CS.md)
+- [Prostorová konvergence a přesnost teplotního profilu](docs/SAND_BATTERY_GRID_CONVERGENCE_CS.md)
 - [Ověřování a validační plán](docs/SAND_BATTERY_VALIDATION_CS.md)
 
 ## Hlavní projektová dokumentace

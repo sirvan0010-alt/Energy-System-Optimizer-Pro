@@ -7,7 +7,6 @@ a site-yield estimate or an independent accuracy validation.
 from __future__ import annotations
 
 import json
-import math
 from importlib.metadata import version
 
 import numpy as np

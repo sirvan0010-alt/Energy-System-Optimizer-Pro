@@ -42,7 +42,8 @@ def test_hot_air_charges_and_cold_air_discharges_with_reversed_flow():
 def test_energy_balance_closes_with_air_exchange_and_wall_losses():
     spec = SandBedSpec(sand_mass_kg=500, bed_height_m=1.5, node_count=12,
         initial_temperature_c=250, ambient_temperature_c=20,
-        maximum_solid_temperature_c=500, wall_u_value_w_m2_k=0.3)
+        maximum_solid_temperature_c=500, wall_u_value_w_m2_k=0.3,
+        air_solid_heat_transfer_w_m2_k=35)
     result = simulate_sand_bed([500, 100, 20], [0.04, 0.03, 0.02], spec,
         timestep_hours=0.02, ambient_temperature_c=[20, 15, 10])
     assert result.max_abs_energy_balance_residual_kwh < 1e-10

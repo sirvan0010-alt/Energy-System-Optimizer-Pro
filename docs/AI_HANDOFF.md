@@ -8,7 +8,7 @@
 **Aktuální vývojová větev:** `feat/multi-technology-storage-core`  
 **Pull Request:** https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/pull/1  
 **Stav PR při poslední kontrole:** open, draft, nemerged, mergeable  
-**Head SHA při poslední kontrole:** `858258de66735e711330e7f3a3f75c75eac6244c`  
+**Head SHA při poslední kontrole:** `2641eee17627eca1652efec00d9cbeb2ba16b5ef`  
 **Base:** `main`  
 **DŮLEŽITÉ:** PR není sloučen do main. Neměnit main ani neslučovat PR bez výslovného souhlasu vlastníka.
 
@@ -211,13 +211,13 @@ Provedeny opravy v:
 
 Další testy pro non-finite inputs byly přidány.
 
-Aktuální branch head při poslední kontrole: `858258de66735e711330e7f3a3f75c75eac6244c`.
+Aktuální branch head při poslední kontrole: `2641eee17627eca1652efec00d9cbeb2ba16b5ef`.
 
 Ověřené výsledky:
 - CI push pro předchozí code head `a02cc83b85767e9ef1ba95b6fb283c5eac8c95f4`: PASS, run `47451735136` (tests + Ruff lint).
 - BREOS 0.8.1 Windows smoke + PV DC/inverter energy-balance assertions pro commit `a02cc83b85767e9ef1ba95b6fb283c5eac8c95f4`: PASS, run `47451735074`, job `145454965580`.
 - SAM/PySAM Windows workflow pro commit `7916d3106d82ecb25c5c944d803d101105420341`: PASS, run `47451575562`.
-- Aktuální head `858258de66735e711330e7f3a3f75c75eac6244c) obsahuje po posledním úspěšném code headu pouze dokumentační aktualizace. Jeho CI, BREOS a PySAM PR reruny byly při poslední kontrole stále `in_progress` (runy `47451917601`, `47451924248`, `47451924237`); nesmí se tvrdit, že latest-head checky už prošly.
+- Aktuální head `2641eee17627eca1652efec00d9cbeb2ba16b5ef` obsahuje po posledním úspěšném code headu pouze dokumentační aktualizace. Jeho CI, BREOS a PySAM PR reruny byly při poslední kontrole stále `in_progress` (runy `47452036744`, `47452036918`, `47452036754`; push CI `47452030726`); nesmí se tvrdit, že latest-head checky už prošly.
 
 Předchozí chyba Ruff import ordering/style byla opravena. Aktuální poslední známý úspěšný CI pro code head `a02cc83...` zahrnuje testy i lint. PR zůstává otevřený jako draft a není sloučen do `main`.
 

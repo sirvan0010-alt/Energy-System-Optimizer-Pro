@@ -1,5 +1,7 @@
 """Material comparison laboratory for packed-bed sensible heat storage."""
 
+import streamlit as st
+
 from eso.sand_battery import ergun_pressure_drop_pa
 from eso.thermal_media import (
     THERMAL_MEDIA,
@@ -9,8 +11,6 @@ from eso.thermal_media import (
     sensible_capacity_kwh_th,
     size_packed_bed,
 )
-
-import streamlit as st
 
 st.set_page_config(page_title="Thermal Media Laboratory", layout="wide")
 st.title("Laboratoř sypkých tepelných médií")

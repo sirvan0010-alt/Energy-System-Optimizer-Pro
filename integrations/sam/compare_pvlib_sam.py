@@ -99,6 +99,10 @@ def main() -> None:
         mount_standoff_inches=4.0,
     )
     pvlib_result = simulate_pv_pvwatts(tmy, pvlib_spec)
+    if pvlib_result.annual_ac_energy_kwh <= 0:
+        raise RuntimeError("pvlib returned no annual AC energy")
+    if not pvlib_result.hourly["cell_temperature_c"].notna().all():
+        raise RuntimeError("pvlib returned non-finite cell temperatures")
     pvlib_ac = [float(value) for value in pvlib_result.hourly["ac_power_w"]]
 
     model = Pvwattsv8.default("PVWattsNone")
@@ -127,6 +131,8 @@ def main() -> None:
     sam_ac = [float(value) for value in sam_output["ac"]]
     sam_dc = [float(value) for value in sam_output["dc"]]
     sam_annual = float(sam_output["ac_annual"])
+    if sam_annual <= 0:
+        raise RuntimeError("SAM returned no annual AC energy")
     if len(sam_ac) != 8760 or len(pvlib_ac) != 8760 or len(sam_dc) != 8760:
         raise RuntimeError("Both engines must return 8,760 hourly samples")
     if not all(math.isfinite(value) for value in sam_ac + sam_dc + pvlib_ac):

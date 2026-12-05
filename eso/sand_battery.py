@@ -10,6 +10,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil, exp, isfinite, pi
 
+from .packed_bed_transport import (
+    calculate_axial_transport_conductivity,
+    calculate_wakao_kagei_axial_transport,
+)
 from .air_properties import (
     AirProperties,
     air_properties_at_temperature,
@@ -96,6 +100,10 @@ class SandBedSpec:
     use_temperature_dependent_air_properties: bool = False
     air_pressure_pa: float = 101325.0
     axial_effective_conductivity_w_m_k: float = 0.0
+    axial_transport_model: str = "constant"
+    solid_axial_conductivity_w_m_k: float = 0.0
+    rosseland_extinction_coefficient_m_inv: float | None = None
+    optically_thick_radiation: bool = False
     wall_loss_area_m2: float | None = None
 
     def validate(self) -> None:
@@ -158,6 +166,37 @@ class SandBedSpec:
             or self.axial_effective_conductivity_w_m_k < 0
         ):
             raise ValueError("axial_effective_conductivity_w_m_k must be finite and >= 0")
+        if self.axial_transport_model not in {
+            "constant", "wakao_kagei", "piecewise_fluid_phase"
+        }:
+            raise ValueError(
+                "axial_transport_model must be constant, wakao_kagei or piecewise_fluid_phase"
+            )
+        if (
+            not isfinite(self.solid_axial_conductivity_w_m_k)
+            or self.solid_axial_conductivity_w_m_k < 0
+        ):
+            raise ValueError("solid_axial_conductivity_w_m_k must be finite and >= 0")
+        if self.axial_transport_model != "constant" and (
+            self.axial_effective_conductivity_w_m_k != 0
+        ):
+            raise ValueError(
+                "Set axial_effective_conductivity_w_m_k=0 when using a dynamic axial model"
+            )
+        if self.rosseland_extinction_coefficient_m_inv is not None and (
+            not isfinite(self.rosseland_extinction_coefficient_m_inv)
+            or self.rosseland_extinction_coefficient_m_inv <= 0
+        ):
+            raise ValueError("Rosseland extinction coefficient must be finite and > 0")
+        if self.optically_thick_radiation != (
+            self.rosseland_extinction_coefficient_m_inv is not None
+        ):
+            raise ValueError(
+                "Optically thick radiation requires both its explicit flag and "
+                "a Rosseland extinction coefficient"
+            )
+        if self.optically_thick_radiation and self.axial_transport_model == "constant":
+            raise ValueError("Rosseland radiation requires a dynamic axial transport model")
         if self.wall_loss_area_m2 is not None and (
             not isfinite(self.wall_loss_area_m2) or self.wall_loss_area_m2 <= 0
         ):
@@ -481,6 +520,55 @@ def simulate_sand_bed(
             warning = "AIR_PROPERTY_TABLE_CLAMPED: below 300 K, 300 K properties were used."
             if warning not in simulation_warnings:
                 simulation_warnings.append(warning)
+        axial_effective_conductivity_w_m_k = spec.axial_effective_conductivity_w_m_k
+        if spec.axial_transport_model != "constant":
+            gas_conductivity = (
+                air_properties.thermal_conductivity_w_m_k
+                if air_properties else spec.air_thermal_conductivity_w_m_k
+            )
+            gas_viscosity = (
+                air_properties.dynamic_viscosity_pa_s
+                if air_properties else spec.air_dynamic_viscosity_pa_s
+            )
+            prandtl = air_cp_j_kg_k * gas_viscosity / gas_conductivity
+            transport_kwargs = dict(
+                mean_temperature_k=film_temperature_c + 273.15,
+                particle_reynolds_number=reynolds,
+                prandtl_number=prandtl,
+                gas_thermal_conductivity_w_m_k=gas_conductivity,
+                solid_axial_conductivity_w_m_k=(
+                    spec.solid_axial_conductivity_w_m_k
+                ),
+                rosseland_extinction_coefficient_m_inv=(
+                    spec.rosseland_extinction_coefficient_m_inv
+                ),
+                optically_thick_assumption_confirmed=(
+                    spec.optically_thick_radiation
+                ),
+            )
+            if spec.axial_transport_model == "wakao_kagei":
+                transport = calculate_wakao_kagei_axial_transport(
+                    gas_thermal_conductivity_w_m_k=gas_conductivity,
+                    particle_reynolds_number=reynolds,
+                    prandtl_number=prandtl,
+                    solid_axial_conductivity_w_m_k=(
+                        spec.solid_axial_conductivity_w_m_k
+                    ),
+                    mean_temperature_k=film_temperature_c + 273.15,
+                    rosseland_extinction_coefficient_m_inv=(
+                        spec.rosseland_extinction_coefficient_m_inv
+                    ),
+                    optically_thick_assumption_confirmed=(
+                        spec.optically_thick_radiation
+                    ),
+                )
+            else:
+                transport = calculate_axial_transport_conductivity(
+                    **transport_kwargs
+                )
+            axial_effective_conductivity_w_m_k = (
+                transport.total_axial_w_m_k
+            )
         if (
             flow > 0
             and spec.air_solid_heat_transfer_w_m2_k is None
@@ -530,9 +618,9 @@ def simulate_sand_bed(
 
         # Explicit axial diffusion needs its own stability limit, independent
         # of the air/solid exchange substepping above.
-        if spec.axial_effective_conductivity_w_m_k > 0 and spec.node_count > 1:
+        if axial_effective_conductivity_w_m_k > 0 and spec.node_count > 1:
             axial_conductance_w_k = (
-                spec.axial_effective_conductivity_w_m_k
+                axial_effective_conductivity_w_m_k
                 * spec.cross_section_area_m2
                 / (spec.bed_height_m / spec.node_count)
             )
@@ -595,7 +683,7 @@ def simulate_sand_bed(
                 # the previous substep profile with zero-flux end boundaries.
                 # It is conservative: internal node fluxes cancel pairwise.
                 axial_heat_kwh = 0.0
-                axial_k = spec.axial_effective_conductivity_w_m_k
+                axial_k = axial_effective_conductivity_w_m_k
                 if axial_k > 0 and spec.node_count > 1:
                     conductance_w_k = (
                         axial_k * spec.cross_section_area_m2

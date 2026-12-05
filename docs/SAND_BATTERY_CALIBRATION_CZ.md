@@ -72,3 +72,26 @@ Ke každé šarži písku evidovat:
 - metodu, laboratoř, rozsah teplot a nejistotu.
 
 Bez těchto dat lze kalibrovat pouze souhrnný model konkrétního naplněného lože; nelze z toho odvozovat univerzální vlastnosti filtračního písku.
+
+
+## 7. Softwarová příprava importu a vyhodnocení
+
+Modul `eso/sand_calibration.py` nyní poskytuje:
+
+- striktní načtení CSV podle šablony,
+- kontrolu časových značek ISO-8601 včetně časové zóny,
+- kontrolu monotónního času a `elapsed_s` uvnitř každého experimentu,
+- zachování chybějících měření jako prázdné hodnoty (`None`), nikoli nuly,
+- kontrolu nezáporných průtoků, tlaků a příkonů a rozsahu hmotnostního zlomku vlhkosti,
+- detekci sloupců teplotních čidel lože podle stabilního ID,
+- MAE, RMSE, bias a maximální absolutní chybu,
+- kontrolu, že celé experimentální běhy kalibrace a validace jsou navzájem oddělené.
+
+Importer zatím neprovádí automatické fitování všech fyzikálních parametrů. To je záměr: parametry musí být identifikovatelné a jejich fitování musí být oddělené podle fyzikálních mechanismů. Bez reálných dat by automatický fit vytvářel pouze falešný dojem kalibrace.
+
+## 8. Co je potřeba dodat pro skutečnou kalibraci
+
+- Nezměněné CSV logy se stabilním experiment ID.
+- Metadata JSON se sériovými čísly a polohami čidel, kalibračními listy, přesností, nejistotou a mapováním bed_Txx_c.
+- Identifikaci konkrétní šarže písku a její laboratorní charakterizaci.
+- Nezávislé validační cykly, které nebyly použity při ladění parametrů.

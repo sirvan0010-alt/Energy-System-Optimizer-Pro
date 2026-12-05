@@ -126,3 +126,15 @@ deliverable heat.
 These changes are software safeguards. They do not add radial gradients,
 temperature-dependent properties, axial conduction, measured sphericity,
 heater sheath field modelling, or experimental validation.
+
+
+## Interpretation of the energy-balance residual
+
+The reported per-step residual is an internal accounting closure: air-side heat,
+wall loss and the stored-energy change are calculated from the same numerical
+exchange update. A small residual is useful for detecting bookkeeping or
+sign errors, but it is **not an independent validation of the temperature
+solution** and cannot detect a thermodynamically impossible overshoot by
+itself. The separate monotonic-temperature regression tests and time-step
+convergence checks are therefore required. Experimental reference data remain
+necessary to validate predictive accuracy.

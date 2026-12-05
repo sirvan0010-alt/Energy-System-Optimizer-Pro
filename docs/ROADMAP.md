@@ -88,6 +88,7 @@ External engines are reference/golden-data sources first, not default runtime de
 - [ ] Timestamped wind resource adapter and provenance
 - [ ] Wind curve source metadata, air-density correction and independent validation
 - [x] First fixed-plane pvlib PVWatts production model with tilt/azimuth, SAPM cell temperature, inverter clipping and DC losses
+- [x] Add selectable Perez transposition and SAM-NOCT cell-temperature model paths for cross-engine comparison
 - [ ] Extend PV module/inverter production model with shading, horizon, AOI/spectral effects and product-specific parameters
 - [ ] pvlib production model independently validated against SAM and real TMY
 - [ ] Micro-hydro generation from measured flow/head/efficiency profiles

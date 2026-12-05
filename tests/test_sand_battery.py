@@ -305,3 +305,28 @@ def test_audit_reference_case_20_nodes_one_hour_cannot_exceed_500c_inlet():
     assert min(result.final_solid_temperatures_c) >= 20
     assert 20 <= result.steps[0].air_outlet_temperature_c <= 500
     assert abs(result.max_abs_energy_balance_residual_kwh) < 1e-8
+
+
+def test_ergun_sphericity_matches_both_viscous_and_inertial_corrections():
+    spec = SandBedSpec(
+        sand_mass_kg=500,
+        bed_height_m=2,
+        particle_diameter_m=0.0014,
+        particle_sphericity=0.7,
+    )
+    flow = 0.05
+    velocity = flow / (spec.air_density_kg_m3 * spec.cross_section_area_m2)
+    epsilon = spec.void_fraction
+    diameter = spec.particle_diameter_m
+    viscous = (
+        150.0 * spec.air_dynamic_viscosity_pa_s * (1.0 - epsilon) ** 2
+        / (epsilon**3 * diameter**2 * spec.particle_sphericity**2)
+        * velocity
+    )
+    inertial = (
+        1.75 * spec.air_density_kg_m3 * (1.0 - epsilon)
+        / (epsilon**3 * diameter * spec.particle_sphericity)
+        * velocity**2
+    )
+    expected = (viscous + inertial) * spec.bed_height_m
+    assert ergun_pressure_drop_pa(flow, spec) == pytest.approx(expected)

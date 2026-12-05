@@ -7,6 +7,7 @@ quartz proxy model, with the provenance kept attached to every point.
 from __future__ import annotations
 
 from bisect import bisect_left
+from itertools import pairwise
 from dataclasses import dataclass
 from math import isfinite
 
@@ -165,7 +166,7 @@ def quartz_enthalpy_j_kg(temperature_c: float, reference_temperature_c: float = 
     knots.extend(t for t in _NIST_TEMPERATURES_K if low < t < high)
     knots.append(high)
     total = 0.0
-    for a, b in zip(knots, knots[1:]):
+    for a, b in pairwise(knots):
         # A knot-free interval outside the measured table is subdivided to
         # integrate the smooth Shomate expression accurately.
         pieces = max(1, int((b - a) / 1.0) + 1) if (

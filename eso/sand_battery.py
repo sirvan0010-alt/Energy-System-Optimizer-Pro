@@ -189,6 +189,22 @@ class SandBedSimulation:
     warnings: tuple[str, ...]
 
 
+def particle_reynolds_number(mass_flow_kg_s: float, spec: SandBedSpec) -> float:
+    """Return particle Reynolds number based on superficial bed velocity."""
+    spec.validate()
+    if not isfinite(mass_flow_kg_s) or mass_flow_kg_s < 0:
+        raise ValueError("mass_flow_kg_s must be finite and >= 0")
+    superficial_velocity = mass_flow_kg_s / (
+        spec.air_density_kg_m3 * spec.cross_section_area_m2
+    )
+    return (
+        spec.air_density_kg_m3
+        * superficial_velocity
+        * spec.particle_diameter_m
+        / spec.air_dynamic_viscosity_pa_s
+    )
+
+
 def air_solid_heat_transfer_coefficient_w_m2_k(
     mass_flow_kg_s: float,
     spec: SandBedSpec,
@@ -206,15 +222,7 @@ def air_solid_heat_transfer_coefficient_w_m2_k(
         return spec.air_solid_heat_transfer_w_m2_k
     if mass_flow_kg_s == 0:
         return 0.0
-    superficial_velocity = mass_flow_kg_s / (
-        spec.air_density_kg_m3 * spec.cross_section_area_m2
-    )
-    reynolds = (
-        spec.air_density_kg_m3
-        * superficial_velocity
-        * spec.particle_diameter_m
-        / spec.air_dynamic_viscosity_pa_s
-    )
+    reynolds = particle_reynolds_number(mass_flow_kg_s, spec)
     prandtl = (
         spec.air_specific_heat_j_kg_k
         * spec.air_dynamic_viscosity_pa_s
@@ -290,6 +298,7 @@ def simulate_sand_bed(
     dt_seconds = timestep_hours * 3600.0
     solid = [spec.initial_temperature_c] * spec.node_count
     rows: list[SandBedStep] = []
+    simulation_warnings = list(spec.warnings)
 
     for index, (inlet, flow, ambient, direction) in enumerate(zip(
         inlet_air_temperature_c, air_mass_flow_kg_s, ambient_temperature_c, flow_direction
@@ -310,6 +319,14 @@ def simulate_sand_bed(
         wall_loss_kwh = 0.0
         next_solid = solid.copy()
         if flow > 0:
+            if spec.air_solid_heat_transfer_w_m2_k is None:
+                reynolds = particle_reynolds_number(flow, spec)
+                if reynolds < 15 or reynolds > 8500:
+                    simulation_warnings.append(
+                        "The Wakao-style heat-transfer correlation is being used outside "
+                        "its commonly reported particle-Reynolds range (about 15–8500); "
+                        "treat h as uncertain and verify against data."
+                    )
             air_capacity_rate_w_k = flow * spec.air_specific_heat_j_kg_k
             h = air_solid_heat_transfer_coefficient_w_m2_k(flow, spec)
             ua_air_w_k = h * particle_area_per_node_m2
@@ -399,5 +416,5 @@ def simulate_sand_bed(
             (abs(row.energy_balance_residual_kwh) for row in rows),
             default=0.0,
         ),
-        warnings=spec.warnings,
+        warnings=tuple(dict.fromkeys(simulation_warnings)),
     )

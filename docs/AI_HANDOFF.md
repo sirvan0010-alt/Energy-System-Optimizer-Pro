@@ -737,3 +737,10 @@ Přidán samostatný soubor `docs/CLAUDE_SINGLE_REVIEW_PROMPT_2026-12-05.md`. Ob
 5. Teprve po PV/battery benchmarku pokračovat EnergyPlus stratifikovanou vodní nádrží a Modelica Buildings FMU.
 
 PVGIS 6 je k datu tohoto záznamu publikován jako beta 6.0.2. TMY API má novější schéma a explicitní irradiance time offset; před fixture je nutné zaznamenat přesné schéma a uložit surovou odpověď. TMY je typický syntetický rok složený z vybraných měsíců, nikoli konkrétní historický rok ani garance skutečného počasí.
+
+
+## Latest continuation update — 2026-12-05
+
+Reviewed branch `feat/multi-technology-storage-core` at `f43eb75ff3b8b79303ba9769dbb80bdd033c1540` and consolidated the five-engine audit in `docs/ENGINE_AUDIT_DECISIONS_2026-12-05.md` (commit `958fdc53f23e2254298420672c39336d74b586df`). Decisions: SAM/PySAM 8.0.0 = REFERENCE_ONLY; BREOS 0.8.1 = ADAPT as optional worker; EnergyPlus = REFERENCE_ONLY pending a headless IDF POC; Modelica Buildings 14.0.0 = ADAPT candidate pending FMU POC; Modelica Sand = REFERENCE_ONLY pending compatibility and domestic-temperature relevance; OpenTerrace = blocked/reject for distribution until GPL-3.0 vs MIT conflict is resolved in writing and upstream metadata corrected. No external engine is approved as a mandatory dependency. Existing SAM/PySAM and BREOS POCs prove execution/accounting only, not independent physical validation. Next five iterations are specified in the audit report: (1) frozen real-weather PV benchmark, (2) independent battery cases, (3) EnergyPlus tank reference, (4) Modelica Buildings FMU + Modelica Sand compatibility, (5) versioned adapter contract + OpenTerrace disposition.
+
+External review instructions: Grok should receive Task A from `docs/EXTERNAL_AI_REVIEW_TASKS.md`; Claude cannot access this GitHub repo in the user's setup, so the user must upload `docs/CLAUDE_REVIEW_BUNDLE_2026-12-05.md` together with `docs/CLAUDE_SINGLE_REVIEW_PROMPT_2026-12-05.md`. Never claim Claude reviewed live GitHub contents.

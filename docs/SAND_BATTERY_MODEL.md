@@ -96,3 +96,8 @@ that ordinary pool-filter sand is suitable for high-temperature service.
 **Experimental validation is still open.** No digitized raw temperature-time
 data set for a matching quartz-sand/air test rig is bundled yet. The analytical
 one-node limit is a mathematical benchmark, not experimental validation.
+
+
+## Heating architecture and equipment catalogue
+
+See [`SAND_BATTERY_HEATING_ARCHITECTURES.md`](SAND_BATTERY_HEATING_ARCHITECTURES.md) for the documented closed-loop hot-air reference arrangement, alternative heater/exchanger architectures, industrial element families, source-backed dimensions, derived power examples, catalogue fields and safety boundaries. The catalogue distinguishes manufacturer data from derived estimates and generic archetypes.

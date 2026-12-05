@@ -192,3 +192,15 @@ The tube model treats the user-supplied overall heat-transfer coefficient as an 
 
 
 The electric-air circuit pressure budget is split into heater core, ducts, manifolds, embedded pipes, external heat exchanger, and valves/fittings. The embedded-tube circuit separately accepts manifold, external heat-exchanger, and valves/fittings losses in addition to the tube-friction and minor-loss calculation. These are explicit inputs until component-specific manufacturer curves or geometry are available.
+
+
+## 10. Added protected direct-resistance and comparison models
+
+The code now also includes:
+
+- `ProtectedDirectHeaterSpec` and `simulate_protected_direct_heater_sand_bed`: resistance elements are assumed to sit in replaceable protected channels. Their heat delivery is limited by rated electrical power and a simple `U × A × (maximum sheath temperature − mean sand temperature)` transfer limit. Bare live rods buried in loose sand are not represented.
+- Element-bank sizing: choose the number of elements and obtain per-element and aggregate active area and estimated power.
+- Optional heater supply metadata: voltage and one-/three-phase supply. The electric air-heater model reports ideal resistive rated current when both voltage and phase count are supplied; actual wiring, connection topology, protection and power-distribution design remain outside the model.
+- `compare_sand_heating_architectures`: runs protected direct resistance, electric hot-air and embedded-tube arrangements from the same initial bed state. Air and tube circuits accept separate fluid schedules; compare stored heat, electrical and auxiliary energy, temperature distribution and pressure losses only with consistent scenario boundaries.
+
+The protected direct-heater model uses uniform heat distribution over the sand nodes and a user-supplied overall U value. It is a screening model, not a local element-temperature or sheath-stress solver. The comparison helper does not claim that different fluid schedules or heat sources are equivalent; it simply executes the three independent cases side by side.

@@ -64,7 +64,8 @@
 - [x] Základní tlaková ztráta podle Ergunovy rovnice.
 - [x] Screeningový přestup tepla vzduch–částice s korelací Wakao-style.
 - [x] Základní kontrola intervalu Reynoldsova čísla.
-- [ ] Nahradit konstantní vlastnosti vzduchu funkcemi teploty (alespoň hustota, měrná tepelná kapacita, viskozita a tepelná vodivost).
+- [x] Zaveden zdrojový teplotně závislý model vzduchu pro jádro packed-bed: hustota, měrná tepelná kapacita, viskozita a tepelná vodivost; lineární interpolace zdrojové tabulky a ideální plyn pro korekci hustoty tlakem.
+- [ ] Rozšířit proměnné vlastnosti vzduchu i na samostatný elektrický ohřívač vzduchu a další topné architektury.
 - [ ] Rozlišit povrchovou a intersticiální rychlost a důsledně dokumentovat použitou definici v Reynoldsově čísle.
 - [ ] Ověřit Ergunův model na analytických mezních případech a nezávislých datech.
 - [ ] Prověřit korelaci přestupu tepla podle Reynoldsova, Prandtlova a geometrického rozsahu.
@@ -149,7 +150,7 @@ Bod 1 lze označit za dokončený pouze tehdy, když:
 8. Jsou popsány bezpečnostní limity a poruchové stavy.
 9. CI projde na přesném commitu a dokumentace odpovídá implementaci.
 
-**Aktuální stav bodu 1:** rozpracováno. Poslední potvrzené CI pro kódový stav na commitu `a290289190e885010d875bf8e3ab4ec3c10c8158` je úspěšné (testy, prostorová konvergenční studie, Ruff). Pozdější dokumentační commit `c2dc08191879c1d91a1733677741e2b32d6c4032` přidal rešerši; CI je nutné ověřit i na aktuálním konci větve. Základ (c_p(T))/entalpie, víceuzlový přestup a Ergunova tlaková ztráta existují. Vícevrstvá izolace, teplotně závislé vlastnosti vzduchu, ověřený (lambda_mathrm{eff}(T)), explicitní sálání, ventilátorová křivka a LMTD/pinch výměník dokončeny nejsou. Skutečné materiálové měření a experimentální validace chybí.
+**Aktuální stav bodu 1:** rozpracováno. Teplotně závislé vlastnosti vzduchu jsou nyní integrovány do výpočtu Reynoldsova čísla, Wakao-style přestupu, Ergunovy tlakové ztráty a ventilátorového objemového průtoku v hlavním packed-bed řešiči. Používá se průměrná teplota filmu na krok; pod 300 K se explicitně použije 300 K s varováním, nad 1200 K se výpočet odmítne. Jde o screeningový model, nikoli plnohodnotný proměnný profil vlastností podél lože. Poslední potvrzené CI pro kódový stav na commitu `a290289190e885010d875bf8e3ab4ec3c10c8158` je úspěšné (testy, prostorová konvergenční studie, Ruff). Pozdější dokumentační commit `c2dc08191879c1d91a1733677741e2b32d6c4032` přidal rešerši; CI je nutné ověřit i na aktuálním konci větve. Základ (c_p(T))/entalpie, víceuzlový přestup a Ergunova tlaková ztráta existují. Vícevrstvá izolace, teplotně závislé vlastnosti vzduchu, ověřený (lambda_mathrm{eff}(T)), explicitní sálání, ventilátorová křivka a LMTD/pinch výměník dokončeny nejsou. Skutečné materiálové měření a experimentální validace chybí.
 
 ---
 

@@ -6,7 +6,8 @@ import re
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 _SERIES_FIELDS = {
     "ghi_w_m2": "global_horizontal_irradiance",
@@ -48,7 +49,7 @@ class PvgisTmy:
 def _parse_irradiance_offset(value: Any) -> float:
     """Parse PVGIS MM:SS.s into seconds; this offset is not applied globally."""
     if not isinstance(value, str):
-        raise ValueError("PVGIS time_offset must be a MM:SS.s string")
+        raise TypeError("PVGIS time_offset must be a MM:SS.s string")
     match = re.fullmatch(r"(\d{1,3}):(\d{1,2}(?:\.\d+)?)", value.strip())
     if not match:
         raise ValueError(f"Unsupported PVGIS time_offset format: {value!r}")
@@ -60,7 +61,7 @@ def _parse_irradiance_offset(value: Any) -> float:
 
 def _parse_timestamp(value: Any, index: int) -> datetime:
     if not isinstance(value, str):
-        raise ValueError(f"timestamp[{index}] must be a string")
+        raise TypeError(f"timestamp[{index}] must be a string")
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
@@ -77,7 +78,9 @@ def _numeric_series(
     if not isinstance(item, Mapping):
         raise ValueError(f"PVGIS series {key!r} is missing or malformed")
     values = item.get("values")
-    if not isinstance(values, list) or len(values) != expected:
+    if not isinstance(values, list):
+        raise TypeError(f"PVGIS series {key!r} values must be a list")
+    if len(values) != expected:
         raise ValueError(f"PVGIS series {key!r} must contain {expected} values")
     result: list[float | None] = []
     missing: list[int] = []
@@ -87,7 +90,7 @@ def _numeric_series(
             missing.append(index)
             continue
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ValueError(f"PVGIS series {key!r} value[{index}] must be numeric or null")
+            raise TypeError(f"PVGIS series {key!r} value[{index}] must be numeric or null")
         number = float(value)
         if not math.isfinite(number):
             raise ValueError(f"PVGIS series {key!r} value[{index}] must be finite")
@@ -122,18 +125,22 @@ def parse_pvgis_tmy(payload: Mapping[str, Any], *, expected_hours: int = 8760) -
     chronology starting 2001-01-01 UTC.
     """
     if not isinstance(payload, Mapping):
-        raise ValueError("PVGIS payload must be a JSON object")
-    if isinstance(expected_hours, bool) or not isinstance(expected_hours, int) or expected_hours < 1:
-        raise ValueError("expected_hours must be a positive integer")
+        raise TypeError("PVGIS payload must be a JSON object")
+    if isinstance(expected_hours, bool) or not isinstance(expected_hours, int):
+        raise TypeError("expected_hours must be an integer")
+    if expected_hours < 1:
+        raise ValueError("expected_hours must be positive")
     container = payload.get("typical_meteorological_year")
     if not isinstance(container, Mapping):
-        raise ValueError("PVGIS payload has no typical_meteorological_year object")
+        raise TypeError("PVGIS payload has no typical_meteorological_year object")
     required = tuple(_SERIES_FIELDS.values())
     first = container.get(required[0])
     if not isinstance(first, Mapping):
         raise ValueError("PVGIS GHI series is missing or malformed")
     source_times_raw = first.get("time")
-    if not isinstance(source_times_raw, list) or len(source_times_raw) != expected_hours:
+    if not isinstance(source_times_raw, list):
+        raise TypeError("PVGIS source timestamps must be a list")
+    if len(source_times_raw) != expected_hours:
         raise ValueError(f"PVGIS TMY must contain exactly {expected_hours} timestamps")
     source_times = tuple(_parse_timestamp(value, i) for i, value in enumerate(source_times_raw))
     if expected_hours == 8760:
@@ -169,11 +176,11 @@ def parse_pvgis_tmy(payload: Mapping[str, Any], *, expected_hours: int = 8760) -
 
     raw_years = payload.get("source_years", {})
     if not isinstance(raw_years, Mapping):
-        raise ValueError("source_years must be an object")
+        raise TypeError("source_years must be an object")
     source_years: dict[str, int] = {}
     for month, year in raw_years.items():
         if isinstance(year, bool) or not isinstance(year, int):
-            raise ValueError(f"source year for {month!r} must be an integer")
+            raise TypeError(f"source year for {month!r} must be an integer")
         source_years[str(month)] = year
     if expected_hours == 8760:
         for month, year in source_years.items():

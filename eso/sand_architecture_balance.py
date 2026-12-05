@@ -10,6 +10,7 @@ from __future__ import annotations
 from math import isfinite
 
 from .energy_balance import EnergyBalanceLedger
+from .air_properties import air_specific_enthalpy_j_kg
 from .sand_battery import SandBedSpec
 from .sand_heating import (
     HeatedAirSandSimulation,
@@ -84,13 +85,37 @@ def balance_electric_hot_air_heater(
             "This adapter is for hot-air charging; use the plant-discharge ledger "
             "for heat recovery from a hot bed."
         )
+    if len(result.air_mass_flow_kg_s) != len(result.heater_steps):
+        raise ValueError("Retained air mass-flow series does not match heater intervals")
+    baseline_air_input = 0.0
+    for flow, heater_step in zip(result.air_mass_flow_kg_s, result.heater_steps):
+        inlet_k = heater_step.inlet_air_temperature_c + 273.15
+        ambient_k = bed.ambient_temperature_c + 273.15
+        if bed.use_temperature_dependent_air_properties:
+            delta_h = (
+                air_specific_enthalpy_j_kg(
+                    inlet_k, allow_low_temperature_extension=True
+                )
+                - air_specific_enthalpy_j_kg(
+                    ambient_k, allow_low_temperature_extension=True
+                )
+            )
+        else:
+            delta_h = (
+                bed.air_specific_heat_j_kg_k
+                * (heater_step.inlet_air_temperature_c - bed.ambient_temperature_c)
+            )
+        baseline_air_input += flow * delta_h * timestep_hours / 3_600_000.0
+    if baseline_air_input < -1e-8:
+        raise ValueError("Hot-air charging adapter requires inlet air >= ambient")
     conversion_loss = result.total_heater_electricity_kwh - heater_heat
-    exhaust = heater_heat - air_to_bed
+    exhaust = baseline_air_input + heater_heat - air_to_bed
     if conversion_loss < -1e-8 or exhaust < -1e-8:
         raise ValueError("Hot-air energy terms are inconsistent")
     return EnergyBalanceLedger(
         heater_electricity_kwh_e=result.total_heater_electricity_kwh,
         auxiliary_electricity_kwh_e=result.total_auxiliary_fan_electricity_kwh,
+        external_thermal_input_kwh_th=max(0.0, baseline_air_input),
         stored_energy_change_kwh_th=_storage_change(
             bed, result.bed.final_solid_temperatures_c
         ),

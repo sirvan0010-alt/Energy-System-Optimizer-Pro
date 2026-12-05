@@ -141,3 +141,10 @@ kde pro protiproud a souběh jsou koncové teplotní rozdíly definovány podle 
 `eso/fan_performance.py` zavádí zdrojově označenou křivku průtok–tlak–celková účinnost a bisekční řešení pracovního bodu proti tlakové ztrátě lože podle Ergunovy rovnice a dalším zadaným ztrátám.
 
 **Omezení:** testovací křivky jsou syntetické. Pro reálný výpočet je nutná křivka výrobce pro konkrétní ventilátor, otáčky, hustotu a jasná definice statického/celkového tlaku. Model zatím není automaticky zapojen do časové simulace; pracovní bod lze vypočítat a předat jako hmotnostní průtok.
+
+
+## 12. Enthalpická bilance vzduchu
+
+`eso/air_properties.py` nyní integruje lineárně interpolovanou tabulku (c_p(T)) do měrné entalpie vzduchu a umí ji invertovat na teplotu. Hlavní packed-bed řešič aktualizuje teplotu vzduchu z entalpického toku a vypočítává intervalový výstup z průměrné entalpie. Externí elektrický vzduchový ohřívač používá stejnou entalpickou funkci pro limitní i skutečnou výstupní teplotu.
+
+Nízkoteplotní rozšíření pod 300 K používá konstantní (c_p) při 300 K a musí být označeno jako screeningová aproximace. Nad 1200 K je extrapolace odmítnuta. Korelace přestupu Nu/Pr a efektivní tepelná kapacita pro výpočet účinnosti výměny zatím používají vlastnosti na střední teplotě filmu; lokální uzlové vlastnosti jsou další zpřesnění.

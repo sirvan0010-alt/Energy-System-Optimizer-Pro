@@ -96,7 +96,12 @@ def size_cylindrical_element(
     *,
     element_count: int = 1,
 ) -> ElementSizing:
-    """Estimate one element and total bank power from active surface loading."""
+    """Estimate catalogue surface-loading power, not a sand-immersed element rating.
+
+    Manufacturer furnace surface-loading ranges are context-specific. This
+    arithmetic must not be interpreted as a validated rating for elements
+    installed in or thermally coupled to a packed sand bed.
+    """
     values = (diameter_mm, heated_length_m, surface_loading_w_cm2)
     if any(not isfinite(value) or value <= 0 for value in values):
         raise ValueError("Element dimensions and surface loading must be finite and > 0")
@@ -749,9 +754,12 @@ def compare_sand_heating_architectures(
 
     The hot-air and tube circuits have separate fluid schedules because their
     mass flow, heat capacity and pressure characteristics need not be equal.
-    Results are comparable in stored heat, electrical/auxiliary energy and
-    temperature distribution, but only when the caller supplies equivalent
-    scenario boundaries and a consistent initial bed.
+    Stored heat and temperature distributions can be compared when scenario
+    boundaries are equivalent. Direct and hot-air cases report their electrical
+    heater input. The embedded-tube case reports only pump/blower parasitics;
+    its upstream thermal-source energy and any electricity used to create that
+    heat are NOT modelled, so total electrical-input comparisons are invalid
+    unless the caller adds that external source separately.
     """
     series_lengths = {
         len(requested_electrical_power_kw),

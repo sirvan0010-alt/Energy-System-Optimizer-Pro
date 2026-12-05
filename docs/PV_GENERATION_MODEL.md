@@ -50,10 +50,11 @@ Not yet validated:
 
 ## Next steps
 
-1. Compare ESO/pvlib with SAM PVWatts using the same archived ERA5 input, hourly interval convention, tilt, azimuth, DC/AC ratio and loss assumptions.
-2. Explain all model differences and define acceptance tolerances before calibration.
-3. Add AOI/spectral/shading and roof-plane model only after reference tests.
+1. Explain the remaining ~2% annual difference and hourly peak errors without calibrating pvlib to SAM.
+2. Add independent analytical sun-angle and plane-of-array test cases with predeclared tolerances.
+3. Add AOI/spectral/shading and roof-plane models only after reference tests.
 4. Add multiple arrays/inverters and product-specific CEC/Sandia parameter sets after catalog provenance is ready.
+5. Compare against measured plant data before claiming yield accuracy.
 
 ## References
 

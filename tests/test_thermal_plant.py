@@ -42,6 +42,9 @@ def test_modular_plant_charges_selected_module_and_counts_auxiliaries():
         secondary_return_temperature_c=30.0, timestep_hours=1.0,
     )
     assert result.charge_input_kwh_th == pytest.approx(10.0)
+    assert result.charge_conversion_loss_kwh_th == pytest.approx(0.10)
+    assert result.heat_delivered_kwh_th == pytest.approx(0.0)
+    assert result.discharge_conversion_loss_kwh_th == pytest.approx(0.0)
     assert result.state.module_energy_kwh_th[0] > 0
     assert result.state.module_energy_kwh_th[1] == pytest.approx(0.0)
     assert result.auxiliary_electricity_kwh_e == pytest.approx(0.20)
@@ -57,6 +60,10 @@ def test_shared_heat_exchanger_limits_delivery_and_computes_supply_temperature()
     )
     assert 0 < result.heat_delivered_kwh_th <= result.heat_exchanger_limit_kw_th
     assert result.heat_delivered_kwh_th <= 15.0
+    assert result.discharge_conversion_loss_kwh_th == pytest.approx(
+        result.heat_delivered_kwh_th / 0.98 - result.heat_delivered_kwh_th
+    )
+    assert result.charge_conversion_loss_kwh_th == pytest.approx(0.0)
     assert result.secondary_supply_temperature_c <= 55.0
     assert result.auxiliary_electricity_kwh_e == pytest.approx(0.20)
     assert abs(result.energy_balance_residual_kwh_th) < 1e-9

@@ -1,5 +1,3 @@
-import math
-
 import pytest
 
 from eso.sand_thermal_conductivity import (

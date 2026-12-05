@@ -536,6 +536,7 @@ def simulate_sand_bed(
                 particle_reynolds_number=reynolds,
                 prandtl_number=prandtl,
                 gas_thermal_conductivity_w_m_k=gas_conductivity,
+                void_fraction=spec.void_fraction,
                 solid_axial_conductivity_w_m_k=(
                     spec.solid_axial_conductivity_w_m_k
                 ),

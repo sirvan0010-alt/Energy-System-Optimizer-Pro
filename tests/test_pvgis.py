@@ -1,0 +1,84 @@
+from datetime import datetime, timezone
+
+import pytest
+
+from eso.pvgis import parse_pvgis_tmy
+
+
+def payload(times=None):
+    if times is None:
+        times = ["2015-01-31 22:00:00", "2015-01-31 23:00:00", "2016-02-01 00:00:00"]
+    names = {
+        "global_horizontal_irradiance": [0.0, 100.0, 200.0],
+        "diffuse_horizontal_irradiance": [0.0, 40.0, 70.0],
+        "direct_normal_irradiance": [0.0, 150.0, 300.0],
+        "direct_horizontal_irradiance": [0.0, 60.0, 120.0],
+        "dry_bulb_temperature": [-2.0, 1.0, 3.0],
+        "wind_velocity": [1.0, 2.0, 3.0],
+        "wind_direction": [0.0, 180.0, 360.0],
+        "surface_pressure": [99000.0, 99100.0, 99200.0],
+        "surface_thermal_radiation_downwards": [250.0, 260.0, 270.0],
+    }
+    return {
+        "time_offset": "10:50.6",
+        "weighting_scheme": "ISO-TMY",
+        "finkelstein_schafer_method": "ISO-15927-4-ECDF",
+        "source_years": {"January": 2015, "February": 2016},
+        "typical_meteorological_year": {
+            name: {"time": list(times), "values": values}
+            for name, values in names.items()
+        },
+    }
+
+
+def test_source_month_year_switch_and_offset_are_preserved_separately():
+    result = parse_pvgis_tmy(payload(), expected_hours=3)
+    assert result.source_timestamps_utc[0] == datetime(2015, 1, 31, 22, tzinfo=timezone.utc)
+    assert result.source_timestamps_utc[-1] == datetime(2016, 2, 1, tzinfo=timezone.utc)
+    assert result.tmy_timestamps_utc[0] == datetime(2001, 1, 1, tzinfo=timezone.utc)
+    assert result.tmy_timestamps_utc[-1] == datetime(2001, 1, 1, 2, tzinfo=timezone.utc)
+    assert result.ghi_w_m2 == (0.0, 100.0, 200.0)
+    assert result.temperature_c == (-2.0, 1.0, 3.0)
+    assert result.irradiance_time_offset_seconds == pytest.approx(650.6)
+
+
+def test_rejects_missing_or_misaligned_series():
+    data = payload()
+    del data["typical_meteorological_year"]["wind_velocity"]
+    with pytest.raises(ValueError, match="wind_velocity"):
+        parse_pvgis_tmy(data, expected_hours=3)
+    data = payload()
+    data["typical_meteorological_year"]["wind_velocity"]["time"][1] = "2015-01-31 21:00:00"
+    with pytest.raises(ValueError, match="timestamps"):
+        parse_pvgis_tmy(data, expected_hours=3)
+
+
+def test_rejects_invalid_month_transition():
+    data = payload(times=["2015-01-31 22:00:00", "2015-01-31 23:00:00", "2016-02-01 01:00:00"])
+    for series in data["typical_meteorological_year"].values():
+        series["time"] = list(data["typical_meteorological_year"]["global_horizontal_irradiance"]["time"])
+    with pytest.raises(ValueError, match="sequence"):
+        parse_pvgis_tmy(data, expected_hours=3)
+
+
+def test_rejects_non_finite_and_physically_invalid_values():
+    data = payload()
+    data["typical_meteorological_year"]["global_horizontal_irradiance"]["values"][1] = float("nan")
+    with pytest.raises(ValueError, match="finite"):
+        parse_pvgis_tmy(data, expected_hours=3)
+    data = payload()
+    data["typical_meteorological_year"]["wind_velocity"]["values"][1] = -1
+    with pytest.raises(ValueError, match="negative"):
+        parse_pvgis_tmy(data, expected_hours=3)
+
+
+def test_rejects_nonstandard_tmy_length_by_default():
+    with pytest.raises(ValueError, match="8760"):
+        parse_pvgis_tmy(payload())
+
+
+def test_rejects_invalid_time_offset():
+    data = payload()
+    data["time_offset"] = "10:70.0"
+    with pytest.raises(ValueError, match="seconds"):
+        parse_pvgis_tmy(data, expected_hours=3)

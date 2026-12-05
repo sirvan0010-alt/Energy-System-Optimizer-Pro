@@ -163,3 +163,35 @@ The 5 kPa default pressure-drop rejection status is applied to the larger of
 the charge and discharge packed-bed pressure drops. The air temperature
 changes remain user-supplied screening assumptions; the sizing screen does not
 predict them from a transient cycle.
+
+
+## Correlation range and unsupported operating intervals
+
+The automatic Wakao-style heat-transfer estimate uses particle Reynolds number
+based on **superficial bed velocity**:
+
+`Re_p = rho_air * u_superficial * d_p / mu_air`.
+
+Particle sphericity is not included in this Reynolds-number definition. It is
+used separately in the Ergun pressure-drop terms and the estimated particle
+surface area. This is an explicit modelling convention, not a correction for
+irregular-particle flow physics.
+
+When automatic-correlation operation is outside the configured screening
+interval `15 <= Re_p <= 8500`, the affected time interval is returned with
+status `OUT_OF_MODEL_RANGE`. The chronology continues, but air/solid heat
+exchange is **not simulated** for that interval; outlet temperature is left at
+the inlet temperature and the interval must be treated as unevaluated, not as
+zero physical heat transfer. Wall losses and bed-only fan estimates are still
+calculated. Supply an independently justified heat-transfer coefficient or
+revise the operating point if a quantitative result is required. This behavior
+prevents an unsupported extrapolation from aborting an annual simulation or
+silently producing a fabricated heat-transfer estimate.
+
+The axial node count is a spatial-resolution parameter, not a guarantee of
+convergence. Users must perform a node-resolution study on outlet-temperature
+history and thermocline position/width, as well as total energy. Similar energy
+totals alone do not demonstrate convergence of outlet temperature or useful
+heat above a temperature threshold. The default 20-node setting is a screening
+default and is not certified as converged for every geometry and operating
+profile.

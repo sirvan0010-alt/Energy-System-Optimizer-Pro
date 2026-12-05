@@ -3,7 +3,7 @@ from random import Random
 import pytest
 
 from eso.storage import BatterySpec
-from eso.system import HybridSystemSpec, simulate_hybrid
+from eso.system import HybridSystemSpec, optimize_storage_sizes, simulate_hybrid
 from eso.thermal import ElectricBoilerSpec, HeatPumpSpec, LpgBoilerSpec
 
 

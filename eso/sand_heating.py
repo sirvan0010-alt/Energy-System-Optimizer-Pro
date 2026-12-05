@@ -445,9 +445,6 @@ def simulate_protected_direct_heater_sand_bed(
     if not isfinite(timestep_hours) or timestep_hours <= 0:
         raise ValueError("timestep_hours must be finite and > 0")
 
-    node_capacity_kwh_k = (
-        bed.sand_mass_kg * bed.specific_heat_kj_kg_k / 3600.0 / bed.node_count
-    )
     wall_ua_per_node = bed.wall_u_value_w_m2_k * bed.external_area_m2 / bed.node_count
     dt_seconds = timestep_hours * 3600.0
     ua_heater = (
@@ -653,9 +650,6 @@ def simulate_embedded_tube_sand_bed(
     if len(flow_direction) != n or any(d not in (-1, 1) for d in flow_direction):
         raise ValueError("flow_direction must contain one +1 or -1 value per step")
 
-    node_capacity_kwh_k = (
-        bed.sand_mass_kg * bed.specific_heat_kj_kg_k / 3600.0 / bed.node_count
-    )
     tube_area_per_node = pi * tube.tube_outer_diameter_m * tube.total_tube_length_m / bed.node_count
     ua_per_node = tube.overall_heat_transfer_w_m2_k * tube_area_per_node
     dt_seconds = timestep_hours * 3600.0

@@ -35,6 +35,8 @@ The model is an engineering screening calculation, not a certified yield guarant
 Tests cover:
 - full 8,760-hour ERA5 fixture simulation;
 - both Hay-Davies/SAPM and Perez/NOCT-SAM model paths;
+- analytical horizontal-plane identity (POA equals consistent GHI within 0.01 W/m²);
+- zero-irradiance night case (POA and AC power zero; NOCT cell temperature equals ambient);
 - AC rating/clipping and energy aggregation;
 - PVGIS negative irradiance time offset;
 - fail-fast behavior for null irradiance;

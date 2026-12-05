@@ -29,7 +29,7 @@ class SandBatteryDesignRequest:
     wall_u_value_w_m2_k: float = 0.20
     fan_efficiency: float = 0.60
     heater_efficiency: float = 0.98
-    maximum_pressure_drop_pa: float | None = None
+    maximum_pressure_drop_pa: float | None = 5000.0
 
     def validate(self) -> None:
         positive = (
@@ -80,6 +80,10 @@ class SandBatteryDesign:
     estimated_heater_electrical_input_kw: float
     screening_spec: SandBedSpec
     warnings: tuple[str, ...]
+    status: str
+    bed_only_fan_electric_power_kw: float
+    user_supplied_utilization_factor: float
+    capacity_basis: str
 
 
 def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
@@ -155,12 +159,18 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
             "different bed geometry before selecting a blower."
         )
     warnings.append(
-        "Capacity uses a user-selected utilization factor; verify usable energy "
-        "with transient simulation and a defined outlet-temperature threshold."
+        "Capacity uses a user-supplied utilization factor; it is a derated sensible-heat "
+        "estimate, not heat proven deliverable above a minimum outlet-temperature threshold."
     )
     warnings.append(
-        "Fan estimate includes only the ideal packed-bed pressure drop; ducts, "
-        "filters, manifolds, heater, bends and fittings must be added separately."
+        "Fan estimate is PACKED-BED-ONLY: ducts, filters, manifolds, heater, bends "
+        "and fittings are excluded and must be added separately."
+    )
+    status = (
+        "PRESSURE_DROP_EXCESSIVE"
+        if request.maximum_pressure_drop_pa is not None
+        and pressure_drop > request.maximum_pressure_drop_pa
+        else "SCREENING_ONLY"
     )
     warnings.append(
         "Heater electrical input is a simple efficiency estimate; it does not "
@@ -185,4 +195,8 @@ def design_sand_battery(request: SandBatteryDesignRequest) -> SandBatteryDesign:
         estimated_heater_electrical_input_kw=heater_input_kw,
         screening_spec=provisional_spec,
         warnings=tuple(warnings),
+        status=status,
+        bed_only_fan_electric_power_kw=fan_power_kw,
+        user_supplied_utilization_factor=request.utilization_factor,
+        capacity_basis="USER_DERATED_SENSIBLE_HEAT_NOT_TRANSIENTLY_DELIVERABLE",
     )

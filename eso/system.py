@@ -105,6 +105,9 @@ class HybridHour:
     electric_boiler_electric_kwh_e: float = 0.0
     lpg_boiler_heat_kwh_th: float = 0.0
     lpg_fuel_kwh_lhv: float = 0.0
+    heat_pump_ambient_heat_kwh_th: float = 0.0
+    electric_boiler_conversion_loss_kwh: float = 0.0
+    lpg_boiler_conversion_loss_kwh: float = 0.0
     battery_balance_residual_kwh: float = 0.0
     sand_balance_residual_kwh_th: float = 0.0
     water_balance_residual_kwh_th: float = 0.0
@@ -127,6 +130,9 @@ class HybridSimulation:
     total_heat_pump_electric_kwh: float = 0.0
     total_electric_boiler_electric_kwh: float = 0.0
     total_lpg_fuel_kwh_lhv: float = 0.0
+    total_heat_pump_ambient_heat_kwh_th: float = 0.0
+    total_electric_boiler_conversion_loss_kwh: float = 0.0
+    total_lpg_boiler_conversion_loss_kwh: float = 0.0
     max_abs_electrical_bus_residual_kwh: float = 0.0
     max_abs_thermal_bus_residual_kwh_th: float = 0.0
     max_abs_battery_residual_kwh: float = 0.0
@@ -212,6 +218,7 @@ def simulate_hybrid(
     rows: list[HybridHour] = []
     total_import = total_export = unmet_e = unmet_h = 0.0
     total_wind = total_hp_e = total_eb_e = total_lpg = 0.0
+    total_hp_ambient = total_eb_loss = total_lpg_loss = 0.0
     curtailed_total = renewable_used_total = 0.0
 
     for i, (pv0, wind0, load0, heat0, outdoor, grid) in enumerate(zip(
@@ -272,10 +279,10 @@ def simulate_hybrid(
         water -= water_delivered
         heat_remaining -= water_delivered
 
-        hp_heat = hp_electric = 0.0
+        hp_heat = hp_electric = hp_ambient = 0.0
         hp_cop = None
-        eb_heat = eb_electric = 0.0
-        lpg_heat = lpg_fuel = 0.0
+        eb_heat = eb_electric = eb_loss = 0.0
+        lpg_heat = lpg_fuel = lpg_loss = 0.0
         status = "OK"
 
         def draw_heat_electricity(electric_kwh: float) -> None:
@@ -316,6 +323,7 @@ def simulate_hybrid(
                 )
                 hp_heat += production.useful_heat_kwh_th
                 hp_electric += production.electric_input_kwh_e
+                hp_ambient += production.ambient_heat_kwh_th
                 draw_heat_electricity(production.electric_input_kwh_e)
                 heat_remaining -= production.useful_heat_kwh_th
                 if cop_clamped:
@@ -339,6 +347,7 @@ def simulate_hybrid(
                 )
                 eb_heat += production.useful_heat_kwh_th
                 eb_electric += production.electric_input_kwh_e
+                eb_loss += production.conversion_loss_kwh
                 draw_heat_electricity(production.electric_input_kwh_e)
                 heat_remaining -= production.useful_heat_kwh_th
             elif source == "lpg_boiler" and spec.lpg_boiler is not None:
@@ -347,6 +356,7 @@ def simulate_hybrid(
                 )
                 lpg_heat += production.useful_heat_kwh_th
                 lpg_fuel += production.fuel_input_kwh_lhv
+                lpg_loss += production.conversion_loss_kwh
                 heat_remaining -= production.useful_heat_kwh_th
 
         unmet_heat = max(0.0, heat_remaining)
@@ -423,6 +433,9 @@ def simulate_hybrid(
         total_hp_e += hp_electric
         total_eb_e += eb_electric
         total_lpg += lpg_fuel
+        total_hp_ambient += hp_ambient
+        total_eb_loss += eb_loss
+        total_lpg_loss += lpg_loss
 
         rows.append(HybridHour(
             pv_kwh=pv,
@@ -450,6 +463,9 @@ def simulate_hybrid(
             electric_boiler_electric_kwh_e=eb_electric,
             lpg_boiler_heat_kwh_th=lpg_heat,
             lpg_fuel_kwh_lhv=lpg_fuel,
+            heat_pump_ambient_heat_kwh_th=hp_ambient,
+            electric_boiler_conversion_loss_kwh=eb_loss,
+            lpg_boiler_conversion_loss_kwh=lpg_loss,
             battery_balance_residual_kwh=battery_residual,
             sand_balance_residual_kwh_th=sand_residual,
             water_balance_residual_kwh_th=water_residual,
@@ -471,6 +487,9 @@ def simulate_hybrid(
         total_heat_pump_electric_kwh=total_hp_e,
         total_electric_boiler_electric_kwh=total_eb_e,
         total_lpg_fuel_kwh_lhv=total_lpg,
+        total_heat_pump_ambient_heat_kwh_th=total_hp_ambient,
+        total_electric_boiler_conversion_loss_kwh=total_eb_loss,
+        total_lpg_boiler_conversion_loss_kwh=total_lpg_loss,
         max_abs_electrical_bus_residual_kwh=max(
             (abs(x.electrical_bus_balance_residual_kwh) for x in rows), default=0.0
         ),

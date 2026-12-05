@@ -94,3 +94,15 @@ def test_invalid_design_inputs_are_rejected(kwargs):
     values.update(kwargs)
     with pytest.raises(ValueError):
         design_sand_battery(SandBatteryDesignRequest(**values))
+
+
+
+def test_sizing_requires_explicit_override_for_quartz_transition_range():
+    request = SandBatteryDesignRequest(
+        usable_capacity_kwh_th=20,
+        usable_temperature_swing_k=550,
+        bed_height_m=1,
+        discharge_power_kw_th=2,
+    )
+    with pytest.raises(ValueError, match="alpha-beta transition risk zone"):
+        design_sand_battery(request)

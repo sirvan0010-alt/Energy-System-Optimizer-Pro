@@ -1,9 +1,9 @@
+from eso.sand_battery import SandBedSpec
 from eso.sand_properties import SandThermalConductivityCurve
 from eso.sand_radial_transient import (
     SandBedRadialWallSpec,
     simulate_sand_bed_with_radial_wall,
 )
-from eso.sand_battery import SandBedSpec
 from eso.thermal_insulation import CylindricalInsulationLayer
 
 

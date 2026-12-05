@@ -149,13 +149,13 @@ def test_equal_mass_and_temperature_range_have_same_ideal_capacity_for_all_grain
 
 
 def test_better_insulation_reduces_idle_thermal_loss():
-    common = dict(
-        sand_mass_kg=500,
-        bed_height_m=2,
-        node_count=10,
-        initial_temperature_c=500,
-        maximum_solid_temperature_c=800,
-    )
+    common = {
+        "sand_mass_kg": 500,
+        "bed_height_m": 2,
+        "node_count": 10,
+        "initial_temperature_c": 500,
+        "maximum_solid_temperature_c": 800,
+    }
     insulated = simulate_sand_bed(
         [20] * 24,
         [0] * 24,

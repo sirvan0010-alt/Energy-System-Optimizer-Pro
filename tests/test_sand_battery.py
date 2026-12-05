@@ -330,3 +330,42 @@ def test_ergun_sphericity_matches_both_viscous_and_inertial_corrections():
     )
     expected = (viscous + inertial) * spec.bed_height_m
     assert ergun_pressure_drop_pa(flow, spec) == pytest.approx(expected)
+
+
+def test_low_re_interval_is_flagged_without_aborting_chronological_simulation():
+    spec = SandBedSpec(
+        sand_mass_kg=500,
+        bed_height_m=2,
+        particle_diameter_m=0.0014,
+        node_count=10,
+        initial_temperature_c=100,
+        maximum_solid_temperature_c=500,
+        wall_u_value_w_m2_k=0,
+    )
+    result = simulate_sand_bed(
+        [300.0, 300.0],
+        [0.04, 0.12],
+        spec,
+        timestep_hours=1.0,
+    )
+    low_re_step, in_range_step = result.steps
+    assert low_re_step.status == "OUT_OF_MODEL_RANGE"
+    assert low_re_step.air_outlet_temperature_c == pytest.approx(300.0)
+    assert low_re_step.air_heat_to_solid_kwh_th == pytest.approx(0.0)
+    assert in_range_step.status == "OK"
+    assert in_range_step.air_heat_to_solid_kwh_th > 0
+    assert any("OUT_OF_MODEL_RANGE" in warning for warning in result.warnings)
+
+
+def test_particle_reynolds_definition_is_superficial_and_excludes_sphericity():
+    spherical = SandBedSpec(
+        sand_mass_kg=500, bed_height_m=2,
+        particle_diameter_m=0.0014, particle_sphericity=1.0,
+    )
+    irregular = SandBedSpec(
+        sand_mass_kg=500, bed_height_m=2,
+        particle_diameter_m=0.0014, particle_sphericity=0.7,
+    )
+    assert particle_reynolds_number(0.12, spherical) == pytest.approx(
+        particle_reynolds_number(0.12, irregular)
+    )

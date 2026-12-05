@@ -111,3 +111,34 @@ def test_rejects_mismatched_wind_and_temperature_profiles():
         simulate_hybrid([0], [0], [0], spec, wind_kwh=[0, 1])
     with pytest.raises(ValueError):
         simulate_hybrid([0], [0], [0], spec, outdoor_temperature_c=[0, 1])
+
+
+def test_optimizer_uses_configured_heat_pump_and_grid_supply():
+    template = HybridSystemSpec(
+        BatterySpec(2, 0.01, 0.01, min_soc=0.1, max_soc=0.9, initial_soc=0.5),
+        grid_available=True,
+        heat_pump=HeatPumpSpec(8, ((0, 3), (10, 4))),
+    )
+    result = optimize_storage_sizes(
+        [0], [0], [6],
+        battery_capacities_kwh=[2],
+        sand_capacities_kwh_th=[0],
+        water_capacities_kwh_th=[0],
+        system_template=template,
+        outdoor_temperature_c=[0],
+        grid_available=[True],
+    )
+    assert result[0]["unmet_heat_kwh_th"] == pytest.approx(0)
+    assert result[0]["grid_import_kwh"] > 0
+    assert result[0]["max_abs_electrical_bus_residual_kwh"] < 1e-10
+    assert result[0]["max_abs_thermal_bus_residual_kwh_th"] < 1e-10
+
+
+def test_optimizer_without_thermal_plant_reports_unmet_heat_explicitly():
+    result = optimize_storage_sizes(
+        [0], [0], [6],
+        battery_capacities_kwh=[2],
+        sand_capacities_kwh_th=[0],
+        water_capacities_kwh_th=[0],
+    )
+    assert result[0]["unmet_heat_kwh_th"] == pytest.approx(6)

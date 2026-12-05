@@ -42,6 +42,7 @@ class PvgisTmy:
     weighting_scheme: str | None
     finkelstein_schafer_method: str | None
     source_years: Mapping[str, int]
+    missing_value_indices: Mapping[str, tuple[int, ...]]
 
 
 def _parse_irradiance_offset(value: Any) -> float:
@@ -69,23 +70,29 @@ def _parse_timestamp(value: Any, index: int) -> datetime:
             else parsed.astimezone(timezone.utc))
 
 
-def _numeric_series(container: Mapping[str, Any], key: str, expected: int) -> tuple[float, ...]:
+def _numeric_series(
+    container: Mapping[str, Any], key: str, expected: int
+) -> tuple[tuple[float | None, ...], tuple[int, ...]]:
     item = container.get(key)
     if not isinstance(item, Mapping):
         raise ValueError(f"PVGIS series {key!r} is missing or malformed")
     values = item.get("values")
     if not isinstance(values, list) or len(values) != expected:
         raise ValueError(f"PVGIS series {key!r} must contain {expected} values")
-    result: list[float] = []
+    result: list[float | None] = []
+    missing: list[int] = []
     for index, value in enumerate(values):
+        if value is None:
+            result.append(None)
+            missing.append(index)
+            continue
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ValueError(f"PVGIS series {key!r} value[{index}] must be numeric")
+            raise ValueError(f"PVGIS series {key!r} value[{index}] must be numeric or null")
         number = float(value)
         if not math.isfinite(number):
             raise ValueError(f"PVGIS series {key!r} value[{index}] must be finite")
         result.append(number)
-    return tuple(result)
-
+    return tuple(result), tuple(missing)
 
 def _validate_tmy_month_blocks(source_times: tuple[datetime, ...]) -> None:
     """Allow PVGIS to switch historical source year at each month boundary."""
@@ -146,13 +153,18 @@ def parse_pvgis_tmy(payload: Mapping[str, Any], *, expected_hours: int = 8760) -
         if not isinstance(item, Mapping) or item.get("time") != source_times_raw:
             raise ValueError(f"PVGIS series {key!r} timestamps do not match GHI")
 
-    parsed = {field: _numeric_series(container, source_key, expected_hours)
-              for field, source_key in _SERIES_FIELDS.items()}
+    parsed: dict[str, tuple[float | None, ...]] = {}
+    missing_indices: dict[str, tuple[int, ...]] = {}
+    for field, source_key in _SERIES_FIELDS.items():
+        parsed[field], missing_indices[field] = _numeric_series(
+            container, source_key, expected_hours
+        )
     for field in ("ghi_w_m2", "dhi_w_m2", "dni_w_m2", "direct_horizontal_w_m2",
                   "wind_speed_m_s", "pressure_pa", "downwelling_thermal_radiation_w_m2"):
-        if any(value < 0 for value in parsed[field]):
+        if any(value is not None and value < 0 for value in parsed[field]):
             raise ValueError(f"PVGIS series {field!r} cannot contain negative values")
-    if any(value < 0 or value > 360 for value in parsed["wind_direction_deg"]):
+    if any(value is not None and (value < 0 or value > 360)
+           for value in parsed["wind_direction_deg"]):
         raise ValueError("PVGIS wind direction must be in [0, 360] degrees")
 
     raw_years = payload.get("source_years", {})
@@ -179,4 +191,5 @@ def parse_pvgis_tmy(payload: Mapping[str, Any], *, expected_hours: int = 8760) -
         weighting_scheme=payload.get("weighting_scheme"),
         finkelstein_schafer_method=payload.get("finkelstein_schafer_method"),
         source_years=source_years,
+        missing_value_indices=missing_indices,
     )

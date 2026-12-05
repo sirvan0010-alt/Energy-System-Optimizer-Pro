@@ -7,6 +7,7 @@ hardware protection, pressure relief, or a validated PLC safety function.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import pairwise
 from math import isfinite
 
 
@@ -99,10 +100,7 @@ def evaluate_sand_safety(
             else:
                 maximum_gradient = max(
                     abs(a - b) / node_spacing_m
-                    for a, b in zip(
-                        state.bed_temperatures_c,
-                        state.bed_temperatures_c[1:],
-                    )
+                    for a, b in pairwise(state.bed_temperatures_c)
                 )
                 if (
                     limits.maximum_temperature_gradient_k_m is not None

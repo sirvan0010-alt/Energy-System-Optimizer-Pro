@@ -14,7 +14,8 @@ def test_sizing_hits_requested_usable_capacity_with_explicit_utilization():
         utilization_factor=0.80,
     )
     result = design_sand_battery(request)
-    assert result.estimated_usable_capacity_kwh_th == pytest.approx(100)
+    assert result.user_derated_capacity_kwh_th == pytest.approx(100)
+    assert result.estimated_usable_capacity_kwh_th == pytest.approx(100)  # legacy alias
     assert result.ideal_capacity_kwh_th == pytest.approx(125)
     assert result.sand_mass_kg > 0
     assert result.packed_volume_m3 == pytest.approx(

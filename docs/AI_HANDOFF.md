@@ -79,10 +79,6 @@ Ekonomika: CAPEX, OPEX, návratnost, LCOE, citlivost.
 
 Výstupy: srozumitelné varianty, výpočty, grafy, technický report a návrh automatizace.
 
-### 1.3 Explicitly excluded technologies
-
-The current project scope excludes hydrogen in every form, oil-fired/heating-oil boilers, solar-thermal collectors, gas/biogas cogeneration (including biogas CHP) and domestic biogas production. LPG boiler remains included. Solid-biomass heat from wood, pellets or chips may be modelled as a boiler technology; it must not be confused with biogas cogeneration.
-
 ### 1.2 Závazné rozhodnutí: vodík je z projektu odstraněn
 
 Uživatel požaduje **vodík úplně odstranit** z vlastního projektu, protože jej považuje za výbušný. V žádné podobě vodíkovou akumulaci v našem programu nenabízet ani nepřidávat, pokud výslovně nezmění rozhodnutí.
@@ -90,6 +86,10 @@ Uživatel požaduje **vodík úplně odstranit** z vlastního projektu, protože
 Místo vodíku má být vodní tepelná akumulační nádrž, dimenzování objemu, výkonu ohřevu, tepelných ztrát a simulace teploty.
 
 Při úpravách dokumentace, UI, modelů, testů a roadmapy kontrolovat, že se vodík znovu neobjevil jako doporučená nebo volitelná technologie. Pokud se v historickém kontextu zmiňuje, musí být jasně uvedeno, že je z rozsahu projektu vyloučen.
+
+### 1.3 Explicitně vyloučené technologie
+
+Aktuální rozsah projektu dále vylučuje kotle na topný olej, solární termické kolektory, plynovou/bioplynovou kogeneraci (včetně bioplynové CHP) a domácí výrobu bioplynu. Kotel na LPG zůstává zahrnutý. Tepelné kotle na dřevo, pelety nebo štěpku mohou být modelovány; nesmí se zaměňovat s bioplynovou kogenerací.
 
 ---
 

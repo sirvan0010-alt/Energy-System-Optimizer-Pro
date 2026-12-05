@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from itertools import pairwise
 from math import sqrt
 
 from eso.sand_battery import SandBedSpec, simulate_sand_bed
@@ -31,7 +32,7 @@ def threshold_position(
     """Find first threshold crossing on a linearly interpolated cell-centre profile."""
     if len(values) < 2:
         return None
-    for index, (left, right) in enumerate(zip(values, values[1:])):
+    for index, (left, right) in enumerate(pairwise(values)):
         if (left - threshold) * (right - threshold) <= 0 and left != right:
             fraction = (threshold - left) / (right - left)
             return (index + 0.5 + fraction) / len(values)

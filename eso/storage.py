@@ -10,6 +10,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import isfinite
 
+from .contracts import energy_balance_residual_kwh
+
 
 def _positive(name: str, value: float, *, allow_zero: bool = False) -> None:
     if not isfinite(value) or (value < 0 if allow_zero else value <= 0):
@@ -88,6 +90,7 @@ class BatteryHour:
     grid_import_kwh: float
     grid_export_kwh: float
     unserved_kwh: float
+    storage_balance_residual_kwh: float
 
 
 @dataclass(frozen=True)
@@ -97,6 +100,7 @@ class BatterySimulation:
     total_grid_import_kwh: float
     total_grid_export_kwh: float
     total_unserved_kwh: float
+    max_abs_storage_balance_residual_kwh: float
 
 
 def simulate_battery(
@@ -123,6 +127,7 @@ def simulate_battery(
     rows: list[BatteryHour] = []
 
     for index, (pv, load, grid) in enumerate(zip(pv_kwh, load_kwh, grid_available)):
+        stored_before = stored
         _positive(f"pv_kwh[{index}]", float(pv), allow_zero=True)
         _positive(f"load_kwh[{index}]", float(load), allow_zero=True)
         surplus = max(0.0, float(pv) - float(load))
@@ -144,6 +149,15 @@ def simulate_battery(
             stored -= discharge / spec.discharge_efficiency
             remaining_deficit -= discharge
 
+        storage_change = stored - stored_before
+        conversion_losses = (
+            charge * (1 - spec.charge_efficiency)
+            + discharge * (1 / spec.discharge_efficiency - 1)
+        )
+        balance_residual = energy_balance_residual_kwh(
+            charge, discharge, storage_change, conversion_losses
+        )
+
         grid_import = remaining_deficit if grid else 0.0
         unserved = remaining_deficit if not grid else 0.0
         grid_export = max(0.0, surplus - charge) if grid else 0.0
@@ -152,6 +166,7 @@ def simulate_battery(
             soc=stored / spec.capacity_kwh, charge_kwh=charge,
             discharge_kwh=discharge, grid_import_kwh=grid_import,
             grid_export_kwh=grid_export, unserved_kwh=unserved,
+            storage_balance_residual_kwh=balance_residual,
         ))
 
     return BatterySimulation(
@@ -159,6 +174,9 @@ def simulate_battery(
         total_grid_import_kwh=sum(x.grid_import_kwh for x in rows),
         total_grid_export_kwh=sum(x.grid_export_kwh for x in rows),
         total_unserved_kwh=sum(x.unserved_kwh for x in rows),
+        max_abs_storage_balance_residual_kwh=max(
+            (abs(x.storage_balance_residual_kwh) for x in rows), default=0.0
+        ),
     )
 
 
@@ -207,6 +225,7 @@ class ThermalHour:
     delivered_kwh_th: float
     unmet_kwh_th: float
     standing_loss_kwh_th: float
+    storage_balance_residual_kwh: float
 
 
 @dataclass(frozen=True)
@@ -215,6 +234,7 @@ class ThermalSimulation:
     final_stored_kwh_th: float
     total_unmet_kwh_th: float
     total_standing_loss_kwh_th: float
+    max_abs_storage_balance_residual_kwh: float
 
 
 def simulate_sand_store(
@@ -238,6 +258,7 @@ def simulate_sand_store(
     loss_rate = 1 - (1 - spec.standing_loss_fraction_per_day) ** (timestep_hours / 24)
 
     for index, (charge_in, demand) in enumerate(zip(charge_kwh_th, demand_kwh_th)):
+        stored_before = stored
         _positive(f"charge_kwh_th[{index}]", float(charge_in), allow_zero=True)
         _positive(f"demand_kwh_th[{index}]", float(demand), allow_zero=True)
         loss = stored * loss_rate
@@ -246,15 +267,22 @@ def simulate_sand_store(
         stored += charge
         available = min(float(demand), spec.max_discharge_kw_th * timestep_hours, stored)
         stored -= available
+        balance_residual = energy_balance_residual_kwh(
+            charge, available, stored - stored_before, loss
+        )
         rows.append(ThermalHour(
             stored_kwh_th=stored, charge_kwh_th=charge,
             delivered_kwh_th=available, unmet_kwh_th=float(demand) - available,
             standing_loss_kwh_th=loss,
+            storage_balance_residual_kwh=balance_residual,
         ))
 
     return ThermalSimulation(
         hours=tuple(rows), final_stored_kwh_th=stored,
         total_unmet_kwh_th=sum(x.unmet_kwh_th for x in rows),
         total_standing_loss_kwh_th=sum(x.standing_loss_kwh_th for x in rows),
+        max_abs_storage_balance_residual_kwh=max(
+            (abs(x.storage_balance_residual_kwh) for x in rows), default=0.0
+        ),
     )
 

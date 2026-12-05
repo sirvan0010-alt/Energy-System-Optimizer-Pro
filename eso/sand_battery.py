@@ -121,8 +121,10 @@ class SandBedSpec:
             raise ValueError("void_fraction must be in (0, 1)")
         if self.particle_sphericity > 1:
             raise ValueError("particle_sphericity must be in (0, 1]")
-        if not isinstance(self.node_count, int) or not 1 <= self.node_count <= 2000:
-            raise ValueError("node_count must be an integer in [1, 2000]")
+        if not isinstance(self.node_count, int):
+            raise TypeError("node_count must be an integer")
+        if not 1 <= self.node_count <= 2000:
+            raise ValueError("node_count must be in [1, 2000]")
         if not isfinite(self.wall_u_value_w_m2_k) or self.wall_u_value_w_m2_k < 0:
             raise ValueError("wall_u_value_w_m2_k must be finite and >= 0")
         for name in (

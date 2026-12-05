@@ -1,14 +1,14 @@
-"""Transient one-dimensional packed-bed sand thermal storage model.
+"""Transient 1D packed-bed sand thermal storage screening model.
 
-The model is a transparent Schumann-style screening model: air flows axially
-through a packed bed and exchanges sensible heat with N solid nodes. It is
-not a vessel, refractory, pressure-vessel or certified plant design tool.
+Air is treated as quasi-steady plug flow through axial solid nodes during each
+time step. Solid nodes store energy dynamically. This is a reduced Schumann-
+style model, not a certified plant, vessel or safety design calculation.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from math import exp, isfinite, pi
-from collections.abc import Sequence
 
 
 @dataclass(frozen=True)
@@ -25,18 +25,27 @@ class SandMaterialPreset:
 
 SAND_MATERIAL_PRESETS = {
     "pool_filter_0_4_0_8": SandMaterialPreset(
-        "pool_filter_0_4_0_8", "Pool filter quartz sand 0.4–0.8 mm",
-        0.0006, 2650.0, 0.84,
+        "pool_filter_0_4_0_8",
+        "Pool filter quartz sand 0.4–0.8 mm",
+        0.0006,
+        2650.0,
+        0.84,
         "Median grain size and heat capacity are screening assumptions, not a batch certificate.",
     ),
     "coarse_silica_0_8_2": SandMaterialPreset(
-        "coarse_silica_0_8_2", "Coarse silica sand 0.8–2.0 mm",
-        0.0014, 2650.0, 0.84,
+        "coarse_silica_0_8_2",
+        "Coarse silica sand 0.8–2.0 mm",
+        0.0014,
+        2650.0,
+        0.84,
         "Representative diameter; actual grading and thermal properties vary by supplier.",
     ),
     "silica_grit_2_5": SandMaterialPreset(
-        "silica_grit_2_5", "Silica grit 2–5 mm",
-        0.0035, 2650.0, 0.84,
+        "silica_grit_2_5",
+        "Silica grit 2–5 mm",
+        0.0035,
+        2650.0,
+        0.84,
         "Representative diameter; actual grading and thermal properties vary by supplier.",
     ),
 }
@@ -61,7 +70,9 @@ class SandBedSpec:
     specific_heat_kj_kg_k: float = 0.84
     void_fraction: float = 0.40
     node_count: int = 20
-    air_solid_heat_transfer_w_m2_k: float = 35.0
+    # None selects the Wakao-style packed-bed Nusselt correlation.
+    air_solid_heat_transfer_w_m2_k: float | None = None
+    air_thermal_conductivity_w_m_k: float = 0.026
     wall_u_value_w_m2_k: float = 0.20
     ambient_temperature_c: float = 20.0
     initial_temperature_c: float = 20.0
@@ -73,15 +84,24 @@ class SandBedSpec:
 
     def validate(self) -> None:
         positive = (
-            "sand_mass_kg", "bed_height_m", "particle_diameter_m",
-            "particle_density_kg_m3", "specific_heat_kj_kg_k",
-            "air_solid_heat_transfer_w_m2_k", "air_density_kg_m3",
-            "air_specific_heat_j_kg_k", "air_dynamic_viscosity_pa_s",
+            "sand_mass_kg",
+            "bed_height_m",
+            "particle_diameter_m",
+            "particle_density_kg_m3",
+            "specific_heat_kj_kg_k",
+            "air_thermal_conductivity_w_m_k",
+            "air_density_kg_m3",
+            "air_specific_heat_j_kg_k",
+            "air_dynamic_viscosity_pa_s",
         )
         for name in positive:
             value = getattr(self, name)
             if not isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be finite and > 0")
+        if self.air_solid_heat_transfer_w_m2_k is not None:
+            value = self.air_solid_heat_transfer_w_m2_k
+            if not isfinite(value) or value <= 0:
+                raise ValueError("air_solid_heat_transfer_w_m2_k must be > 0 or None")
         if not 0 < self.void_fraction < 1:
             raise ValueError("void_fraction must be in (0, 1)")
         if not isinstance(self.node_count, int) or not 1 <= self.node_count <= 500:
@@ -89,7 +109,8 @@ class SandBedSpec:
         if not isfinite(self.wall_u_value_w_m2_k) or self.wall_u_value_w_m2_k < 0:
             raise ValueError("wall_u_value_w_m2_k must be finite and >= 0")
         for name in (
-            "ambient_temperature_c", "initial_temperature_c",
+            "ambient_temperature_c",
+            "initial_temperature_c",
             "maximum_solid_temperature_c",
         ):
             if not isfinite(getattr(self, name)):
@@ -168,10 +189,42 @@ class SandBedSimulation:
     warnings: tuple[str, ...]
 
 
-def ergun_pressure_drop_pa(
+def air_solid_heat_transfer_coefficient_w_m2_k(
     mass_flow_kg_s: float,
     spec: SandBedSpec,
 ) -> float:
+    """Estimate particle convection using Nu = 2 + 1.1 Re^0.6 Pr^(1/3).
+
+    Uses superficial velocity and constant air properties. The correlation is
+    an engineering estimate; it does not account for particle shape, radiation,
+    channeling or temperature-dependent gas properties.
+    """
+    spec.validate()
+    if not isfinite(mass_flow_kg_s) or mass_flow_kg_s < 0:
+        raise ValueError("mass_flow_kg_s must be finite and >= 0")
+    if spec.air_solid_heat_transfer_w_m2_k is not None:
+        return spec.air_solid_heat_transfer_w_m2_k
+    if mass_flow_kg_s == 0:
+        return 0.0
+    superficial_velocity = mass_flow_kg_s / (
+        spec.air_density_kg_m3 * spec.cross_section_area_m2
+    )
+    reynolds = (
+        spec.air_density_kg_m3
+        * superficial_velocity
+        * spec.particle_diameter_m
+        / spec.air_dynamic_viscosity_pa_s
+    )
+    prandtl = (
+        spec.air_specific_heat_j_kg_k
+        * spec.air_dynamic_viscosity_pa_s
+        / spec.air_thermal_conductivity_w_m_k
+    )
+    nusselt = 2.0 + 1.1 * reynolds**0.6 * prandtl ** (1.0 / 3.0)
+    return nusselt * spec.air_thermal_conductivity_w_m_k / spec.particle_diameter_m
+
+
+def ergun_pressure_drop_pa(mass_flow_kg_s: float, spec: SandBedSpec) -> float:
     """Estimate packed-bed pressure drop using the Ergun equation."""
     spec.validate()
     if not isfinite(mass_flow_kg_s) or mass_flow_kg_s < 0:
@@ -201,13 +254,13 @@ def simulate_sand_bed(
     *,
     timestep_hours: float = 1.0,
     ambient_temperature_c: Sequence[float] | None = None,
+    flow_direction: Sequence[int] | None = None,
 ) -> SandBedSimulation:
-    """Simulate air/solid heat exchange through a packed bed.
+    """Simulate charging/discharging through a packed bed.
 
-    Positive air_heat_to_solid means the air charges the sand; negative means
-    the sand heats the air. Air traverses the axial nodes in a fixed direction.
-    The model uses constant material properties and a per-node effectiveness
-    heat-exchange approximation, plus first-order external wall losses.
+    Positive heat transfer charges the sand. Negative transfer means the sand
+    heats the air. Direction +1 enters axial node 0; -1 enters the last node.
+    Air is quasi-steady within a step; solid temperatures evolve dynamically.
     """
     spec.validate()
     n = len(inlet_air_temperature_c)
@@ -219,17 +272,18 @@ def simulate_sand_bed(
         ambient_temperature_c = [spec.ambient_temperature_c] * n
     if len(ambient_temperature_c) != n:
         raise ValueError("ambient_temperature_c must match the input series")
+    if flow_direction is None:
+        flow_direction = [1] * n
+    if len(flow_direction) != n or any(direction not in (-1, 1) for direction in flow_direction):
+        raise ValueError("flow_direction must contain one +1 or -1 value per step")
 
     node_mass = spec.sand_mass_kg / spec.node_count
     node_capacity_kwh_per_k = (
         node_mass * spec.specific_heat_kj_kg_k / 3600.0
     )
-    solid_volume_per_node_m3 = (
-        node_mass / spec.particle_density_kg_m3
-    )
-    particle_area_per_node_m2 = 6.0 * solid_volume_per_node_m3 / spec.particle_diameter_m
-    ua_air_w_k = (
-        spec.air_solid_heat_transfer_w_m2_k * particle_area_per_node_m2
+    solid_volume_per_node_m3 = node_mass / spec.particle_density_kg_m3
+    particle_area_per_node_m2 = (
+        6.0 * solid_volume_per_node_m3 / spec.particle_diameter_m
     )
     wall_area_per_node_m2 = spec.external_area_m2 / spec.node_count
     ua_wall_w_k = spec.wall_u_value_w_m2_k * wall_area_per_node_m2
@@ -237,8 +291,8 @@ def simulate_sand_bed(
     solid = [spec.initial_temperature_c] * spec.node_count
     rows: list[SandBedStep] = []
 
-    for index, (inlet, flow, ambient) in enumerate(zip(
-        inlet_air_temperature_c, air_mass_flow_kg_s, ambient_temperature_c
+    for index, (inlet, flow, ambient, direction) in enumerate(zip(
+        inlet_air_temperature_c, air_mass_flow_kg_s, ambient_temperature_c, flow_direction
     )):
         inlet = float(inlet)
         flow = float(flow)
@@ -254,15 +308,22 @@ def simulate_sand_bed(
         )
         air_temperature = inlet
         wall_loss_kwh = 0.0
-        next_solid = []
+        next_solid = solid.copy()
         if flow > 0:
             air_capacity_rate_w_k = flow * spec.air_specific_heat_j_kg_k
+            h = air_solid_heat_transfer_coefficient_w_m2_k(flow, spec)
+            ua_air_w_k = h * particle_area_per_node_m2
             effectiveness = 1.0 - exp(-ua_air_w_k / air_capacity_rate_w_k)
+            node_indices = range(spec.node_count) if direction == 1 else range(
+                spec.node_count - 1, -1, -1
+            )
         else:
             air_capacity_rate_w_k = 0.0
             effectiveness = 0.0
+            node_indices = range(spec.node_count)
 
-        for temperature in solid:
+        for node_index in node_indices:
+            temperature = solid[node_index]
             if flow > 0:
                 heat_w = (
                     air_capacity_rate_w_k
@@ -274,10 +335,20 @@ def simulate_sand_bed(
             else:
                 heat_kwh = 0.0
             temperature_after_air = temperature + heat_kwh / node_capacity_kwh_per_k
-            wall_loss_w = ua_wall_w_k * (temperature_after_air - ambient)
-            wall_kwh = wall_loss_w * dt_seconds / 3_600_000.0
-            temperature_after_wall = temperature_after_air - wall_kwh / node_capacity_kwh_per_k
-            next_solid.append(temperature_after_wall)
+
+            # Exact first-order wall cooling avoids explicit-Euler overshoot.
+            wall_exponent = (
+                ua_wall_w_k * dt_seconds
+                / (node_capacity_kwh_per_k * 3_600_000.0)
+            )
+            temperature_after_wall = ambient + (
+                temperature_after_air - ambient
+            ) * exp(-wall_exponent)
+            wall_kwh = (
+                (temperature_after_air - temperature_after_wall)
+                * node_capacity_kwh_per_k
+            )
+            next_solid[node_index] = temperature_after_wall
             wall_loss_kwh += wall_kwh
 
         solid = next_solid
@@ -286,7 +357,6 @@ def simulate_sand_bed(
             for temperature in solid
         )
         storage_change = stored_after - stored_before
-        # The air-side enthalpy change independently checks the sum of node transfers.
         air_heat_from_inlet_kwh = (
             flow * spec.air_specific_heat_j_kg_k
             * (inlet - air_temperature) * dt_seconds / 3_600_000.0

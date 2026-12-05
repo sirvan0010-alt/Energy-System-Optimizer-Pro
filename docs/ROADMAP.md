@@ -48,7 +48,8 @@ External engines are reference/golden-data sources first, not default runtime de
 - [x] Verify source-hour labels, monthly source-year switches, 8,760-hour non-leap chronology and signed irradiance-offset semantics; add offline parser and full-fixture SHA tests
 - [x] Run diagnostic pvlib/SAM PVWatts comparison on identical archived ERA5 TMY, orientation, system inputs and interval data
 - [ ] Explain residual ~2% annual difference and hourly peak errors; define independent acceptance tolerances
-- [ ] Compare ESO PV output against independent engine and analytical cases
+- [x] Add first analytical PV checks: horizontal-plane POA/GHI identity and zero-irradiance night/NOCT behavior
+- [ ] Expand analytical PV cases and compare ESO output against independent engine and measured data
 - [x] Calibrated diagnostic SAM-vs-ESO battery SOC comparison (not independent validation)
 - [ ] Repeat battery comparison with independent datasheet efficiencies, multiple C-rates, SOC windows, temperatures and random dispatch
 - [ ] Add battery energy-flow and storage-state reference comparisons independent of SAM calibration

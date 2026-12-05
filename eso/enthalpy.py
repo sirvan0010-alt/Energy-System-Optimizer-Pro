@@ -7,8 +7,8 @@ quartz proxy model, with the provenance kept attached to every point.
 from __future__ import annotations
 
 from bisect import bisect_left
-from itertools import pairwise
 from dataclasses import dataclass
+from itertools import pairwise
 from math import isfinite
 
 QUARTZ_MOLAR_MASS_KG_MOL = 0.0600843

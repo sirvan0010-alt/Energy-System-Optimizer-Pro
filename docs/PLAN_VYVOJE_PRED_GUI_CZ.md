@@ -91,7 +91,8 @@
 
 - [x] Základní souhrnný součinitel prostupu tepla stěnou.
 - [x] Přidán samostatný ustálený radiální model vícevrstvé válcové izolace s vedením v jednotlivých vrstvách a vnější konvekcí.
-- [ ] Doplnit teplotně závislou vodivost vrstev, kontaktní odpory, tepelné mosty, víko/dno a přechodovou tepelnou kapacitu stěny.
+- [x] Vícevrstvá izolace podporuje konstantní i zdrojově označené teplotně závislé křivky vodivosti vrstev.
+- [ ] Doplnit kontaktní odpory, tepelné mosty, víko/dno, vnější sálání a přechodovou tepelnou kapacitu stěny.
 - [x] Napojen radiální odpor lože vypočtený z λ_eff(T) na vícevrstvou izolaci ve steady-state válcovém modelu.
 - [ ] Přechodová vazba na uzlový model v čase.
 - [ ] Vedení přes plášť, víko, dno, podpěry a tepelné mosty.

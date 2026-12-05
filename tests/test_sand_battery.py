@@ -189,3 +189,49 @@ def test_low_reynolds_extrapolation_is_reported_to_user():
     assert particle_reynolds_number(0.05, spec) < 15
     result = simulate_sand_bed([300], [0.05], spec, timestep_hours=0.1)
     assert any("outside" in warning for warning in result.warnings)
+
+
+
+def test_coarse_timestep_air_exchange_cannot_overshoot_inlet_temperature():
+    spec = SandBedSpec(
+        sand_mass_kg=100,
+        bed_height_m=1,
+        node_count=1,
+        initial_temperature_c=20,
+        maximum_solid_temperature_c=600,
+        wall_u_value_w_m2_k=0,
+        air_solid_heat_transfer_w_m2_k=500,
+    )
+    result = simulate_sand_bed(
+        [500],
+        [0.1],
+        spec,
+        timestep_hours=1.0,
+    )
+    step = result.steps[0]
+    assert 20 <= step.solid_temperatures_c[0] <= 500
+    assert 20 <= step.air_outlet_temperature_c <= 500
+    assert abs(step.energy_balance_residual_kwh) < 1e-9
+
+
+def test_coarse_timestep_discharge_cannot_cool_sand_below_inlet_temperature():
+    spec = SandBedSpec(
+        sand_mass_kg=100,
+        bed_height_m=1,
+        node_count=1,
+        initial_temperature_c=500,
+        maximum_solid_temperature_c=600,
+        wall_u_value_w_m2_k=0,
+        air_solid_heat_transfer_w_m2_k=500,
+    )
+    result = simulate_sand_bed(
+        [20],
+        [0.1],
+        spec,
+        timestep_hours=1.0,
+        flow_direction=[-1],
+    )
+    step = result.steps[0]
+    assert 20 <= step.solid_temperatures_c[0] <= 500
+    assert 20 <= step.air_outlet_temperature_c <= 500
+    assert abs(step.energy_balance_residual_kwh) < 1e-9

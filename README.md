@@ -73,6 +73,7 @@ The first prototype uses Python and deliberately transparent calculations. PyPSA
 - [Roadmap](docs/ROADMAP.md)
 - [Technology catalog data policy](docs/TECHNOLOGY_CATALOG.md)
 - [Thermal technology and component catalog](docs/THERMAL_TECHNOLOGY_CATALOG.md)
+- [Wind generation model and simulator](docs/WIND_GENERATION_MODEL.md)
 - [Automation planner](docs/AUTOMATION_PLANNER.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Getting started (developer prototype)](docs/GETTING_STARTED.md)

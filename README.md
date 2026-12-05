@@ -42,7 +42,7 @@ The engine must size the combination and test chronological multi-year weather, 
 
 ## Planned technology coverage
 
-- Generation: PV, solar thermal, small wind, micro-hydro where a real resource exists, sustainable biomass/biogas CHP and grid import/export.
+- Generation: PV, small wind, micro-hydro where a real resource exists, sustainable biomass heat and grid import/export. Cogeneration and solar-thermal collectors are out of scope.
 - Electrical storage: LFP/Li-ion, sodium-ion and other technologies when validated data is available.
 - Thermal storage: hot-water tanks, building thermal mass, phase-change storage and high-temperature/sand storage.
 - Long-duration storage: seasonal thermal storage and other validated options with all conversion losses represented.

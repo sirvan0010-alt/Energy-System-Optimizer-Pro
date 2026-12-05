@@ -166,8 +166,8 @@ These items are not claimed as fixed:
 
 Remediation branch: `fix/sand-battery-audit-remediation`
 
-Current head: `2f7fbb7547baade450bff3377028bf57f9357e02`
+Code head with all implemented remediations: `989372169913d757c18aabc04367c2fb18253ee5`
 
-GitHub Actions: **112 tests passed; Ruff lint passed**.
+GitHub Actions on that code head: **112 tests passed; Ruff lint passed**. Subsequent commits only update audit and terminology documentation.
 
 This verifies software regression cases only. It is not experimental validation, equipment qualification, a safety assessment or construction approval.

@@ -88,3 +88,12 @@ def test_contract_accepts_negative_market_prices_as_explicit_inputs():
     ).normalized()
     assert normalized["price"].min() == pytest.approx(-0.15)
     assert normalized["grid_export_price"].min() == pytest.approx(-0.05)
+
+
+
+def test_contract_rejects_heat_pump_rating_without_cop_profile():
+    with pytest.raises(ValueError, match="requires heat_pump_cop"):
+        make_input(
+            heat_demand_kw=np.full(8760, 1.0),
+            heat_pump_max_thermal_kw=3.0,
+        ).normalized()

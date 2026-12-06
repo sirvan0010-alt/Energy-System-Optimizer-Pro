@@ -8,13 +8,13 @@ from eso.water_tank_stratified import (
 
 def _spec(**overrides):
     values = {
-        volume_litres=600,
-        node_count=3,
-        minimum_temperature_c=20,
-        maximum_temperature_c=80,
-        initial_node_temperatures_c=(35, 50, 65),
-        node_ambient_ua_w_k=(1.0, 1.0, 1.5),
-        inter_node_conductance_w_k=5.0,
+        "volume_litres": 600,
+        "node_count": 3,
+        "minimum_temperature_c": 20,
+        "maximum_temperature_c": 80,
+        "initial_node_temperatures_c": (35, 50, 65),
+        "node_ambient_ua_w_k": (1.0, 1.0, 1.5),
+        "inter_node_conductance_w_k": 5.0,
     }
     values.update(overrides)
     return StratifiedWaterTankSpec(**values)
@@ -35,7 +35,7 @@ def test_stratified_tank_preserves_vertical_temperature_order_without_flow():
 
 def test_inversion_mixing_restores_stable_order_and_conserves_energy():
     spec = _spec(initial_node_temperatures_c=(65, 35, 50), node_ambient_ua_w_k=(0, 0, 0),
-                 inter_node_conductance_w_k=0)
+                 "inter_node_conductance_w_k": 0)
     result = simulate_stratified_water_tank(
         charge_power_kw_th=((0, 0, 0),),
         discharge_power_kw_th=((0, 0, 0),),
@@ -50,7 +50,7 @@ def test_inversion_mixing_restores_stable_order_and_conserves_energy():
 
 def test_node_charge_and_discharge_obey_temperature_limits_and_report_shortfall():
     spec = _spec(initial_node_temperatures_c=(20, 50, 80), node_ambient_ua_w_k=(0, 0, 0),
-                 inter_node_conductance_w_k=0)
+                 "inter_node_conductance_w_k": 0)
     result = simulate_stratified_water_tank(
         charge_power_kw_th=((20, 0, 0),),
         discharge_power_kw_th=((0, 0, 20),),

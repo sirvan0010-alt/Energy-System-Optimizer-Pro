@@ -282,3 +282,48 @@ def estimate_water_tank_cooldown(
         ambient_temperature_c=design.ambient_temperature_c,
         standing_loss_coefficient_w_k=ua,
     )
+
+
+
+def create_stratified_water_tank_spec_from_insulation(
+    design: WaterTankInsulationDesign,
+    *,
+    node_count: int,
+    initial_node_temperatures_c: tuple[float, ...],
+    minimum_temperature_c: float,
+    maximum_temperature_c: float,
+    inter_node_conductance_w_k: float = 0.0,
+    water_density_kg_m3: float = 1000.0,
+    specific_heat_kj_kg_k: float = 4.186,
+):
+    """Build a stratified tank spec using geometry-derived node UA values.
+
+    The side-wall UA is distributed equally across equal-volume nodes. Top
+    and bottom end-cap UA are assigned to the uppermost and lowest node.
+    This maps steady insulation geometry into the transient multi-node model.
+    """
+    from .water_tank_stratified import StratifiedWaterTankSpec
+
+    if node_count < 2:
+        raise ValueError("node_count must be >= 2")
+    if len(initial_node_temperatures_c) != node_count:
+        raise ValueError("Initial temperature count must equal node_count")
+    losses = calculate_water_tank_insulation_loss(design)
+    delta_t = design.water_temperature_c - design.ambient_temperature_c
+    side_ua = losses.side_heat_loss_w / delta_t
+    top_ua = losses.top_heat_loss_w / delta_t
+    bottom_ua = losses.bottom_heat_loss_w / delta_t
+    node_ua = [side_ua / node_count] * node_count
+    node_ua[0] += bottom_ua
+    node_ua[-1] += top_ua
+    return StratifiedWaterTankSpec(
+        volume_litres=design.volume_litres,
+        node_count=node_count,
+        minimum_temperature_c=minimum_temperature_c,
+        maximum_temperature_c=maximum_temperature_c,
+        initial_node_temperatures_c=initial_node_temperatures_c,
+        water_density_kg_m3=water_density_kg_m3,
+        specific_heat_kj_kg_k=specific_heat_kj_kg_k,
+        node_ambient_ua_w_k=tuple(node_ua),
+        inter_node_conductance_w_k=inter_node_conductance_w_k,
+    )

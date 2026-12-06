@@ -48,6 +48,7 @@ def _input(heaters, *, dc_pv=None, price=None, pv_dc_to_ac_efficiency=None, pv_i
 
 def test_dc_pv_heater_uses_separate_dc_profile_and_injects_heat_at_selected_node():
     pytest.importorskip("oemof")
+    pytest.importorskip("pyomo")
     n = 8760
     hours = np.arange(n) % 24
     dc_pv = np.where((hours >= 10) & (hours < 16), 1.5, 0.0)

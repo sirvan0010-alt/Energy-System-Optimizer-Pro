@@ -68,3 +68,20 @@ Návrhář vrací tři varianty:
 - **Energeticky výhodná** — větší kapacita; při zjednodušené geometrii vychází nižší relativní ztráta na jednotku kapacity.
 
 Poslední označení neznamená vyšší účinnost přeměny ani potvrzenou ekonomickou výhodnost. Výpočty stále používají screeningové předpoklady (např. cp, sypnou hustotu, využitelný podíl a U izolace), které musí být nahrazeny daty konkrétního materiálu a konstrukce.
+
+
+## Stav připravenosti modelů
+
+`eso/technology_readiness.py` je strojově čitelný registr toho, co je skutečně implementováno a co je připojeno do projektového screeningu. Rozlišuje:
+- model dostupný a připojený do ročního screeningu;
+- samostatný model, který ještě není propojen do celého projektu;
+- předběžný model s otevřenou fyzikální validací;
+- částečný model;
+- chybějící model;
+- pouze koncepční evidenci bez řídicí implementace.
+
+Průvodce zobrazuje tento registr přímo v aplikaci. Nezaměňuje existenci samostatného modulu za plnou integraci ani negeneruje výsledek pro chybějící model. Registr musí být aktualizován spolu s každou významnou integrací.
+
+## Import a přenos projektu
+
+Projekt lze exportovat do JSON a znovu načíst. Při načtení se kontroluje verze schématu a úplnost/typy vstupů; uživatel musí znovu potvrdit, že hodnoty odpovídají aktuálnímu objektu. Importovaný soubor není automaticky považován za nově změřená data.

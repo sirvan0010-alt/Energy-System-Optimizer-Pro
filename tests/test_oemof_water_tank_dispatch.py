@@ -74,6 +74,7 @@ def test_water_tank_contract_rejects_unstable_initial_profile():
 
 def test_8760h_water_tank_dispatch_matches_stratified_physical_replay():
     pytest.importorskip("oemof")
+    pytest.importorskip("pyomo")
     result = optimize_annual_dispatch(
         _dispatch_input(water_tank=_tank_spec())
     )

@@ -70,7 +70,7 @@ def _parse_timestamp(value: Any, index: int) -> datetime:
         raise ValueError(f"Invalid PVGIS timestamp[{index}]: {value!r}") from exc
     # PVGIS documents TMY source timestamps in UTC; naive strings are UTC labels.
     return (parsed.replace(tzinfo=UTC) if parsed.tzinfo is None
-            else parsed.astimezone(timezone.utc))
+            else parsed.astimezone(UTC))
 
 
 def _numeric_series(
@@ -196,7 +196,7 @@ def parse_pvgis_tmy(payload: Mapping[str, Any], *, expected_hours: int = 8760) -
                 if source_times[first_index].year != year:
                     raise ValueError(f"source_years metadata does not match timestamps for {month}")
 
-    canonical_start = datetime(2001, 1, 1, tzinfo=timezone.utc)
+    canonical_start = datetime(2001, 1, 1, tzinfo=UTC)
     canonical_times = tuple(canonical_start + timedelta(hours=i) for i in range(expected_hours))
     return PvgisTmy(
         source_timestamps_utc=source_times, tmy_timestamps_utc=canonical_times, **parsed,

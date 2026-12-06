@@ -6,7 +6,7 @@ both methods can be compared independently.
 """
 from __future__ import annotations
 
-from math import exp, isfinite, log
+from math import exp, expm1, isfinite, log
 
 from .heat_exchanger import HeatExchangerResult
 
@@ -68,7 +68,7 @@ def calculate_ntu_heat_exchanger(
             effectiveness = (1.0 - e) / (1.0 - cr * e)
     else:
         effectiveness = (
-            -__import__("math").expm1(-ntu * (1.0 + cr))
+            -expm1(-ntu * (1.0 + cr))
             / (1.0 + cr)
         )
 

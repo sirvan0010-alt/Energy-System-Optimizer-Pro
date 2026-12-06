@@ -11,8 +11,8 @@ at the AC terminals. Battery stored energy is the internal DC-side state.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from itertools import pairwise
 from dataclasses import dataclass
+from itertools import pairwise
 from math import exp, isfinite
 
 from .storage import BatterySpec

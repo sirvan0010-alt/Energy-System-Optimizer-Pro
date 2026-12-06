@@ -44,6 +44,8 @@ def test_surplus_pv_is_exported_without_simultaneous_grid_import():
     pv[100:104] = 1.2
     pytest.importorskip("oemof")
     pytest.importorskip("pyomo")
+    pytest.importorskip("oemof")
+    pytest.importorskip("pyomo")
     result = optimize_annual_dispatch(
         _inputs(
             pv_available_kw=pv,
@@ -63,6 +65,8 @@ def test_export_limit_is_respected_and_unexportable_pv_is_curtailed():
     n = 8760
     pv = np.zeros(n)
     pv[20:22] = 2.0
+    pytest.importorskip("oemof")
+    pytest.importorskip("pyomo")
     result = optimize_annual_dispatch(
         _inputs(
             pv_available_kw=pv,

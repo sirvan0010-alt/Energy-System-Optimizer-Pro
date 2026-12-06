@@ -195,10 +195,11 @@
 - [x] Písková baterie je napojena na společný dotazník včetně účelu, nabíjecího zdroje/výkonu, materiálové předvolby, autonomie a způsobu předávání tepla.
 - [x] Průvodce převádí odpovědi do `ProjectConfig`; starší tříhodnotový výběr technologií nepřepisuje ztrátově pět uživatelských režimů, protože priorita a instalovaný stav jsou uloženy samostatně.
 - [x] Přidán explicitní souhlas s potvrzením výchozích údajů; bez něj zůstávají výchozí hodnoty označeny jako ilustrativní.
-- [x] Přidán export celého projektového modelu do JSON.
+- [x] Přidán export i opětovné načtení celého projektového zadání přes JSON; import ověřuje verzi a schéma a vyžaduje nové potvrzení vstupů.
+- [x] Přidán registr připravenosti technologií, který rozlišuje samostatný model, skutečné napojení, předběžný model a chybějící model.
 - [x] Přidán volitelný roční screening nad podporovanou částí konfigurace; UI výslovně uvádí, že nejde o hodinovou simulaci.
 - [x] Přidány testy adaptéru a provenance.
-- [ ] Trvalá persistence/načtení projektu, import faktur a technických listů, automatické třívariantní návrhy a úplná orchestraci fyzikálních modelů zůstávají otevřené.
+- [ ] Automatické třívariantní návrhy pro ostatní technologie, trvalá databázová persistence, import faktur/technických listů a úplná orchestraci fyzikálních modelů zůstávají otevřené.
 
 ## 1.11 Kritéria dokončení bodu 1
 

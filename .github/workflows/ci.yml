@@ -107,3 +107,24 @@ jobs:
           if (-not (Test-Path "dist/ESO-Package-Smoke/ESO-Package-Smoke.exe")) {
             throw "PyInstaller did not create the expected executable."
           }
+
+      - name: Run packaged application with isolated Python environment
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "dist/ESO-Package-Smoke/ESO-Package-Smoke.exe"
+          $oldPath = $env:PATH
+          $oldQtPlatform = $env:QT_QPA_PLATFORM
+          try {
+            Remove-Item Env:PYTHONHOME -ErrorAction SilentlyContinue
+            Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue
+            $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+            $env:QT_QPA_PLATFORM = "offscreen"
+            & $exe --smoke-test
+            if ($LASTEXITCODE -ne 0) {
+              throw "Packaged application exited with code $LASTEXITCODE."
+            }
+          }
+          finally {
+            $env:PATH = $oldPath
+            $env:QT_QPA_PLATFORM = $oldQtPlatform
+          }

@@ -108,6 +108,8 @@ class DispatchInput:
     grid_import_limit_kw: float
     grid_import_price_per_kwh: Sequence[float]
     wind_available_kw: Sequence[float] | None = None
+    grid_export_limit_kw: float = 0.0
+    grid_export_price_per_kwh: Sequence[float] | None = None
     heat_demand_kw: Sequence[float] | None = None
     heat_pump_cop: Sequence[float] | None = None
     battery: BatteryOptimizationSpec | None = None
@@ -129,6 +131,12 @@ class DispatchInput:
             raise ValueError("timestamps must have a continuous one-hour interval")
         if not isfinite(self.grid_import_limit_kw) or self.grid_import_limit_kw <= 0:
             raise ValueError("grid_import_limit_kw must be finite and > 0")
+        if not isfinite(self.grid_export_limit_kw) or self.grid_export_limit_kw < 0:
+            raise ValueError("grid_export_limit_kw must be finite and >= 0")
+        if self.grid_export_limit_kw > 0 and self.grid_export_price_per_kwh is None:
+            raise ValueError("grid_export_price_per_kwh is required when export is enabled")
+        if self.grid_export_price_per_kwh is not None and self.grid_export_limit_kw <= 0:
+            raise ValueError("grid_export_limit_kw must be > 0 when an export price is supplied")
 
         electric = _series("electric_demand_kw", self.electric_demand_kw, n)
         pv = _series("pv_available_kw", self.pv_available_kw, n)
@@ -137,6 +145,10 @@ class DispatchInput:
             if self.wind_available_kw is not None else np.zeros(n, dtype=float)
         )
         price = _series("grid_import_price_per_kwh", self.grid_import_price_per_kwh, n)
+        export_price = (
+            _series("grid_export_price_per_kwh", self.grid_export_price_per_kwh, n)
+            if self.grid_export_price_per_kwh is not None else None
+        )
         if self.heat_demand_kw is None and self.heat_pump_cop is not None:
             raise ValueError("heat_pump_cop cannot be supplied without heat_demand_kw")
         if self.heat_demand_kw is not None and self.heat_pump_cop is None and self.water_tank is None:
@@ -175,6 +187,8 @@ class DispatchInput:
             "heat": heat,
             "cop": cop,
             "grid_limit": float(self.grid_import_limit_kw),
+            "grid_export_limit": float(self.grid_export_limit_kw),
+            "grid_export_price": export_price,
             "battery": battery,
             "water_tank": water_tank,
             "pv_dc": dc_pv,
@@ -188,6 +202,9 @@ class DispatchResult:
     pv_used_kw: np.ndarray
     wind_used_kw: np.ndarray
     grid_import_kw: np.ndarray
+    grid_export_kw: np.ndarray
+    pv_curtailment_kw: np.ndarray
+    wind_curtailment_kw: np.ndarray
     electric_demand_kw: np.ndarray
     heat_pump_electric_kw: np.ndarray
     heat_delivered_kw: np.ndarray
@@ -343,6 +360,15 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 variable_costs=price,
             )},
         )
+        grid_export = None
+        if data["grid_export_limit"] > 0:
+            grid_export = solph.components.Sink(
+                label="grid_export",
+                inputs={electricity_bus: solph.Flow(
+                    nominal_capacity=float(data["grid_export_limit"]),
+                    variable_costs=-data["grid_export_price"],
+                )},
+            )
         electric_capacity_kw = max(float(np.max(electric)), 1e-12)
         electric_profile = electric / electric_capacity_kw
         electric_load = solph.components.Sink(
@@ -362,6 +388,8 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             )},
         )
         nodes.extend((pv, wind_source, grid, electric_load))
+        if grid_export is not None:
+            nodes.append(grid_export)
         heat_bus = None
         hp = None
         heat_load = None
@@ -469,6 +497,19 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 heater_inputs_by_node=heater_inputs_by_node,
             )
 
+        if grid_export is not None:
+            model.GridImportMode = po.Var(model.TIMESTEPS, domain=po.Binary)
+            model.GridImportExclusive = po.Constraint(
+                model.TIMESTEPS,
+                rule=lambda m, t: m.flow[(grid, electricity_bus), t]
+                <= float(data["grid_limit"]) * m.GridImportMode[t],
+            )
+            model.GridExportExclusive = po.Constraint(
+                model.TIMESTEPS,
+                rule=lambda m, t: m.flow[(electricity_bus, grid_export), t]
+                <= float(data["grid_export_limit"]) * (1 - m.GridImportMode[t]),
+            )
+
         if battery_spec is not None:
             battery = battery_spec.battery
             model.BatteryStoredEnergy = po.Var(
@@ -553,6 +594,9 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         pv_used = flow("pv", "electricity")
         wind_used = flow("wind", "electricity")
         grid_import = flow("grid", "electricity")
+        grid_export_kw = (
+            flow("electricity", "grid_export") if grid_export is not None else np.zeros(n)
+        )
         electric_load_result = flow("electricity", "electric_load")
         hp_electric = np.zeros(n, dtype=float)
         heat_delivered = np.zeros(n, dtype=float)
@@ -643,7 +687,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 and profile_error <= tolerance
             ):
                 final = (
-                    pv_used, grid_import, electric_load_result, hp_electric,
+                    pv_used, grid_import, grid_export_kw, electric_load_result, hp_electric,
                     heat_delivered, max_heat_residual, battery_charge_kw,
                     battery_discharge_kw, battery_soc, water_tank_replay,
                     heater_power, heater_heat, dc_pv_used,
@@ -662,7 +706,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             # Battery-free dispatch uses the same result contract without a
             # lifecycle replay or battery state variables.
             final = (
-                pv_used, grid_import, electric_load_result, hp_electric,
+                pv_used, grid_import, grid_export_kw, electric_load_result, hp_electric,
                 heat_delivered, max_heat_residual, None, None, None,
                 water_tank_replay, heater_power, heater_heat, dc_pv_used,
             )
@@ -672,7 +716,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         raise RuntimeError("Dispatch optimization did not produce a feasible solution")
 
     (
-        pv_used, grid_import, electric_load_result, hp_electric,
+        pv_used, grid_import, grid_export_kw, electric_load_result, hp_electric,
         heat_delivered, max_heat_residual, battery_charge_kw,
         battery_discharge_kw, battery_soc, water_tank_replay,
         heater_power, heater_heat, dc_pv_used,
@@ -682,6 +726,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         + (battery_discharge_kw if battery_discharge_kw is not None else 0.0)
         - electric_load_result - hp_electric
         - (battery_charge_kw if battery_charge_kw is not None else 0.0)
+        - grid_export_kw
         - sum(heater_power[:, i] for i, heater in enumerate(heater_specs) if heater.supply_type == "AC_GRID")
     )
     max_electric_residual = float(np.max(np.abs(electric_residual)))
@@ -766,6 +811,9 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         pv_used_kw=pv_used,
         wind_used_kw=wind_used,
         grid_import_kw=grid_import,
+        grid_export_kw=grid_export_kw,
+        pv_curtailment_kw=np.maximum(pv_available - pv_used, 0.0),
+        wind_curtailment_kw=np.maximum(wind_available - wind_used, 0.0),
         electric_demand_kw=electric_load_result,
         heat_pump_electric_kw=hp_electric,
         heat_delivered_kw=heat_delivered,

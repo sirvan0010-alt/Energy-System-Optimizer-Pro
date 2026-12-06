@@ -39,15 +39,15 @@ Po optimalizaci kontroluje elektrickou a tepelnou bilanci v každém kroku, limi
 V této verzi nejsou optimalizovány:
 - export do sítě a omezení přetoků,
 - písková baterie jako optimalizované tepelné úložiště,
+- export do sítě a omezení přetoků,
 - flexibilní nabíjení elektromobilu (EV),
-- omezení výkonu a teploty baterie,
 - dynamika budovy a komfort,
-- hydraulika, průtoky a teplotní uzly,
-- odmrazování a výrobní mapy TČ,
-- degradace, CAPEX, výměny zařízení a víceletá ekonomika,
+- hydraulika, průtoky a potrubní ztráty vodní nádrže,
+- výrobní mapy TČ, odmrazování a pomocná spotřeba,
+- CAPEX, sizing a víceletá ekonomika výměn zařízení,
 - nejistota počasí ani rolling-horizon řízení.
 
-Tyto funkce se nesmějí nahrazovat skrytými konstantami nebo zjednodušením fyzikálních modelů. Budou přidávány po samostatných datových kontraktech a ověřených testech.
+Elektrická baterie již má v dispatch výkonové limity, teplotní derating a iterovaný replay degradace; vodní nádrž má víceuzlové teplotní stavy, hodinové limity a fyzikální replay. Tepelné čerpadlo zatím používá explicitní hodinovou COP řadu, nikoli automaticky načtenou výrobní mapu. Tyto zbývající funkce se nesmějí nahrazovat skrytými konstantami nebo zjednodušením fyzikálních modelů. Budou přidávány po samostatných datových kontraktech a ověřených testech.
 
 ## Důležité interpretační omezení
 

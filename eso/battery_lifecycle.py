@@ -135,6 +135,7 @@ class BatteryLifecycleStep:
     temperature_c: float
     power_derating_fraction: float
     conversion_loss_kwh: float
+    external_conversion_loss_kwh: float
     battery_heat_generated_kwh: float
     heat_to_ambient_kwh: float
     capacity_fade_kwh: float
@@ -154,6 +155,7 @@ class BatteryLifecycleSimulation:
     total_charge_ac_kwh: float
     total_discharge_ac_kwh: float
     total_conversion_loss_kwh: float
+    total_external_conversion_loss_kwh: float
     total_battery_heat_generated_kwh: float
     total_heat_to_ambient_kwh: float
     total_capacity_fade_kwh: float
@@ -355,6 +357,7 @@ def simulate_battery_lifecycle(
             temperature_c=temperature,
             power_derating_fraction=derating,
             conversion_loss_kwh=conversion_loss,
+            external_conversion_loss_kwh=external_loss,
             battery_heat_generated_kwh=battery_heat,
             heat_to_ambient_kwh=heat_to_ambient,
             capacity_fade_kwh=capacity_fade,
@@ -373,6 +376,9 @@ def simulate_battery_lifecycle(
         total_charge_ac_kwh=sum(row.charge_ac_kwh for row in rows),
         total_discharge_ac_kwh=sum(row.discharge_ac_kwh for row in rows),
         total_conversion_loss_kwh=sum(row.conversion_loss_kwh for row in rows),
+        total_external_conversion_loss_kwh=sum(
+            row.external_conversion_loss_kwh for row in rows
+        ),
         total_battery_heat_generated_kwh=sum(row.battery_heat_generated_kwh for row in rows),
         total_heat_to_ambient_kwh=sum(row.heat_to_ambient_kwh for row in rows),
         total_capacity_fade_kwh=nominal_capacity - available_capacity,

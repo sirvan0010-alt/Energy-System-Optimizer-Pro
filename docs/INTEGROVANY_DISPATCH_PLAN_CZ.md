@@ -1,6 +1,6 @@
 # Integrovaný dispatch domácnosti – realizační plán
 
-**Stav k 6. 12. 2026:** bod 1 hlavního plánu stále není dokončen, ale elektrická sběrnice je rozšířena. Adaptér nyní zahrnuje FVE AC, větrný zdroj, import/export s výhradním směrem toku v každém intervalu, curtailment, volitelnou elektrickou baterii s fyzikálním replay, jednosměrné nabíjení jednoho EV s dostupností a požadavky SOC při odjezdu, sdílenou FVE DC sběrnici pro DC spirálu a volitelný DC/AC střídač, víceuzlovou vodní nádrž a AC/DC topná tělesa. Stále chybí optimalizační integrace pískové baterie, plné mapy TČ, dynamický model budovy, úplný tarifní engine a energeticky konzervativní PAVA v LP/MILP. CI pro poslední změny musí být znovu ověřeno.
+**Stav k 6. 12. 2026:** bod 1 hlavního plánu stále není dokončen, ale elektrická sběrnice je rozšířena. Adaptér nyní zahrnuje FVE AC, větrný zdroj, import/export s výhradním směrem toku v každém intervalu, curtailment, volitelnou elektrickou baterii s fyzikálním replay, jednosměrné nabíjení jednoho EV s dostupností a požadavky SOC při odjezdu, sdílenou FVE DC sběrnici pro DC spirálu a volitelný DC/AC střídač, víceuzlovou vodní nádrž a AC/DC topná tělesa. Stále chybí optimalizační integrace pískové baterie, plné mapy TČ, dynamický model budovy, úplný tarifní engine a energeticky konzervativní PAVA v LP/MILP. Aktuální CI běží na commitu uvedeném v PR #9.
 
 ## 1. Cíl
 
@@ -132,3 +132,16 @@ Každá AI pracuje v samostatné větvi/PR. Nesmí měnit hlavní oemof adapter,
 ## 8. Kritérium uzavření bodu 1
 
 Bod 1 je dokončen pouze tehdy, když všechny zdroje, spotřeby, převodníky a úložiště budou v jedné chronologické úloze nebo ve striktně koordinovaných optimalizačních blocích s konzistentními hraničními toky. Všechny toky projdou fyzikálním replayem, bilance se uzavřou a roční testy projdou CI. Samostatné moduly ani zelený syntetický test baterie/vody tento požadavek nesplňují.
+
+
+## 9. Předaná práce pro další AI
+
+Byla vytvořena tato samostatná GitHub issues jako předávací zadání. Jejich vytvoření neznamená, že byly externí AI spuštěny nebo že už na nich někdo pracuje.
+
+- [#10 – písková baterie: optimalizační kontrakt a fyzikální replay](https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/issues/10)
+- [#11 – rozšíření EV o jízdní relace a EVSE limity](https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/issues/11)
+- [#12 – český tarifní engine NT/VT a distribuční složky](https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/issues/12)
+- [#13 – výrobní mapy TČ a dynamický model budovy](https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/issues/13)
+- [#14 – nezávislý audit dispatch a energetických bilancí](https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/issues/14)
+
+Každé zadání vyžaduje samostatnou větev/PR, českou dokumentaci, testy a zákaz úprav hlavního adaptéru bez koordinace. Prioritou je AI-1 (písková baterie) a AI-5 (nezávislý audit).

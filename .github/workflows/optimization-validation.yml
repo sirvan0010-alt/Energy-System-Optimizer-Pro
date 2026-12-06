@@ -52,10 +52,10 @@ jobs:
         run: |
           python -c "import oemof.solph, highspy; print('oemof.solph', oemof.solph.__version__); print('highspy', highspy.Highs().version())"
       - name: Lint optimization adapter and integration tests
-        run: ruff check eso/optimization integrations/oemof tests/test_oemof_adapter_contract.py tests/test_oemof_battery_dispatch.py tests/test_oemof_water_tank_dispatch.py
+        run: ruff check eso/optimization integrations/oemof tests/test_oemof_adapter_contract.py tests/test_oemof_battery_dispatch.py tests/test_oemof_water_tank_dispatch.py tests/test_electric_heaters_dispatch.py
       - name: Solve and independently validate 8760-hour electricity/heat coupling
         run: python integrations/oemof/annual_sector_coupling_smoke.py
       - name: Validate ESO production adapter against an analytic annual reference
         run: python integrations/oemof/adapter_acceptance.py
       - name: Validate adapter input contracts and annual battery/water-tank dispatch
-        run: pytest -q tests/test_oemof_adapter_contract.py tests/test_oemof_battery_dispatch.py tests/test_oemof_water_tank_dispatch.py
+        run: pytest -q tests/test_oemof_adapter_contract.py tests/test_oemof_battery_dispatch.py tests/test_oemof_water_tank_dispatch.py tests/test_electric_heaters_dispatch.py

@@ -80,6 +80,13 @@ QUESTIONNAIRE_SECTIONS = (
         _b("wind_noise_constraints", "Platí omezení hluku nebo odstupů?"),
         _n("wind_existing_kw", "Stávající výkon větrné elektrárny", 0, "kW"),
     )),
+    QuestionnaireSection("micro_hydro", "Mikrovodní elektrárna", "Zahrnout pouze tehdy, pokud existuje legálně využitelný a změřený vodní tok a spád.", "micro_hydro", (
+        _s("micro_hydro_mode", "Zahrnutí mikrovodního zdroje", "Automaticky posoudit", TECHNOLOGY_MODES),
+        _n("micro_hydro_head_m", "Využitelný spád", 0, "m"),
+        _n("micro_hydro_flow_l_s", "Minimální využitelný průtok", 0, "l/s"),
+        _n("micro_hydro_operating_hours", "Odhad hodin provozu za rok", 0, "h/rok"),
+        _b("micro_hydro_permits_confirmed", "Jsou ověřena povolení a ekologická omezení?"),
+    )),
     QuestionnaireSection("heat_pump", "Tepelné čerpadlo", "Dimenzování vychází z tepelné ztráty, otopné soustavy a teplotního spádu.", "heat_pump", (
         _s("heat_pump_mode", "Zahrnutí tepelného čerpadla", "Automaticky posoudit", TECHNOLOGY_MODES),
         _s("heat_pump_type", "Typ čerpadla", "Automaticky vybrat", ("Automaticky vybrat", "Vzduch–voda", "Vzduch–vzduch", "Země–voda", "Voda–voda")),

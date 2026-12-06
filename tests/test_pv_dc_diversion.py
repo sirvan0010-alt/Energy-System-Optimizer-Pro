@@ -50,3 +50,10 @@ def test_dc_allocation_rejects_mismatched_or_nonphysical_profiles():
         allocate_pv_dc_link_power([1.0], [300.0, 300.0], [1.0], _spec())
     with pytest.raises(ValueError, match="voltage"):
         allocate_pv_dc_link_power([1.0], [0.0], [1.0], _spec())
+
+
+def test_dc_allocation_disables_heater_branch_above_converter_maximum_voltage():
+    result = allocate_pv_dc_link_power([4.0], [450.0], [2.0], _spec())
+    assert result.heater_dc_input_kw[0] == pytest.approx(0.0)
+    assert result.inverter_dc_input_kw[0] == pytest.approx(4.0)
+    assert result.heater_terminal_power_kw[0] == pytest.approx(0.0)

@@ -22,6 +22,7 @@ from eso.battery_lifecycle import (
     BatteryThermalSpec,
     simulate_battery_lifecycle,
 )
+from eso.optimization.electric_heaters import ElectricHeaterSpec, validate_heater_bank
 from eso.optimization.water_tank import (
     WaterTankOptimizationSpec,
     add_water_tank_components,
@@ -29,7 +30,6 @@ from eso.optimization.water_tank import (
     replay_water_tank_dispatch,
 )
 from eso.storage import BatterySpec
-from eso.optimization.electric_heaters import ElectricHeaterSpec, validate_heater_bank
 
 
 def _series(
@@ -135,7 +135,7 @@ class DispatchInput:
         if self.heat_demand_kw is None and self.heat_pump_cop is not None:
             raise ValueError("heat_pump_cop cannot be supplied without heat_demand_kw")
         if self.heat_demand_kw is not None and self.heat_pump_cop is None and self.water_tank is None:
-            raise ValueError("heat_demand_kw without heat_pump_cop requires a water_tank")
+            raise ValueError("heat_demand_kw requires an explicit heat_pump_cop series unless a water_tank is supplied")
         heat = None
         cop = None
         if self.heat_demand_kw is not None:
@@ -160,7 +160,7 @@ class DispatchInput:
         if dc_pv is not None and not has_dc_heater:
             raise ValueError("pv_dc_available_kw requires at least one DC_PV heater")
         if water_tank is not None and heat is None and not self.electric_heaters:
-            raise ValueError("water_tank without a heat pump requires electric_heaters or a heat demand")
+            raise ValueError("water_tank requires heat_demand_kw unless electric_heaters are configured")
         return {
             "timestamps": timestamps,
             "electric": electric,

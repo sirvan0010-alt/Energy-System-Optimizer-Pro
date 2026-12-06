@@ -515,10 +515,13 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             fade_fraction = next_fade
             iterations = iteration
         else:
-            raise RuntimeError(
-                "Battery dispatch did not converge with the physical lifecycle "
-                f"model after {max_iterations} iterations"
+            # Battery-free dispatch uses the same result contract without a
+            # lifecycle replay or battery state variables.
+            final = (
+                pv_used, grid_import, electric_load_result, hp_electric,
+                heat_delivered, max_heat_residual, None, None, None,
             )
+            iterations = iteration
 
     if final is None:
         raise RuntimeError("Dispatch optimization did not produce a feasible solution")

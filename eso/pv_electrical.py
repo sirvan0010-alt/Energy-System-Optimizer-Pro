@@ -75,7 +75,7 @@ class PVInverterMPPTSpec:
             isinstance(self.maximum_parallel_strings_per_mppt, bool)
             or not isinstance(self.maximum_parallel_strings_per_mppt, int)
         ):
-            raise ValueError("Maximum parallel strings per MPPT must be an integer")
+            raise TypeError("Maximum parallel strings per MPPT must be an integer")
         if self.maximum_parallel_strings_per_mppt < 1:
             raise ValueError("Maximum parallel strings per MPPT must be >= 1")
 
@@ -118,7 +118,7 @@ def check_pv_string_compatibility(
         or isinstance(parallel_strings_per_mppt, bool)
         or not isinstance(parallel_strings_per_mppt, int)
     ):
-        raise ValueError("Module and parallel string counts must be integers")
+        raise TypeError("Module and parallel string counts must be integers")
     if modules_per_string < 1 or parallel_strings_per_mppt < 1:
         raise ValueError("Module and parallel string counts must be positive")
     if (

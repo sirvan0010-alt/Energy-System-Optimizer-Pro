@@ -455,8 +455,8 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 battery_charge_kw,
                 battery_discharge_kw,
                 battery_spec,
-                battery_data["ambient"],
-                battery_data["initial_temperature"],
+                battery_data["ambient_temperature_c"],
+                battery_data["initial_temperature_c"],
             )
             accepted_charge = np.asarray(
                 [step.charge_ac_kwh for step in replay.steps], dtype=float

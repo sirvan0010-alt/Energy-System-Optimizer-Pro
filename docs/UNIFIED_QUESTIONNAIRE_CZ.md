@@ -13,6 +13,7 @@ Program podle kontextu zobrazí relevantní otázky. Pokročilé fyzikální par
 | Spotřeba | elektřina, vytápění, TUV, chlazení | profily, špičky a sezónnost s uvedenou nejistotou |
 | FVE | plocha, orientace, stínění, existující FVE | kWp, moduly, stringy, střídač, výroba |
 | Vítr | lokalita, výška, překážky | výkonová křivka, výroba a provozní limity podle dat |
+| Mikrovodní zdroj | měřený průtok, spád, provozní hodiny, povolení | dostupný výkon a roční výroba podle ověřeného hydrologického profilu |
 | Tepelné čerpadlo | otopná soustava, tepelná ztráta | výkon, COP mapa, bivalentní bod, průtoky |
 | Kotel / zdroj tepla | dostupné palivo, stávající zdroj | výkon, účinnost, spotřeba paliva a provozní režim |
 | Elektrická baterie | záloha, spotřeba, režim | kWh, kW, měnič, SOC, cykly a degradace |

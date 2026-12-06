@@ -131,7 +131,7 @@ def main() -> None:
     )
     expected_grid_kw = total_electric_demand_kw - expected_pv_kw
     expected_objective = float(np.sum(expected_grid_kw) * grid_price_per_kwh)
-    objective = float(results["objective"])
+    objective = float(results.solver.objective)
     objective_error = abs(objective - expected_objective)
     max_dispatch_error_kw = float(
         max(

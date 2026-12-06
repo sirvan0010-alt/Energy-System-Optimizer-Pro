@@ -7,7 +7,7 @@ layers with outside convection.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import isfinite, pi, sqrt
 
 from .thermal_insulation import (
@@ -163,7 +163,7 @@ def estimate_water_tank_cooldown(
 
     Uses a single thermal capacitance and constant UA:
     T(t)-Tamb = (T0-Tamb)*exp(-UA*t/(m*cp)).
-    This is a first-order estimate, not a stratified tank simulation.
+    UA is evaluated at the initial water temperature and held constant during\n    cooldown. This is a first-order estimate, not a stratified tank simulation.
     """
     from math import log
 
@@ -183,7 +183,8 @@ def estimate_water_tank_cooldown(
     if minimum_temperature_c <= design.ambient_temperature_c:
         raise ValueError("Minimum temperature must exceed ambient")
 
-    losses = calculate_water_tank_insulation_loss(design)
+    loss_design = replace(design, water_temperature_c=initial_temperature_c)
+    losses = calculate_water_tank_insulation_loss(loss_design)
     mass = design.volume_litres / 1000.0 * water_density_kg_m3
     ua = losses.standing_loss_coefficient_w_k
     capacitance_j_k = mass * specific_heat_j_kg_k

@@ -6,20 +6,18 @@ on:
       - main
     paths:
       - "integrations/sam/**"
-      - "eso/pv.py"
-      - "eso/pvgis.py"
+      - "eso/pv*.py"
       - "eso/storage.py"
-      - "eso/battery_*.py"
+      - "eso/battery*.py"
       - "tests/test_pv*.py"
       - "tests/test_battery*.py"
       - ".github/workflows/sam-poc.yml"
   pull_request:
     paths:
       - "integrations/sam/**"
-      - "eso/pv.py"
-      - "eso/pvgis.py"
+      - "eso/pv*.py"
       - "eso/storage.py"
-      - "eso/battery_*.py"
+      - "eso/battery*.py"
       - "tests/test_pv*.py"
       - "tests/test_battery*.py"
       - ".github/workflows/sam-poc.yml"

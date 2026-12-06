@@ -113,6 +113,10 @@ class BatteryAgeingSpec:
             "cycle_rate_exponent",
         ):
             _finite_positive(name, getattr(self, name), allow_zero=True)
+        if self.cycle_fade_fraction_per_efc >= 1:
+            raise ValueError("cycle_fade_fraction_per_efc must be < 1")
+        if self.calendar_fade_fraction_per_day_ref >= 1:
+            raise ValueError("calendar_fade_fraction_per_day_ref must be < 1")
         _finite_positive("reference_c_rate", self.reference_c_rate)
         _finite_positive("minimum_capacity_fraction", self.minimum_capacity_fraction)
         if self.minimum_capacity_fraction > 1:
@@ -237,7 +241,14 @@ def simulate_battery_lifecycle(
             <= temperature
             <= thermal.maximum_operating_temperature_c
         )
-        if not within_operating_range:
+        at_end_of_life = (
+            available_capacity
+            <= nominal_capacity * ageing.minimum_capacity_fraction + 1e-12
+        )
+        if at_end_of_life:
+            derating = 0.0
+            status = "END_OF_LIFE"
+        elif not within_operating_range:
             derating = 0.0
             status = "TEMPERATURE_LIMIT"
         elif curve_fraction is None:

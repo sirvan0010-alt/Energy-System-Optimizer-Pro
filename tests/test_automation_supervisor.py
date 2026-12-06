@@ -1,11 +1,26 @@
-import datetime as dt
-
 import pytest
 
-import eso.automation.supervisor as supervisor
+from eso.automation.supervisor import (
+    AutomationDeviceSpec,
+    AutomationTelemetry,
+    OptimizationSetpoint,
+    evaluate_setpoint,
+)
 
 
-NOW = dt.datetime(2026, 12, 6, 12, 0, tzinfo=dt.UTC)
+def _datetime(year, month, day, hour, minute):
+    from datetime import UTC, datetime
+
+    return datetime(year, month, day, hour, minute, tzinfo=UTC)
+
+
+def _delta(**kwargs):
+    from datetime import timedelta
+
+    return timedelta(**kwargs)
+
+
+NOW = _datetime(2026, 12, 6, 12, 0)
 
 
 def spec(**overrides):
@@ -19,12 +34,12 @@ def spec(**overrides):
         "maximum_ramp_per_minute": 0.5,
     }
     values.update(overrides)
-    return supervisor.AutomationDeviceSpec(**values)
+    return AutomationDeviceSpec(**values)
 
 
 def telemetry(**overrides):
     values = {
-        "observed_at": NOW - dt.timedelta(seconds=5),
+        "observed_at": NOW - _delta(seconds=5),
         "interlock_ok": True,
         "manual_override": False,
         "enabled": True,
@@ -34,7 +49,7 @@ def telemetry(**overrides):
         "minutes_since_last_command": 2.0,
     }
     values.update(overrides)
-    return supervisor.AutomationTelemetry(**values)
+    return AutomationTelemetry(**values)
 
 
 def command(**overrides):
@@ -44,11 +59,11 @@ def command(**overrides):
         "target_value": 2.0,
     }
     values.update(overrides)
-    return supervisor.OptimizationSetpoint(**values)
+    return OptimizationSetpoint(**values)
 
 
 def decide(device=None, state=None, request=None, **kwargs):
-    return supervisor.evaluate_setpoint(
+    return evaluate_setpoint(
         device or spec(), state or telemetry(), request or command(), now=NOW, **kwargs
     )
 
@@ -135,7 +150,7 @@ def test_invalid_failsafe_outside_operating_range_is_rejected():
 def test_naive_clock_is_rejected():
     with pytest.raises(ValueError, match="timezone-aware"):
         supervisor.evaluate_setpoint(
-            spec(), telemetry(), command(), now=dt.datetime(2026, 12, 6, 12, 0)
+            spec(), telemetry(), command(), now=_datetime(2026, 12, 6, 12, 0)
         )
 
 

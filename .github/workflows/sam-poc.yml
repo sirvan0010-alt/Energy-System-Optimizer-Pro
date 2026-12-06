@@ -1,27 +1,51 @@
-name: Optional SAM PySAM smoke test
+name: Optional SAM PySAM reference engine
 
 on:
   push:
     branches:
-      - feat/multi-technology-storage-core
+      - main
+      - "feat/**"
     paths:
       - "integrations/sam/**"
+      - "eso/pv.py"
+      - "eso/pvgis.py"
+      - "eso/storage.py"
+      - "eso/battery_*.py"
+      - "tests/test_pv*.py"
+      - "tests/test_battery*.py"
       - ".github/workflows/sam-poc.yml"
   pull_request:
     paths:
       - "integrations/sam/**"
+      - "eso/pv.py"
+      - "eso/pvgis.py"
+      - "eso/storage.py"
+      - "eso/battery_*.py"
+      - "tests/test_pv*.py"
+      - "tests/test_battery*.py"
       - ".github/workflows/sam-poc.yml"
+  schedule:
+    - cron: "41 5 1 * *"
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sam-reference-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   pysam-windows:
-    runs-on: windows-latest
+    runs-on: windows-2025
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.11.9"
           architecture: "x64"
+          cache: pip
       - name: Install optional PySAM engine
         run: |
           python -m pip install --upgrade pip

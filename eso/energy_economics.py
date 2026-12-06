@@ -115,8 +115,11 @@ def compare_energy_scenarios(
     """Evaluate named economy/balanced/autonomy options without inventing costs."""
     if len(scenarios) != 3:
         raise ValueError("Exactly three scenarios are required: economy, balanced, autonomy")
-    if len({item.name for item in scenarios}) != 3:
-        raise ValueError("Scenario names must be unique")
+    names = {item.name for item in scenarios}
+    if names != {"economy", "balanced", "autonomy"}:
+        raise ValueError(
+            "Scenario names must be exactly economy, balanced and autonomy"
+        )
     return tuple(sorted(
         (
             evaluate_energy_scenario(

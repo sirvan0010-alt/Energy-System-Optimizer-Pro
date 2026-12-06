@@ -42,6 +42,12 @@ Elektrický příkon tělesa se násobí jeho explicitně zadanou účinností a
 
 Aktuální lineární optimalizační omezení zachovává stabilní pořadí vrstev v každém kroku. Spirála v dolní vrstvě proto může mít omezený výkon, pokud by lokální ohřev obrátil teplotní pořadí. Fyzikální simulátor sice umí sousední inverzní vrstvy promíchat, ale optimalizační LP zatím nemá ekvivalentní konvektivní směšovací formulaci. Pro spolehlivou optimalizaci dolního tělesa bude potřeba doplnit tuto nelineární/piecewise vazbu; do té doby je nutné výsledek ověřit fyzikálním replayem a nepovažovat každý zadaný výkon spirály za automaticky využitelný.\n\nNádrž lze provozovat i bez tepelného čerpadla: hodinový heat_demand_kw může být kryt vybíjením nádrže a její nabíjení může zajišťovat AC/DC topné těleso. Pokud je současně zadáno heat_pump_cop, zůstává k dispozici i tepelné čerpadlo.
 
+## Jemnější fyzikální replay spodní spirály
+
+Fyzikální simulátor nyní nabízí parametr `mixing_substeps_per_timestep`. Při hodnotě vyšší než 1 se lokální tepelný výkon aplikuje po menších částech a po každé části se vyhodnotí nestabilní teplotní pořadí a gravitační promíchání. Tím lze ověřit citlivost teplotního profilu na časové rozlišení a omezit artefakt, kdy se celý hodinový příkon vloží do spodního uzlu a promíchání nastane až na konci hodiny.
+
+Jde stále o víceuzlový screeningový model. Neřeší detailní konvekční proud kolem konkrétní geometrie spirály. Optimalizační LP nadále používá hodinový lineární stav a stabilní pořadí vrstev; jemnější fyzikální podkrokování je dostupné pro nezávislou simulaci a konvergenční kontrolu, nikoli jako automaticky ekvivalentní optimalizační omezení. Výsledky obou modelů se nesmějí zaměňovat.
+
 ## Příklad konfigurace
 
     from eso.optimization.electric_heaters import ElectricHeaterSpec
@@ -71,7 +77,7 @@ Aktuální lineární optimalizační omezení zachovává stabilní pořadí vr
 
 Hodnoty v příkladu jsou pouze ukázkou syntaxe, nikoli doporučením pro skutečné zařízení.
 
-## Co zatím není zahrnuto
+## Navazující DC a dimenzovací moduly\n\n- `eso/pv_dc_diversion.py` rozděluje dostupný výkon společné DC sběrnice mezi odporovou topnou větev a střídač, respektuje napěťový/proudový/výkonový limit, účinnosti a vykazuje omezený výkon a ztráty.\n- `eso/optimization/tank_heater_sizing.py` provádí předběžné energetické dimenzování objemu a příkonu z uživatelem zadané denní potřeby, teplotního rozsahu, nabíjecího okna a účinnosti.\n- `docs/PV_DC_DIVERSION_CZ.md` a `docs/WATER_TANK_HEATER_SIZING_CZ.md` popisují předpoklady a hranice těchto výpočtů.\n\n## Co zatím není zahrnuto
 
 - Elektrický návrh DC větve: napětí, proudy, stringy, MPPT, DC odpojování, jištění, obloukové poruchy a kabelové ztráty.
 - Přímé propojení PV stringů s regulátorem konkrétního výrobce ani jeho regulační charakteristika.

@@ -156,6 +156,7 @@ Import projektové dokumentace (PDF, IFC, DXF, DWG a podobné) je zatím pouze b
 - Tepelná čerpadla, elektrický kotel, LPG a integrovaný dispatch.
 - Písková baterie, materiálové podklady, entalpický uzlový model, proudění vzduchu, tlaková síť, výměník, bezpečnostní a konvergenční testy.
 - Jednouzlová vodní nádrž, vícevrstvá válcová izolace, geometrické ztráty bok/víko/dno a první odhad doby ochlazování.
+- Elektrická topná tělesa ve vodní nádrži: libovolný počet AC_GRID/DC_PV spirál s individuálním výkonem, účinností a výškovým uzlem; hodinové tarify; samostatná DC sběrnice; fyzikální replay v uzlovém modelu. 8760h testy AC tarifního posunu a DC FVE větve jsou doplněny. DC profil musí být předán jako samostatná, nepřekrývající se alokace výroby; detailní MPPT a bezpečnostní návrh zůstávají mimo tento dispatch.
 - Víceuzlový model stratifikace vody je napojen na oemof/HiGHS dispatch: samostatné teplotní stavy vrstev, vedení s identickými numerickými podkroky, UA ztráty, teplotní limity, zákaz souběžného nabíjení/vybíjení a povinný fyzikální replay. 8760h integrační test prošel na Pythonu 3.11 a 3.13; hydraulika a produktová validace zůstávají otevřené.
 - Nový PV elektrický kontrolní modul ověřuje teplotně korigované Voc/Vmp, MPPT rozsah, provozní a zkratové proudy a počet paralelních stringů podle zadaných datasheetů.
 - PV geometrie umí agregovat více obdélníkových rovin s vlastním sklonem a azimutem; polygonové překážky a skutečné stínění zůstávají dalším krokem.

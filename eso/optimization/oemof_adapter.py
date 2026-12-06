@@ -734,6 +734,10 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         raise RuntimeError("Optimized dispatch violates an energy-bus balance")
     if np.max(grid_import) > float(data["grid_limit"]) + 1e-7:
         raise RuntimeError("Optimized dispatch violates the grid import limit")
+    if np.max(grid_export_kw) > float(data["grid_export_limit"]) + 1e-7:
+        raise RuntimeError("Optimized dispatch violates the grid export limit")
+    if np.any((grid_import > 1e-7) & (grid_export_kw > 1e-7)):
+        raise RuntimeError("Optimized dispatch imports and exports in the same interval")
     if dc_pv_source is not None:
         dc_heater_power = sum(heater_power[:, i] for i, heater in enumerate(heater_specs) if heater.supply_type == "DC_PV")
         if np.max(np.abs(dc_pv_used - dc_heater_power)) > 1e-7:

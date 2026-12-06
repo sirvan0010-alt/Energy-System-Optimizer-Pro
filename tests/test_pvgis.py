@@ -37,9 +37,9 @@ def payload(times=None):
 def test_source_month_year_switch_and_offset_are_preserved_separately():
     result = parse_pvgis_tmy(payload(), expected_hours=3)
     assert result.source_timestamps_utc[0] == datetime(2015, 1, 31, 22, tzinfo=UTC)
-    assert result.source_timestamps_utc[-1] == datetime(2016, 2, 1, tzinfo=timezone.utc)
-    assert result.tmy_timestamps_utc[0] == datetime(2001, 1, 1, tzinfo=timezone.utc)
-    assert result.tmy_timestamps_utc[-1] == datetime(2001, 1, 1, 2, tzinfo=timezone.utc)
+    assert result.source_timestamps_utc[-1] == datetime(2016, 2, 1, tzinfo=UTC)
+    assert result.tmy_timestamps_utc[0] == datetime(2001, 1, 1, tzinfo=UTC)
+    assert result.tmy_timestamps_utc[-1] == datetime(2001, 1, 1, 2, tzinfo=UTC)
     assert result.ghi_w_m2 == (0.0, 100.0, 200.0)
     assert result.temperature_c == (-2.0, 1.0, 3.0)
     assert result.irradiance_time_offset_seconds == pytest.approx(650.6)
@@ -111,10 +111,10 @@ def test_archived_prostejov_pvgis_fixture_roundtrips_and_hashes():
 
     result = parse_pvgis_tmy(json.loads(raw))
     assert len(result.source_timestamps_utc) == 8760
-    assert result.source_timestamps_utc[0] == datetime(2015, 1, 1, tzinfo=timezone.utc)
-    assert result.source_timestamps_utc[-1] == datetime(2024, 12, 31, 23, tzinfo=timezone.utc)
-    assert result.tmy_timestamps_utc[0] == datetime(2001, 1, 1, tzinfo=timezone.utc)
-    assert result.tmy_timestamps_utc[-1] == datetime(2001, 12, 31, 23, tzinfo=timezone.utc)
+    assert result.source_timestamps_utc[0] == datetime(2015, 1, 1, tzinfo=UTC)
+    assert result.source_timestamps_utc[-1] == datetime(2024, 12, 31, 23, tzinfo=UTC)
+    assert result.tmy_timestamps_utc[0] == datetime(2001, 1, 1, tzinfo=UTC)
+    assert result.tmy_timestamps_utc[-1] == datetime(2001, 12, 31, 23, tzinfo=UTC)
     assert result.source_years["February"] == 2016
     assert len(result.missing_value_indices["ghi_w_m2"]) == 23
     assert len(result.missing_value_indices["dhi_w_m2"]) == 23
@@ -153,10 +153,10 @@ def test_archived_prostejov_era5_fixture_roundtrips_and_hashes():
 
     result = parse_pvgis_tmy(json.loads(raw))
     assert len(result.source_timestamps_utc) == 8760
-    assert result.source_timestamps_utc[0] == datetime(2021, 1, 1, tzinfo=timezone.utc)
-    assert result.source_timestamps_utc[-1] == datetime(2019, 12, 31, 23, tzinfo=timezone.utc)
-    assert result.tmy_timestamps_utc[0] == datetime(2001, 1, 1, tzinfo=timezone.utc)
-    assert result.tmy_timestamps_utc[-1] == datetime(2001, 12, 31, 23, tzinfo=timezone.utc)
+    assert result.source_timestamps_utc[0] == datetime(2021, 1, 1, tzinfo=UTC)
+    assert result.source_timestamps_utc[-1] == datetime(2019, 12, 31, 23, tzinfo=UTC)
+    assert result.tmy_timestamps_utc[0] == datetime(2001, 1, 1, tzinfo=UTC)
+    assert result.tmy_timestamps_utc[-1] == datetime(2001, 12, 31, 23, tzinfo=UTC)
     assert result.source_years["February"] == 2023
     assert result.irradiance_time_offset_seconds == pytest.approx(-1800.0)
     assert all(not indices for indices in result.missing_value_indices.values())

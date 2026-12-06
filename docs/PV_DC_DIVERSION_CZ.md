@@ -9,13 +9,13 @@
 - hodinový dostupný výkon na společné DC sběrnici;
 - skutečné/namodelované napětí této sběrnice;
 - požadovaný výkon na svorkách topné větve;
-- účinnost DC/DC převodu a proudové, napěťové a výkonové limity topné větve;
+- účinnost DC/DC převodu a proudové, minimální/maximální napěťové a výkonové limity topné větve;
 - účinnost a maximální DC příkon střídače;
 - zdroj parametrů převodníků.
 
 ## Priorita a bilance
 
-Funkce `allocate_pv_dc_link_power` přiděluje DC výkon nejprve topné větvi. Příkon DC/DC převodníku je omezen požadavkem na výstupu, účinností, maximálním vstupním výkonem a součinem napětí a proudu. Zbytek je nabídnut střídači, jehož vstup omezuje vlastní maximální DC výkon. Zbytek se vykáže jako omezený/nevyužitý DC výkon.
+Funkce `allocate_pv_dc_link_power` přiděluje DC výkon nejprve topné větvi. Příkon DC/DC převodníku je omezen požadavkem na výstupu, účinností, maximálním vstupním výkonem a součinem napětí a proudu. Zbytek je nabídnut střídači, jehož vstup omezuje vlastní maximální DC výkon. Pokud napětí leží mimo pracovní okno DC/DC převodníku, topná větev se vypne. Zbytek se vykáže jako omezený/nevyužitý DC výkon.
 
 V každé hodině platí:
 

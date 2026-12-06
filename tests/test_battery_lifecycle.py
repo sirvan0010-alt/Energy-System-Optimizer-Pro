@@ -51,6 +51,10 @@ def test_ac_energy_balance_and_conversion_losses_close():
     )
     assert result.steps[0].charge_ac_kwh == pytest.approx(2.0)
     assert result.steps[1].discharge_ac_kwh == pytest.approx(1.5)
+    assert (
+        result.steps[0].external_conversion_loss_kwh
+        + result.steps[0].battery_heat_generated_kwh
+    ) == pytest.approx(result.steps[0].conversion_loss_kwh)
     assert result.max_abs_energy_balance_residual_kwh < 1e-10
     assert result.max_abs_thermal_balance_residual_kwh < 1e-10
 

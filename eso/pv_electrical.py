@@ -111,16 +111,14 @@ def check_pv_string_compatibility(
     module.validate()
     inverter.validate()
     if (
-        isinstance(modules_per_string, bool) or modules_per_string < 1
+        isinstance(modules_per_string, bool)
+        or not isinstance(modules_per_string, int)
         or isinstance(parallel_strings_per_mppt, bool)
-        or parallel_strings_per_mppt < 1
-    ):
-        raise ValueError("Module and parallel string counts must be positive integers")
-    if (
-        not isinstance(modules_per_string, int)
         or not isinstance(parallel_strings_per_mppt, int)
     ):
         raise ValueError("Module and parallel string counts must be integers")
+    if modules_per_string < 1 or parallel_strings_per_mppt < 1:
+        raise ValueError("Module and parallel string counts must be positive")
     if (
         not isfinite(minimum_cell_temperature_c)
         or not isfinite(maximum_cell_temperature_c)

@@ -151,11 +151,11 @@ Import projektové dokumentace (PDF, IFC, DXF, DWG a podobné) je zatím pouze b
 - První geometrické rozmístění FV panelů portrait/landscape.
 - Větrná výroba z doložené výkonové křivky.
 - Elektrická baterie a LFP/NMC/Li-polymer screening.
-- Nový samostatný model cyklické a kalendářní degradace baterie s povinnými zdrojovými koeficienty a teplotním násobitelem; zatím není napojen na hodinový dispatch.
+- Model cyklické a kalendářní degradace baterie s povinnými zdrojovými koeficienty a teplotním násobitelem; napojen na 8760h oemof/HiGHS dispatch s iterovaným fyzikálním lifecycle replay. Zbývají produktové mapy, koncový SOC/rolling horizon, sizing a víceletá ekonomika.
 - Tepelná čerpadla, elektrický kotel, LPG a integrovaný dispatch.
 - Písková baterie, materiálové podklady, entalpický uzlový model, proudění vzduchu, tlaková síť, výměník, bezpečnostní a konvergenční testy.
 - Jednouzlová vodní nádrž, vícevrstvá válcová izolace, geometrické ztráty bok/víko/dno a první odhad doby ochlazování.
-- Nový víceuzlový model stratifikace vody je doplněn: uzlové teploty, ztráty, vedení s numerickým podkrokováním, inverzní promíchání, teplotní limity a bilanční reziduum; čeká na konečné CI a nezávislý audit.
+- Víceuzlový model stratifikace vody je napojen na oemof/HiGHS dispatch: samostatné teplotní stavy vrstev, vedení s identickými numerickými podkroky, UA ztráty, teplotní limity, zákaz souběžného nabíjení/vybíjení a povinný fyzikální replay. 8760h integrační test prošel na Pythonu 3.11 a 3.13; hydraulika a produktová validace zůstávají otevřené.
 - Nový PV elektrický kontrolní modul ověřuje teplotně korigované Voc/Vmp, MPPT rozsah, provozní a zkratové proudy a počet paralelních stringů podle zadaných datasheetů.
 - PV geometrie umí agregovat více obdélníkových rovin s vlastním sklonem a azimutem; polygonové překážky a skutečné stínění zůstávají dalším krokem.
 
@@ -164,19 +164,19 @@ Import projektové dokumentace (PDF, IFC, DXF, DWG a podobné) je zatím pouze b
 - PV polygonový layout, překážky, více střešních rovin, stínění, stringy a střídače.
 - Stratifikace s hydraulickými vstupy/výstupy, výměníkem, průtoky a potrubními ztrátami.
 - Písková materiálová kalibrace konkrétní šarže a úplná nezávislá energetická bilance.
-- Integrace degradace baterií do hodinového dispatch a ekonomiky výměny; teplotní model a produktové mapy.
+- Produktové teplotní/účinnostní mapy baterie, koncový SOC/rolling horizon, sizing a ekonomika výměny.
 - Detailní výkonové mapy TČ, biomasy a palivových zdrojů.
 - Model budovy, EV flexibilita, tarify a časově přesná orchestrace.
 - Optimalizace tří variant, ekonomika životního cyklu a automatizace.
 
 ## 7. Bezprostřední pořadí realizace
 
-1. Uzavřít CI a audit nového víceuzlového vodního modelu; opravit numerické nebo bilanční chyby.
+1. Dokončeno: propojení víceuzlové vodní nádrže s 8760h dispatch, fyzikální replay a CI na Pythonu 3.11/3.13. Zbývá nezávislá validace hydrauliky a konkrétní instalace.
 2. Opravit a rozšířit geometrii vodní nádrže (plocha vík po izolaci, teplotně závislá lambda, tepelný odpor pláště, mosty).
 3. Rozšířit PV elektrický model o souhrnný DC limit všech MPPT, počet MPPT, stringové jištění/kabely a následně vícepolygonové rozmístění.
 4. Založit jednotný katalogový datový kontrakt a migrovat stávající katalogy bez ztráty původu dat.
 5. Projít pískový model podle devítibodového plánu, auditovat nezávislé bilance a validaci.
-6. Rozšířit bateriový model o teplotu a degradaci.
+6. Doplnit výrobní teplotní/účinnostní mapy baterie, koncový SOC/rolling horizon, sizing a víceletou ekonomiku výměny.
 7. Doplnit TČ/zdroje tepla podle výrobních map a propojit s modelem budovy.
 8. Zajistit časové profily, EV a tarifní model.
 9. Rozšířit integrovaný dispatch na společný 8760h scénář a ověřit bilanční uzávěry.

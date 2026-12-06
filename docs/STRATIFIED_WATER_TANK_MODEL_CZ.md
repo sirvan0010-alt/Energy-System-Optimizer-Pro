@@ -1,7 +1,7 @@
 # Víceuzlový model stratifikované vodní nádrže
 
 **Implementace:** `eso/water_tank_stratified.py`  
-**Stav:** první fyzikální screeningová verze; CI a validace proti měření čekají.
+**Stav:** fyzikální screeningový model je napojen na 8760h oemof/HiGHS dispatch přes `eso/optimization/water_tank.py`; automatické fyzikální replay a CI prošly na Pythonu 3.11/3.13. Validace konkrétní nádrže a hydraulické části stále čekají.
 
 ## Model
 

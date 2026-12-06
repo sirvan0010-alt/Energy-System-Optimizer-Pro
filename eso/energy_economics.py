@@ -72,7 +72,6 @@ def evaluate_energy_scenario(
         + scenario.annual_export_revenue - scenario.annual_maintenance_cost
     )
     replacements = dict(scenario.replacement_costs_by_year)
-    cashflows = [-scenario.initial_capex]
     discounted = [-scenario.initial_capex]
     cumulative = [-scenario.initial_capex]
     simple_payback = None

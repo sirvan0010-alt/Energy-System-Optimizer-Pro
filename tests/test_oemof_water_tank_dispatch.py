@@ -40,6 +40,7 @@ def _dispatch_input(water_tank=None, n=8760, **overrides):
         "grid_import_price_per_kwh": np.resize(np.array([0.05, 0.45]), n),
         "heat_demand_kw": np.full(n, 1.2),
         "heat_pump_cop": np.full(n, 3.0),
+        "heat_pump_max_thermal_kw": 4.2,
         "water_tank": water_tank,
     }
     values.update(overrides)
@@ -100,3 +101,12 @@ def test_8760h_water_tank_dispatch_matches_stratified_physical_replay():
         - charge.sum(axis=1)
     )
     assert np.max(np.abs(heat_bus_residual)) < 1e-7
+
+
+
+def test_water_tank_heat_pump_requires_explicit_thermal_rating():
+    with pytest.raises(ValueError, match="heat_pump_max_thermal_kw is required"):
+        _dispatch_input(
+            water_tank=_tank_spec(),
+            heat_pump_max_thermal_kw=None,
+        ).normalized()

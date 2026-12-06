@@ -540,18 +540,21 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         else:
             max_heat_residual = 0.0
 
+        heater_power = np.column_stack([flow(bus, sink) for _, bus, sink in heater_components]) if heater_components else np.zeros((n, 0), dtype=float)
+        heater_heat = heater_power * np.asarray([heater.efficiency for heater, _, _ in heater_components], dtype=float)[None, :] if heater_components else np.zeros((n, 0), dtype=float)
+        heater_heat_by_node = np.zeros((n, water_tank_spec.tank.node_count), dtype=float) if heater_components else None
+        for column, (heater, _, _) in enumerate(heater_components):
+            heater_heat_by_node[:, heater.node_index] += heater_heat[:, column]
+        dc_pv_used = flow(dc_pv_source, dc_bus) if dc_pv_source is not None else np.zeros(n)
         water_tank_replay = None
         if water_tank_spec is not None and water_tank_components is not None:
             water_tank_replay = replay_water_tank_dispatch(
                 flows, model, heat_bus, water_tank_components, water_tank_spec,
                 water_tank_data["ambient_temperature_c"],
+                heater_heat_kw_th=heater_heat_by_node,
             )
-            water_heat_residual = (
-                heat_delivered
-                + np.sum(water_tank_replay.discharge_power_kw_th, axis=1)
-                - heat_load_result
-                - np.sum(water_tank_replay.charge_power_kw_th, axis=1)
-            )
+            heat_bus_charge = np.sum(water_tank_replay.charge_power_kw_th, axis=1) - (np.sum(heater_heat_by_node, axis=1) if heater_heat_by_node is not None else 0.0)
+            water_heat_residual = heat_delivered + np.sum(water_tank_replay.discharge_power_kw_th, axis=1) - heat_load_result - heat_bus_charge
             max_heat_residual = float(np.max(np.abs(water_heat_residual)))
 
         battery_charge_kw = None
@@ -614,6 +617,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                     pv_used, grid_import, electric_load_result, hp_electric,
                     heat_delivered, max_heat_residual, battery_charge_kw,
                     battery_discharge_kw, battery_soc, water_tank_replay,
+                    heater_power, heater_heat, dc_pv_used,
                 )
                 final_replay = replay
                 iterations = iteration
@@ -631,7 +635,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             final = (
                 pv_used, grid_import, electric_load_result, hp_electric,
                 heat_delivered, max_heat_residual, None, None, None,
-                water_tank_replay,
+                water_tank_replay, heater_power, heater_heat, dc_pv_used,
             )
             iterations = iteration
 
@@ -642,18 +646,24 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         pv_used, grid_import, electric_load_result, hp_electric,
         heat_delivered, max_heat_residual, battery_charge_kw,
         battery_discharge_kw, battery_soc, water_tank_replay,
+        heater_power, heater_heat, dc_pv_used,
     ) = final
     electric_residual = (
         pv_used + grid_import
         + (battery_discharge_kw if battery_discharge_kw is not None else 0.0)
         - electric_load_result - hp_electric
         - (battery_charge_kw if battery_charge_kw is not None else 0.0)
+        - sum(heater_power[:, i] for i, heater in enumerate(heater_specs) if heater.supply_type == "AC_GRID")
     )
     max_electric_residual = float(np.max(np.abs(electric_residual)))
     if max_electric_residual > 1e-7 or max_heat_residual > 1e-7:
         raise RuntimeError("Optimized dispatch violates an energy-bus balance")
     if np.max(grid_import) > float(data["grid_limit"]) + 1e-7:
         raise RuntimeError("Optimized dispatch violates the grid import limit")
+    if dc_pv_source is not None:
+        dc_heater_power = sum(heater_power[:, i] for i, heater in enumerate(heater_specs) if heater.supply_type == "DC_PV")
+        if np.max(np.abs(dc_pv_used - dc_heater_power)) > 1e-7:
+            raise RuntimeError("DC PV bus energy is not fully allocated to DC heaters")
 
     objective = float(results.solver.objective)
     if not isfinite(objective):
@@ -734,4 +744,8 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         max_heat_balance_residual_kw=max_heat_residual,
         **battery_result,
         **water_tank_result,
+        electric_heater_power_kw=heater_power if heater_components else None,
+        electric_heater_heat_kw_th=heater_heat if heater_components else None,
+        electric_heater_names=tuple(h.name for h in heater_specs),
+        dc_pv_used_kw=dc_pv_used if dc_pv_source is not None else None,
     )

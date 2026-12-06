@@ -130,6 +130,9 @@ def main() -> None:
         total_electric_demand_kw,
     )
     expected_grid_kw = total_electric_demand_kw - expected_pv_kw
+    expected_objective = float(np.sum(expected_grid_kw) * grid_price_per_kwh)
+    objective = float(results["objective"])
+    objective_error = abs(objective - expected_objective)
     max_dispatch_error_kw = float(
         max(
             np.max(np.abs(pv_kw - expected_pv_kw)),
@@ -150,6 +153,10 @@ def main() -> None:
         raise AssertionError(
             f"Dispatch differs from the analytic optimum: {max_dispatch_error_kw:.3e} kW"
         )
+    if objective_error > 1e-6:
+        raise AssertionError(
+            f"Solver objective differs from analytic grid cost: {objective_error:.3e}"
+        )
     if np.max(grid_kw) > grid_limit_kw + 1e-8:
         raise AssertionError("Grid import limit was violated.")
     if np.min(pv_kw) < -1e-8 or np.min(grid_kw) < -1e-8:
@@ -169,6 +176,7 @@ def main() -> None:
     print(f"Electricity balance max residual: {max_electric_residual:.3e} kW")
     print(f"Heat balance max residual: {max_heat_residual:.3e} kW")
     print(f"Analytic dispatch max deviation: {max_dispatch_error_kw:.3e} kW")
+    print(f"Objective: {objective:.6f} (analytic error {objective_error:.3e})")
     print(f"Elapsed: {elapsed_seconds:.3f} s")
 
 

@@ -12,6 +12,9 @@ EVERS_QUARTZ_SOURCE = (
     "https://www.evers.de/en/products/everzitr-filter-materials/"
     "filtration/quartz-sand-and-quartz-gravel/"
 )
+LEGACY_ASSUMPTION_SOURCE = (
+    "internal://legacy-sand-screening-presets"
+)
 
 
 @dataclass(frozen=True)
@@ -129,6 +132,52 @@ SAND_MATERIAL_CATALOG = {
         grain_size_min_mm=2.0,
         grain_size_max_mm=3.15,
         **_COMMON_EVERS_DATA,
+    ),
+    "legacy_coarse_silica_0_8_2": SandMaterialCatalogEntry(
+        key="legacy_coarse_silica_0_8_2",
+        material_name="Obecný křemičitý písek",
+        grade="0,8–2,0 mm",
+        supplier="Neuveden — původní screeningový preset",
+        source_reference=LEGACY_ASSUMPTION_SOURCE,
+        source_data_scope=(
+            "Legacy model assumption only; not a supplier specification or "
+            "material certificate. Bulk density 1600 kg/m3 is retained solely "
+            "for backward-compatible preliminary calculations."
+        ),
+        grain_size_min_mm=0.8,
+        grain_size_max_mm=2.0,
+        particle_density_kg_m3=None,
+        bulk_density_min_kg_m3=1600.0,
+        bulk_density_max_kg_m3=1600.0,
+        sio2_mass_fraction=None,
+        al2o3_mass_fraction=None,
+        fe2o3_mass_fraction=None,
+        loss_on_ignition_mass_fraction=None,
+        data_quality="ASSUMED_SCREENING",
+        notes=("Předpoklad převzatý z původního návrháře; vyžaduje nahrazení daty dodavatele.",),
+    ),
+    "legacy_silica_grit_2_5": SandMaterialCatalogEntry(
+        key="legacy_silica_grit_2_5",
+        material_name="Obecný křemičitý granulát",
+        grade="2–5 mm",
+        supplier="Neuveden — původní screeningový preset",
+        source_reference=LEGACY_ASSUMPTION_SOURCE,
+        source_data_scope=(
+            "Legacy model assumption only; not a supplier specification or "
+            "material certificate. Bulk density 1600 kg/m3 is retained solely "
+            "for backward-compatible preliminary calculations."
+        ),
+        grain_size_min_mm=2.0,
+        grain_size_max_mm=5.0,
+        particle_density_kg_m3=None,
+        bulk_density_min_kg_m3=1600.0,
+        bulk_density_max_kg_m3=1600.0,
+        sio2_mass_fraction=None,
+        al2o3_mass_fraction=None,
+        fe2o3_mass_fraction=None,
+        loss_on_ignition_mass_fraction=None,
+        data_quality="ASSUMED_SCREENING",
+        notes=("Předpoklad převzatý z původního návrháře; vyžaduje nahrazení daty dodavatele.",),
     ),
 }
 

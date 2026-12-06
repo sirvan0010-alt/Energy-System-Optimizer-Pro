@@ -86,6 +86,11 @@ def allocate_pv_dc_link_power(
         spec.heater_max_input_power_kw,
         voltage * spec.heater_max_input_current_a / 1000.0,
     )
+    # A branch above its converter's maximum DC input voltage is unavailable;
+    # do not silently clamp the voltage and pretend the converter can operate.
+    heater_limit = np.where(
+        voltage <= spec.heater_max_input_voltage_v, heater_limit, 0.0
+    )
     heater_dc = np.minimum(
         available,
         np.minimum(heater_limit, requested / spec.heater_converter_efficiency),

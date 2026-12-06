@@ -67,6 +67,7 @@ Experimentální validace na skutečném zařízení zůstává otevřená.
 - [Stratifikovaná vodní akumulační nádrž](docs/STRATIFIED_WATER_TANK_MODEL_CZ.md)
 - [Rozmístění fotovoltaických panelů](docs/PV_MODULE_LAYOUT_CZ.md)
 - [Elektrická kontrola FV stringů a střídače](docs/PV_STRING_INVERTER_CHECK_CZ.md)
+- [Screening degradace elektrické baterie](docs/BATTERY_AGING_MODEL_CZ.md)
 - [Návrh izolace vodní akumulační nádrže](docs/WATER_TANK_INSULATION_DESIGN_CZ.md)
 
 Anglické dokumenty zůstávají prozatím zachovány jako technický podklad.

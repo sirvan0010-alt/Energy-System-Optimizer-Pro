@@ -26,7 +26,7 @@ Program podle kontextu zobrazí relevantní otázky. Pokročilé fyzikální par
 | Ostrovní provoz | kritické spotřebiče, autonomie, plocha a paliva | chronologické dimenzování a sezónní rezervy |
 
 ## Datový a výpočtový kontrakt
-- Každá položka má stabilní ID, český popisek, datový typ, jednotku, výchozí hodnotu a vysvětlení.
+- Každá položka má stabilní ID, český popisek, datový typ, jednotku, výchozí hodnotu a vysvětlení. Předvyplněné hodnoty v prototypu jsou pouze ilustrativní a nesmějí být považovány za údaje konkrétní nemovitosti.
 - Každý vstup nese původ: měření, uživatel, technický list, oficiální dataset, literatura nebo modelový odhad.
 - Každá odvozená hodnota uvádí výpočet, zdrojové vstupy a nejistotu.
 - Chybějící kritický vstup nesmí být nahrazen tichým defaultem.

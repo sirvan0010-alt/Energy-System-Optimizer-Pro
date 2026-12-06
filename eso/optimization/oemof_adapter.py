@@ -140,12 +140,11 @@ class DispatchInput:
         cop = None
         if self.heat_demand_kw is not None:
             heat = _series("heat_demand_kw", self.heat_demand_kw, n)
-            cop = _series(
-                "heat_pump_cop",
-                self.heat_pump_cop if self.heat_pump_cop is not None else (),
-                n,
+            cop = (
+                _series("heat_pump_cop", self.heat_pump_cop, n)
+                if self.heat_pump_cop is not None else None
             )
-            if np.any(cop <= 1.0):
+            if cop is not None and np.any(cop <= 1.0):
                 raise ValueError("heat_pump_cop must be > 1 for this heat-pump model")
         battery = self.battery.validate(n) if self.battery is not None else None
         water_tank = (

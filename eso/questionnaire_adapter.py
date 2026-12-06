@@ -93,9 +93,8 @@ def validate_questionnaire_values(values: dict[str, Any]) -> None:
         elif field.kind == "boolean":
             if not isinstance(value, bool):
                 raise ValueError(f"{key} must be boolean")
-        elif field.kind == "select":
-            if value not in field.options:
-                raise ValueError(f"{key} must be one of the configured options")
+        elif field.kind == "select" and value not in field.options:
+            raise ValueError(f"{key} must be one of the configured options")
         elif field.kind == "text":
             if not isinstance(value, str):
                 raise ValueError(f"{key} must be text")

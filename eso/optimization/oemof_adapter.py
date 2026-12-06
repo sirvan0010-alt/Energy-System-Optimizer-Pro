@@ -173,6 +173,8 @@ class DispatchInput:
     battery: BatteryOptimizationSpec | None = None
     water_tank: WaterTankOptimizationSpec | None = None
     pv_dc_available_kw: Sequence[float] | None = None
+    pv_dc_to_ac_efficiency: float | None = None
+    pv_inverter_limit_kw: float | None = None
     electric_heaters: Sequence[ElectricHeaterSpec] = ()
     ev: EVOptimizationSpec | None = None
 
@@ -236,6 +238,31 @@ class DispatchInput:
             raise ValueError("DC_PV heaters require an explicit pv_dc_available_kw profile")
         if dc_pv is not None and not has_dc_heater:
             raise ValueError("pv_dc_available_kw requires at least one DC_PV heater")
+        if dc_pv is not None and np.any(pv > 1e-9):
+            raise ValueError(
+                "pv_available_kw must be zero when pv_dc_available_kw is supplied; "
+                "use the shared DC bus and explicit inverter parameters to avoid double counting"
+            )
+        inverter_values = (
+            self.pv_dc_to_ac_efficiency, self.pv_inverter_limit_kw
+        )
+        if dc_pv is None and any(value is not None for value in inverter_values):
+            raise ValueError("PV DC inverter parameters require pv_dc_available_kw")
+        if (self.pv_dc_to_ac_efficiency is None) != (self.pv_inverter_limit_kw is None):
+            raise ValueError(
+                "pv_dc_to_ac_efficiency and pv_inverter_limit_kw must be supplied together"
+            )
+        if self.pv_dc_to_ac_efficiency is not None:
+            if (
+                not isfinite(self.pv_dc_to_ac_efficiency)
+                or not 0 < self.pv_dc_to_ac_efficiency <= 1
+            ):
+                raise ValueError("pv_dc_to_ac_efficiency must be in (0, 1]")
+            if (
+                not isfinite(self.pv_inverter_limit_kw)
+                or self.pv_inverter_limit_kw <= 0
+            ):
+                raise ValueError("pv_inverter_limit_kw must be finite and > 0")
         if water_tank is not None and heat is None and not self.electric_heaters:
             raise ValueError("water_tank requires heat_demand_kw unless electric_heaters are configured")
         return {
@@ -253,6 +280,8 @@ class DispatchInput:
             "ev": ev,
             "water_tank": water_tank,
             "pv_dc": dc_pv,
+            "pv_dc_to_ac_efficiency": self.pv_dc_to_ac_efficiency,
+            "pv_inverter_limit_kw": self.pv_inverter_limit_kw,
             "heaters": heater_data,
         }
 
@@ -297,6 +326,8 @@ class DispatchResult:
     electric_heater_heat_kw_th: np.ndarray | None = None
     electric_heater_names: tuple[str, ...] = ()
     dc_pv_used_kw: np.ndarray | None = None
+    dc_pv_to_ac_kw: np.ndarray | None = None
+    dc_pv_curtailment_kw: np.ndarray | None = None
     ev_charge_kw: np.ndarray | None = None
     ev_stored_energy_kwh: np.ndarray | None = None
     ev_soc: np.ndarray | None = None
@@ -370,6 +401,8 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     heater_specs = tuple(inputs.electric_heaters)
     heater_data = data["heaters"]
     dc_pv_available = data["pv_dc"]
+    pv_dc_to_ac_efficiency = data["pv_dc_to_ac_efficiency"]
+    pv_inverter_limit_kw = data["pv_inverter_limit_kw"]
 
     # Keep the optional solver dependency out of the normal application import path.
     import pyomo.environ as po
@@ -471,6 +504,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         heat_load = None
         dc_bus = None
         dc_pv_source = None
+        dc_pv_inverter = None
         heater_components = []
         heater_inputs_by_node = ([[] for _ in range(water_tank_spec.tank.node_count)] if water_tank_spec is not None and heater_specs else None)
         if heat is not None or water_tank_spec is not None:
@@ -502,6 +536,18 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 )},
             )
             nodes.extend((dc_bus, dc_pv_source))
+            if pv_dc_to_ac_efficiency is not None:
+                dc_pv_inverter = solph.components.Converter(
+                    label="pv_dc_inverter",
+                    inputs={dc_bus: solph.Flow()},
+                    outputs={electricity_bus: solph.Flow(
+                        nominal_capacity=float(pv_inverter_limit_kw)
+                    )},
+                    conversion_factors={
+                        electricity_bus: float(pv_dc_to_ac_efficiency)
+                    },
+                )
+                nodes.append(dc_pv_inverter)
 
         for index, heater in enumerate(heater_specs):
             supply_bus = electricity_bus if heater.supply_type == "AC_GRID" else dc_bus
@@ -728,6 +774,14 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         for column, (heater, _, _) in enumerate(heater_components):
             heater_heat_by_node[:, heater.node_index] += heater_heat[:, column]
         dc_pv_used = flow(dc_pv_source, dc_bus) if dc_pv_source is not None else np.zeros(n)
+        dc_pv_to_ac_kw = (
+            flow(dc_pv_inverter, electricity_bus)
+            if dc_pv_inverter is not None else np.zeros(n)
+        )
+        dc_pv_to_ac_input_kw = (
+            flow(dc_bus, dc_pv_inverter)
+            if dc_pv_inverter is not None else np.zeros(n)
+        )
         water_tank_replay = None
         if water_tank_spec is not None and water_tank_components is not None:
             water_tank_replay = replay_water_tank_dispatch(
@@ -831,7 +885,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         heater_power, heater_heat, dc_pv_used,
     ) = final
     electric_residual = (
-        pv_used + wind_used + grid_import
+        pv_used + wind_used + dc_pv_to_ac_kw + grid_import
         + (battery_discharge_kw if battery_discharge_kw is not None else 0.0)
         - electric_load_result - hp_electric
         - (battery_charge_kw if battery_charge_kw is not None else 0.0)
@@ -850,8 +904,12 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         raise RuntimeError("Optimized dispatch imports and exports in the same interval")
     if dc_pv_source is not None:
         dc_heater_power = sum(heater_power[:, i] for i, heater in enumerate(heater_specs) if heater.supply_type == "DC_PV")
-        if np.max(np.abs(dc_pv_used - dc_heater_power)) > 1e-7:
-            raise RuntimeError("DC PV bus energy is not fully allocated to DC heaters")
+        dc_bus_residual = (
+            dc_pv_available - dc_heater_power - dc_pv_to_ac_input_kw
+            - np.maximum(dc_pv_available - dc_pv_used, 0.0)
+        )
+        if np.max(np.abs(dc_bus_residual)) > 1e-7:
+            raise RuntimeError("DC PV bus energy balance does not close")
 
     objective = float(results.solver.objective)
     if not isfinite(objective):
@@ -940,6 +998,11 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         electric_heater_heat_kw_th=heater_heat if heater_components else None,
         electric_heater_names=tuple(h.name for h in heater_specs),
         dc_pv_used_kw=dc_pv_used if dc_pv_source is not None else None,
+        dc_pv_to_ac_kw=dc_pv_to_ac_kw if dc_pv_inverter is not None else None,
+        dc_pv_curtailment_kw=(
+            np.maximum(dc_pv_available - dc_pv_used, 0.0)
+            if dc_pv_source is not None else None
+        ),
         ev_charge_kw=ev_charge_kw,
         ev_stored_energy_kwh=ev_stored_energy_kwh,
         ev_soc=(ev_stored_energy_kwh / ev_spec.capacity_kwh if ev_stored_energy_kwh is not None else None),

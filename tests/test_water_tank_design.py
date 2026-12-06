@@ -3,13 +3,13 @@ from math import pi, sqrt
 import pytest
 
 from eso.thermal_insulation import CylindricalInsulationLayer
-from eso.water_tank_stratified import simulate_stratified_water_tank
 from eso.water_tank_design import (
     WaterTankInsulationDesign,
     calculate_water_tank_insulation_loss,
-    estimate_water_tank_cooldown,
     create_stratified_water_tank_spec_from_insulation,
+    estimate_water_tank_cooldown,
 )
+from eso.water_tank_stratified import simulate_stratified_water_tank
 
 
 def _design(thickness):

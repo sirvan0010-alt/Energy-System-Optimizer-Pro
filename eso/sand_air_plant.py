@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import isfinite
 
+from .air_properties import air_properties_at_temperature
 from .fan_performance import (
     FanOperatingPoint,
     FanPerformanceCurve,
@@ -147,9 +148,14 @@ def simulate_sand_air_plant(
             -bed_step.air_heat_to_solid_kwh_th if direction == -1 else 0.0
         )
         if direction == -1 and fan_point.status == "OK" and bed_to_air_heat > 0:
-            hot_capacity_rate = (
-                fan_point.mass_flow_kg_s * spec.bed.air_specific_heat_j_kg_k
-            )
+            hot_air_cp = spec.bed.air_specific_heat_j_kg_k
+            if spec.bed.use_temperature_dependent_air_properties:
+                hot_air_cp = air_properties_at_temperature(
+                    bed_step.air_outlet_temperature_c + 273.15,
+                    pressure_pa=spec.bed.air_pressure_pa,
+                    allow_temperature_clamp=True,
+                ).specific_heat_j_kg_k
+            hot_capacity_rate = fan_point.mass_flow_kg_s * hot_air_cp
             if hot_capacity_rate > 0:
                 maximum_duty = bed_to_air_heat * 3_600_000.0 / timestep_hours
                 if spec.exchanger_maximum_heat_transfer_w is not None:
@@ -166,7 +172,7 @@ def simulate_sand_air_plant(
                     cold_inlet_temperature_c=float(return_temperature),
                     hot_mass_flow_kg_s=fan_point.mass_flow_kg_s,
                     cold_mass_flow_kg_s=spec.secondary_mass_flow_kg_s,
-                    hot_specific_heat_j_kg_k=spec.bed.air_specific_heat_j_kg_k,
+                    hot_specific_heat_j_kg_k=hot_air_cp,
                     cold_specific_heat_j_kg_k=spec.secondary_specific_heat_j_kg_k,
                     ua_w_k=spec.exchanger_ua_w_k,
                     minimum_approach_k=spec.exchanger_minimum_approach_k,

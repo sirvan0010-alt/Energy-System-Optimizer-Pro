@@ -44,6 +44,7 @@ def test_inversion_mixing_restores_stable_order_and_conserves_energy():
     temperatures = result.final_node_temperatures_c
     assert temperatures[0] <= temperatures[1] <= temperatures[2]
     assert sum(temperatures) == pytest.approx(150)
+    assert temperatures == pytest.approx((50, 50, 50))
     assert result.hours[0].inversion_mixing_events > 0
     assert result.max_abs_balance_residual_kwh_th < 1e-10
 

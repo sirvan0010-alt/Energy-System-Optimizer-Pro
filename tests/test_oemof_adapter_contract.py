@@ -1,4 +1,4 @@
-from datetime import timezone
+from datetime import UTC
 
 import numpy as np
 import pandas as pd
@@ -9,7 +9,7 @@ from eso.optimization.oemof_adapter import DispatchInput
 
 def make_input(**overrides):
     values = {
-        "timestamps": pd.date_range("2025-01-01", periods=8760, freq="h", tz=timezone.utc),
+        "timestamps": pd.date_range("2025-01-01", periods=8760, freq="h", tz=UTC),
         "electric_demand_kw": np.full(8760, 0.8),
         "pv_available_kw": np.zeros(8760),
         "grid_import_limit_kw": 5.0,

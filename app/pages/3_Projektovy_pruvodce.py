@@ -117,6 +117,15 @@ try:
         "jiz_instalovane_technologie": list(envelope.installed_technologies),
     })
 
+    with st.expander("Původ a jistota každého vstupu"):
+        st.dataframe([{
+            "Vstup": key,
+            "Původ": item.source,
+            "Jistota": item.confidence,
+            "Potvrzeno": item.confirmed,
+            "Poznámka": item.note_cs,
+        } for key, item in envelope.input_provenance.items()], use_container_width=True, hide_index=True)
+
     left, right = st.columns(2)
     with left:
         if st.button("Uložit projekt do aktuální relace", type="primary", use_container_width=True):

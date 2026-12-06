@@ -4,7 +4,7 @@ from eso.sand_autodesign import SandAutoDesignInput, design_sand_battery
 
 
 def request(**changes):
-    values = dict(
+    values = {
         application="both",
         annual_heat_demand_kwh=12000.0,
         annual_dhw_demand_kwh=2500.0,
@@ -13,7 +13,7 @@ def request(**changes):
         autonomy_days=1.0,
         material_key="automatic",
         sizing_preference="balanced",
-    )
+    }
     values.update(changes)
     return SandAutoDesignInput(**values)
 
@@ -29,7 +29,7 @@ def test_questionnaire_returns_three_automatically_sized_variants():
 
 def test_capacity_scales_with_autonomy():
     result = design_sand_battery(request())
-    small, balanced, large = result.variants
+    small, _balanced, large = result.variants
     assert small.nominal_capacity_kwh_th < balanced.nominal_capacity_kwh_th
     assert large.nominal_capacity_kwh_th == pytest.approx(2 * balanced.nominal_capacity_kwh_th)
 

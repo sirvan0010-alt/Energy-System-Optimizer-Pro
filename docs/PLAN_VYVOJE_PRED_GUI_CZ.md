@@ -201,6 +201,17 @@
 - [x] Přidány testy adaptéru a provenance.
 - [ ] Automatické třívariantní návrhy pro ostatní technologie, trvalá databázová persistence, import faktur/technických listů a úplná orchestraci fyzikálních modelů zůstávají otevřené.
 
+
+### Ověření aktuálního stavu (6. 12. 2026)
+
+Aktuální HEAD větve `feat/sand-enthalpy-node-integration` je `5d3ef44a4a20e176d94638b1647d5034326a50c5`. GitHub Actions run [47641786642](https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47641786642) na tomto přesném commitu dokončil všechny kroky úspěšně:
+- 255 testů PASS, 5 varování od závislostí (bez selhání testů).
+- Prostorová konvergenční studie PASS.
+- Víceparametrová matice pískového lože PASS.
+- Ruff lint PASS.
+
+Toto potvrzuje softwarové testy a numerickou konvergenci podle existujících referenčních scénářů. **Nepotvrzuje** vlastnosti konkrétní šarže filtračního písku ani experimentální účinnost fyzického zařízení.
+
 ## 1.11 Kritéria dokončení bodu 1
 
 Bod 1 lze označit za dokončený pouze tehdy, když:

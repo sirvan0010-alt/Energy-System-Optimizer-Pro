@@ -24,7 +24,7 @@ Use a modular monolith first. Keep stable domain interfaces so specialist engine
 
 ## Solver strategy
 
-Start with transparent screening calculations. Add chronological simulation before claiming self-consumption, autonomy or resilience. Use PyPSA or another suitable optimization backend behind an adapter after a proof-of-concept and license review. Specialist models (pvlib for PV, heat-pump performance maps, wind power curves) remain separate modules.
+Start with transparent screening calculations. Add chronological simulation before claiming self-consumption, autonomy or resilience. The selected candidate backend is oemof.solph + HiGHS behind `eso.optimization.oemof_adapter`; the adapter is being integrated incrementally and is not yet a complete household optimizer. Keep specialist physics (pvlib for PV, product-specific heat-pump maps, wind power curves, battery ageing, water and sand thermal models) in ESO. The optimizer proposes dispatch; ESO must replay it through physical models and reject infeasible plans.
 
 A credible full-year model should support at least hourly resolution (8,760 steps for a non-leap year), with sub-hourly resolution for control/power peaks where data supports it. Multi-year weather and degradation analysis should follow.
 

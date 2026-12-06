@@ -98,7 +98,7 @@ def design_sand_battery(inputs: SandAutoDesignInput) -> SandAutoDesignResult:
         raise ValueError("application must be heating, dhw or both")
     if inputs.charging_source not in {"pv", "grid", "both", "other"}:
         raise ValueError("unsupported charging_source")
-    if inputs.sizing_preference not in {"economical", "balanced", "autonomy"}:
+    if inputs.sizing_preference not in {"economical", "balanced", "autonomy", "energy_efficiency"}:
         raise ValueError("invalid sizing_preference")
     if inputs.heat_delivery not in {"house", "buffer", "compare"}:
         raise ValueError("heat_delivery must be house, buffer or compare")
@@ -125,13 +125,14 @@ def design_sand_battery(inputs: SandAutoDesignInput) -> SandAutoDesignResult:
     variants = (
         _variant("Ekonomická", max(0.25, days * 0.5), daily, inputs.available_charge_power_kw, inputs.ambient_temperature_c, material_key),
         _variant("Vyvážená", days, daily, inputs.available_charge_power_kw, inputs.ambient_temperature_c, material_key),
-        _variant("Vyšší autonomie", days * 2.0, daily, inputs.available_charge_power_kw, inputs.ambient_temperature_c, material_key),
+        _variant("Energeticky výhodná (vyšší autonomie)", days * 2.0, daily, inputs.available_charge_power_kw, inputs.ambient_temperature_c, material_key),
     )
-    selected = {"economical": 0, "balanced": 1, "autonomy": 2}[inputs.sizing_preference]
+    selected = {"economical": 0, "balanced": 1, "autonomy": 2, "energy_efficiency": 2}[inputs.sizing_preference]
     assumptions = (
         "Průměrná denní potřeba = roční potřeba / 365; sezónnost a hodinové špičky nejsou zahrnuty.",
         "Autonomie znamená průměrné dny tepelné potřeby, nikoli záruku dodávky při mrazu.",
         "Využitelný podíl 80 % je předpoklad; později jej nahradí detailní simulace a omezení výměníku.",
+        "Energeticky výhodná varianta používá větší objem; nižší relativní ztráty na jednotku kapacity nejsou totéž co vyšší účinnost cyklu.",
         "cp=0,84 kJ/(kg K), sypná hustota=1600 kg/m³ a U=0,20 W/(m² K) jsou screeningové hodnoty.",
         "Výsledek není stavební, tlakový ani požárně-bezpečnostní projekt.",
     )

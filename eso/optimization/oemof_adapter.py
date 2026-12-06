@@ -331,6 +331,7 @@ class DispatchResult:
     ev_charge_kw: np.ndarray | None = None
     ev_stored_energy_kwh: np.ndarray | None = None
     ev_soc: np.ndarray | None = None
+    ev_max_abs_energy_balance_residual_kwh: float = 0.0
 
 
 def _lifecycle_replay(
@@ -919,6 +920,34 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     max_electric_residual = float(np.max(np.abs(electric_residual)))
     if max_electric_residual > 1e-7 or max_heat_residual > 1e-7:
         raise RuntimeError("Optimized dispatch violates an energy-bus balance")
+    ev_balance_residual = np.zeros(n, dtype=float)
+    if ev_spec is not None and ev_charge_kw is not None and ev_stored_energy_kwh is not None:
+        previous_ev_energy = np.concatenate((
+            [ev_spec.capacity_kwh * ev_spec.initial_soc],
+            ev_stored_energy_kwh[:-1],
+        ))
+        ev_balance_residual = (
+            ev_stored_energy_kwh
+            - previous_ev_energy
+            - ev_charge_kw * ev_spec.charge_efficiency
+        )
+        if np.max(np.abs(ev_balance_residual)) > 1e-7:
+            raise RuntimeError("EV energy-state replay does not close")
+        if np.any(
+            ev_charge_kw
+            > ev_spec.max_charge_kw * ev_data["availability_fraction"] + 1e-7
+        ):
+            raise RuntimeError("EV charging exceeds connection or charger limits")
+        ev_soc_values = ev_stored_energy_kwh / ev_spec.capacity_kwh
+        if (
+            np.min(ev_soc_values) < ev_spec.minimum_soc - 1e-7
+            or np.max(ev_soc_values) > ev_spec.maximum_soc + 1e-7
+        ):
+            raise RuntimeError("EV SOC is outside configured limits")
+        for requirement in ev_spec.departure_requirements:
+            if ev_soc_values[requirement.interval_index] < requirement.minimum_soc - 1e-7:
+                raise RuntimeError("EV departure SOC requirement is not met")
+
     if np.max(grid_import) > float(data["grid_limit"]) + 1e-7:
         raise RuntimeError("Optimized dispatch violates the grid import limit")
     if np.max(grid_export_kw) > float(data["grid_export_limit"]) + 1e-7:
@@ -1029,4 +1058,5 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         ev_charge_kw=ev_charge_kw,
         ev_stored_energy_kwh=ev_stored_energy_kwh,
         ev_soc=(ev_stored_energy_kwh / ev_spec.capacity_kwh if ev_stored_energy_kwh is not None else None),
+        ev_max_abs_energy_balance_residual_kwh=float(np.max(np.abs(ev_balance_residual))),
     )

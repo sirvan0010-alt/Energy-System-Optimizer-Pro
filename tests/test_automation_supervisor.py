@@ -1,16 +1,11 @@
-from datetime import datetime, timedelta, UTC
+import datetime
 
 import pytest
 
-from eso.automation.supervisor import (
-    AutomationDeviceSpec,
-    AutomationTelemetry,
-    OptimizationSetpoint,
-    evaluate_setpoint,
-)
+import eso.automation.supervisor as supervisor
 
 
-NOW = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
+NOW = datetime.datetime(2026, 12, 6, 12, 0, tzinfo=datetime.UTC)
 
 
 def spec(**overrides):
@@ -24,7 +19,7 @@ def spec(**overrides):
         "maximum_ramp_per_minute": 0.5,
     }
     values.update(overrides)
-    return AutomationDeviceSpec(**values)
+    return supervisor.AutomationDeviceSpec(**values)
 
 
 def telemetry(**overrides):
@@ -39,7 +34,7 @@ def telemetry(**overrides):
         "minutes_since_last_command": 2.0,
     }
     values.update(overrides)
-    return AutomationTelemetry(**values)
+    return supervisor.AutomationTelemetry(**values)
 
 
 def command(**overrides):
@@ -49,11 +44,11 @@ def command(**overrides):
         "target_value": 2.0,
     }
     values.update(overrides)
-    return OptimizationSetpoint(**values)
+    return supervisor.OptimizationSetpoint(**values)
 
 
 def decide(device=None, state=None, request=None, **kwargs):
-    return evaluate_setpoint(
+    return supervisor.evaluate_setpoint(
         device or spec(), state or telemetry(), request or command(), now=NOW, **kwargs
     )
 
@@ -139,7 +134,7 @@ def test_invalid_failsafe_outside_operating_range_is_rejected():
 
 def test_naive_clock_is_rejected():
     with pytest.raises(ValueError, match="timezone-aware"):
-        evaluate_setpoint(spec(), telemetry(), command(), now=datetime(2026, 12, 6, 12, 0))
+        supervisor.evaluate_setpoint(spec(), telemetry(), command(), now=datetime.datetime(2026, 12, 6, 12, 0))
 
 
 def test_invalid_temperature_limits_are_rejected():

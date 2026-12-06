@@ -7,6 +7,8 @@ Modul `eso.optimization.oemof_adapter` je první skutečné propojení datového
 - elektrickou spotřebu,
 - dostupný výkon FVE a větrné elektrárny (samostatné zdrojové profily),
 - import ze sítě s výkonovým limitem a časovou cenou,
+- export do sítě s výkonovým limitem a výkupní cenou; import a export jsou v každém intervalu vzájemně vyloučeny,
+- výpočet nevyužitého výkonu FVE a větru (curtailment),
 - volitelné tepelné zatížení obsluhované tepelným čerpadlem s explicitní hodinovou řadou COP.
 
 Adaptér dále podporuje volitelnou elektrickou baterii s iterovaným fyzikálním lifecycle replay, stratifikovanou vodní nádrž s povinným replay a jednotlivá AC/DC topná tělesa. Vítr je samostatný disponibilní zdroj na elektrické sběrnici. Jde stále o postupně rozšiřovaný integrační řez, nikoli o kompletní optimalizátor domácnosti.
@@ -37,9 +39,7 @@ Po optimalizaci kontroluje elektrickou a tepelnou bilanci v každém kroku, limi
 ## Co zatím modelováno není
 
 V této verzi nejsou optimalizovány:
-- export do sítě a omezení přetoků,
 - písková baterie jako optimalizované tepelné úložiště,
-- export do sítě a omezení přetoků,
 - flexibilní nabíjení elektromobilu (EV),
 - dynamika budovy a komfort,
 - hydraulika, průtoky a potrubní ztráty vodní nádrže,

@@ -69,23 +69,102 @@ def _flat_end_loss(
     layers: tuple[CylindricalInsulationLayer, ...],
     outside_h_w_m2_k: float,
 ) -> tuple[float, float]:
-    resistance = 1.0 / (outside_h_w_m2_k * area_m2)
-    for layer in layers:
-        # A conductivity curve is evaluated at the mean temperature of the
-        # layer; iteration below is required because the temperature is unknown.
-        if layer.thermal_conductivity_curve is None:
-            conductivity = layer.thermal_conductivity_w_m_k
+    """Solve 1-D heat flow through flat end layers with temperature-dependent k."""
+    if area_m2 <= 0:
+        raise ValueError("End-cap area must be > 0")
+    delta_t = inside_temperature_c - ambient_temperature_c
+    if delta_t <= 0:
+        return 0.0, ambient_temperature_c
+
+    def interfaces_for_heat_rate(heat_rate_w: float) -> tuple[float, ...]:
+        interfaces = [inside_temperature_c]
+        current_temperature = inside_temperature_c
+        for layer in layers:
+            if layer.thermal_conductivity_curve is None:
+                conductivity = layer.thermal_conductivity_w_m_k
+                next_temperature = (
+                    current_temperature
+                    - heat_rate_w * layer.thickness_m / (conductivity * area_m2)
+                )
+            else:
+                curve = layer.thermal_conductivity_curve
+                lower_temperature = max(
+                    ambient_temperature_c, curve.minimum_temperature_c
+                )
+                if not lower_temperature < current_temperature <= curve.maximum_temperature_c:
+                    raise ValueError(
+                        f"Temperature range of end insulation layer '{layer.name}' "
+                        "does not cover its operating range"
+                    )
+
+                def predicted_heat_rate(outer_temperature_c: float) -> float:
+                    mean_temperature = 0.5 * (
+                        current_temperature + outer_temperature_c
+                    )
+                    conductivity = layer.conductivity_at_temperature_c(mean_temperature)
+                    return (
+                        conductivity * area_m2
+                        * (current_temperature - outer_temperature_c)
+                        / layer.thickness_m
+                    )
+
+                if heat_rate_w > predicted_heat_rate(lower_temperature):
+                    raise ValueError(
+                        f"Heat flow exceeds conductivity-curve range for end layer "
+                        f"'{layer.name}'"
+                    )
+                low_temperature = lower_temperature
+                high_temperature = current_temperature
+                for _ in range(80):
+                    midpoint = 0.5 * (low_temperature + high_temperature)
+                    if predicted_heat_rate(midpoint) > heat_rate_w:
+                        low_temperature = midpoint
+                    else:
+                        high_temperature = midpoint
+                next_temperature = 0.5 * (
+                    low_temperature + high_temperature
+                )
+            if next_temperature < ambient_temperature_c:
+                raise ValueError("End insulation heat flow drives a layer below ambient")
+            interfaces.append(next_temperature)
+            current_temperature = next_temperature
+        return tuple(interfaces)
+
+    def residual(heat_rate_w: float) -> float:
+        interfaces = interfaces_for_heat_rate(heat_rate_w)
+        convective_rate = (
+            outside_h_w_m2_k * area_m2
+            * (interfaces[-1] - ambient_temperature_c)
+        )
+        return heat_rate_w - convective_rate
+
+    low_heat_rate = 0.0
+    high_heat_rate = outside_h_w_m2_k * area_m2 * delta_t
+    # Find the largest trial rate supported by all temperature-dependent layers.
+    feasible_high = 0.0
+    for _ in range(80):
+        midpoint = 0.5 * (feasible_high + high_heat_rate)
+        try:
+            interfaces_for_heat_rate(midpoint)
+            feasible_high = midpoint
+        except ValueError:
+            high_heat_rate = midpoint
+    if feasible_high <= 0:
+        raise ValueError("End insulation conductivity data do not cover the operating range")
+    if residual(feasible_high) < 0:
+        raise ValueError("End insulation cannot resolve the coupled heat-loss boundary")
+    high_heat_rate = feasible_high
+    for _ in range(100):
+        midpoint = 0.5 * (low_heat_rate + high_heat_rate)
+        if residual(midpoint) <= 0:
+            low_heat_rate = midpoint
         else:
-            conductivity = layer.conductivity_at_temperature_c(
-                0.5 * (inside_temperature_c + ambient_temperature_c)
-            )
-        resistance += layer.thickness_m / (conductivity * area_m2)
-    heat_loss = (inside_temperature_c - ambient_temperature_c) / resistance
+            high_heat_rate = midpoint
+    heat_loss = 0.5 * (low_heat_rate + high_heat_rate)
     surface_temperature = ambient_temperature_c + heat_loss / (
         outside_h_w_m2_k * area_m2
     )
     return heat_loss, surface_temperature
-
 
 def calculate_water_tank_insulation_loss(
     design: WaterTankInsulationDesign,
@@ -111,7 +190,8 @@ def calculate_water_tank_insulation_loss(
         ),
     )
     outer_radius = inner_radius + sum(x.thickness_m for x in design.side_layers)
-    end_area = pi * inner_radius**2
+    # End insulation covers the outside footprint of the insulated shell.
+    end_area = pi * outer_radius**2
     top_loss, top_surface = _flat_end_loss(
         end_area, design.water_temperature_c, design.ambient_temperature_c,
         design.end_layers, design.outside_convection_coefficient_w_m2_k,

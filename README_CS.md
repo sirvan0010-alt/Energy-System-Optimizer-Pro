@@ -69,6 +69,7 @@ Experimentální validace na skutečném zařízení zůstává otevřená.
 - [Elektrická kontrola FV stringů a střídače](docs/PV_STRING_INVERTER_CHECK_CZ.md)
 - [Screening degradace elektrické baterie](docs/BATTERY_AGING_MODEL_CZ.md)
 - [Návrh izolace vodní akumulační nádrže](docs/WATER_TANK_INSULATION_DESIGN_CZ.md)
+- [Matice CI a vědecké validace](docs/CI_VALIDATION_MATRIX_CZ.md)
 
 Anglické dokumenty zůstávají prozatím zachovány jako technický podklad.
 České verze budeme doplňovat postupně a odkazovat je z tohoto souboru.
@@ -85,6 +86,13 @@ Vývojářský prototyp používá Python. Základní příkazy:
 pip install -e ".[dev]"
 pytest
 streamlit run app/Home.py
+```
+
+Volitelná vědecká validace a optimalizační engine:
+
+```bash
+pip install -e ".[dev,validation]"
+pip install -e ".[dev,optimization]"
 ```
 
 Tyto příkazy jsou určeny pro vývojáře. Cílem finální verze je uživatelská

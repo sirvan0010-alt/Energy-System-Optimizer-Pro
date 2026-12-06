@@ -25,7 +25,7 @@ Uživatel nevyplňuje cp(T), hustotu, porozitu, součinitele přestupu tepla, vo
 - explicitní předpoklady a varování.
 
 ## První implementovaná verze
-Výpočetní modul eso/sand_autodesign.py je nezávislý na GUI. Český dotazník je v app/pages/2_Sand_Battery_Auto_Designer.py. První verze používá průměrnou denní potřebu (roční potřeba / 365), využitelný podíl 80 %, cp 0,84 kJ/(kg K), sypnou hustotu 1600 kg/m³, teplotní rozsah 80–450 °C a U izolace 0,20 W/(m² K). Všechny hodnoty jsou screeningové předpoklady, nikoli ověřené vlastnosti bazénového filtračního písku.
+Výpočetní modul eso/sand_autodesign.py je nezávislý na GUI. Český dotazník je v app/pages/2_Sand_Battery_Auto_Designer.py. První verze používá průměrnou denní potřebu (roční potřeba / 365), využitelný podíl 80 %, cp 0,84 kJ/(kg K), sypnou hustotu 1600 kg/m³, teplotní rozsah 80–450 °C a U izolace 0,20 W/(m² K). Všechny hodnoty jsou screeningové předpoklady, nikoli ověřené vlastnosti bazénového filtračního písku. Materiálové předvolby zatím používají stejné cp a sypnou hustotu, takže volba zrnitosti zatím nemění kapacitu. Zdroj nabíjení a způsob předávání tepla jsou zachycené ve vstupu, ale jejich řízení se v této první verzi ještě nesimuluje.
 
 ## Další vývoj
 - Napojit materiálovou databázi cp(T), λ(T), hustoty, zrnitosti, emisivity a nejistoty.

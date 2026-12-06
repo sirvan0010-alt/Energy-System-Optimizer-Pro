@@ -154,7 +154,8 @@ Import projektové dokumentace (PDF, IFC, DXF, DWG a podobné) je zatím pouze b
 - Tepelná čerpadla, elektrický kotel, LPG a integrovaný dispatch.
 - Písková baterie, materiálové podklady, entalpický uzlový model, proudění vzduchu, tlaková síť, výměník, bezpečnostní a konvergenční testy.
 - Jednouzlová vodní nádrž, vícevrstvá válcová izolace, geometrické ztráty bok/víko/dno a první odhad doby ochlazování.
-- Nový víceuzlový model stratifikace vody je právě doplněn; čeká na CI a nezávislý audit.
+- Nový víceuzlový model stratifikace vody je doplněn: uzlové teploty, ztráty, vedení s numerickým podkrokováním, inverzní promíchání, teplotní limity a bilanční reziduum; čeká na konečné CI a nezávislý audit.
+- Nový PV elektrický kontrolní modul ověřuje teplotně korigované Voc/Vmp, MPPT rozsah, provozní a zkratové proudy a počet paralelních stringů podle zadaných datasheetů.
 
 ### Rozpracováno / neuzavřeno
 - Reálné katalogové datasheety a produktové ceny.
@@ -170,7 +171,7 @@ Import projektové dokumentace (PDF, IFC, DXF, DWG a podobné) je zatím pouze b
 
 1. Uzavřít CI a audit nového víceuzlového vodního modelu; opravit numerické nebo bilanční chyby.
 2. Opravit a rozšířit geometrii vodní nádrže (plocha vík po izolaci, teplotně závislá lambda, tepelný odpor pláště, mosty).
-3. Doplnit PV elektrický model panelů/stringů/střídače a následně vícepolygonové rozmístění.
+3. Rozšířit PV elektrický model o souhrnný DC limit všech MPPT, počet MPPT, stringové jištění/kabely a následně vícepolygonové rozmístění.
 4. Založit jednotný katalogový datový kontrakt a migrovat stávající katalogy bez ztráty původu dat.
 5. Projít pískový model podle devítibodového plánu, auditovat nezávislé bilance a validaci.
 6. Rozšířit bateriový model o teplotu a degradaci.

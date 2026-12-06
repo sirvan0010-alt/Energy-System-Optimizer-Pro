@@ -50,8 +50,8 @@ class DispatchInput:
             raise ValueError("timestamps must be timezone-aware")
         if not timestamps.is_monotonic_increasing or timestamps.has_duplicates:
             raise ValueError("timestamps must be strictly increasing and unique")
-        deltas = np.diff(timestamps.asi8)
-        if len(deltas) and not np.all(deltas == 3_600_000_000_000):
+        deltas = timestamps[1:] - timestamps[:-1]
+        if len(deltas) and not np.all(deltas == pd.Timedelta(hours=1)):
             raise ValueError("timestamps must have a continuous one-hour interval")
         if not isfinite(self.grid_import_limit_kw) or self.grid_import_limit_kw <= 0:
             raise ValueError("grid_import_limit_kw must be finite and > 0")

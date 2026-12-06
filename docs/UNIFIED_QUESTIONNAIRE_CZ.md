@@ -85,3 +85,6 @@ Průvodce zobrazuje tento registr přímo v aplikaci. Nezaměňuje existenci sam
 ## Import a přenos projektu
 
 Projekt lze exportovat do JSON a znovu načíst. Při načtení se kontroluje verze schématu a úplnost/typy vstupů; uživatel musí znovu potvrdit, že hodnoty odpovídají aktuálnímu objektu. Importovaný soubor není automaticky považován za nově změřená data.
+
+
+Původ a jistota vstupů nejsou pouze skrytá metadata JSON: průvodce je zobrazuje v rozbalitelné tabulce pro každé jednotlivé pole. Při výslovném potvrzení uživatelem se hodnota označí jako uživatelem potvrzená, nikoli automaticky jako laboratorně měřená. Zvolený zdroj spotřeby (faktura/měření, výpočet nebo uživatelský odhad) zůstává samostatně zaznamenán.

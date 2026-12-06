@@ -5,7 +5,8 @@
 Modul `eso.optimization.oemof_adapter` je první skutečné propojení datového rozhraní ESO s optimalizačním backendem oemof.solph. Přijímá chronologické hodinové profily a vrací optimalizovaný dispatch pro:
 
 - elektrickou spotřebu,
-- dostupný výkon FVE AC a větrné elektrárny (samostatné zdrojové profily),
+- dostupný výkon FVE AC,
+- větrnou elektrárnu buď jako explicitní hodinový profil `wind_available_kw`, nebo z `WindTurbineSpec` + rychlosti větru `wind_speed_m_s` přes výrobcovu výkonovou křivku; oba způsoby nelze zadat současně,
 - oddělenou FVE DC větev pro DC spirálu a volitelný DC/AC střídač; souběžné zadání stejné FVE výroby v AC a DC profilu je odmítnuto,
 - import ze sítě s výkonovým limitem a časovou cenou,
 - export do sítě s výkonovým limitem a výkupní cenou; import a export jsou v každém intervalu vzájemně vyloučeny,
@@ -14,7 +15,7 @@ Modul `eso.optimization.oemof_adapter` je první skutečné propojení datového
 - výpočet nevyužitého výkonu FVE a větru (curtailment),
 - volitelné tepelné zatížení obsluhované tepelným čerpadlem s explicitní hodinovou řadou COP.
 
-Adaptér vykazuje omezení výroby FVE a větru a DC přetoky/omezení. Volitelně podporuje elektrickou baterii s iterovaným fyzikálním lifecycle replay, stratifikovanou vodní nádrž s povinným replay a jednotlivá AC/DC topná tělesa. Vítr je samostatný disponibilní zdroj na elektrické sběrnici. Jde stále o postupně rozšiřovaný integrační řez, nikoli o kompletní optimalizátor domácnosti.
+Adaptér vykazuje omezení výroby FVE a větru a DC přetoky/omezení. Při použití větrné výkonové křivky jsou výška měření, shear exponent, dostupnost a downstream elektrické ztráty explicitní vstupy; křivka musí pocházet z katalogu nebo být označena jako testovací. Volitelně podporuje elektrickou baterii s iterovaným fyzikálním lifecycle replay, stratifikovanou vodní nádrž s povinným replay a jednotlivá AC/DC topná tělesa. Vítr je samostatný disponibilní zdroj na elektrické sběrnici. Jde stále o postupně rozšiřovaný integrační řez, nikoli o kompletní optimalizátor domácnosti.
 
 ## Jednotky a čas
 

@@ -65,7 +65,10 @@ def test_accepts_valid_setpoint_within_ramp_limit():
 
 
 def test_clamps_target_to_hard_device_range():
-    result = decide(request=command(target_value=9.0))
+    result = decide(
+        device=spec(maximum_ramp_per_minute=None),
+        request=command(target_value=9.0),
+    )
     assert result.action == "LIMITED"
     assert result.command_value == 3.0
 

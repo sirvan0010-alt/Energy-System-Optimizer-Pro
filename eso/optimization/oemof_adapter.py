@@ -30,6 +30,7 @@ from eso.optimization.water_tank import (
     replay_water_tank_dispatch,
 )
 from eso.storage import BatterySpec
+from eso.wind import WindTurbineSpec, simulate_wind_generation
 
 
 def _series(
@@ -166,6 +167,12 @@ class DispatchInput:
     grid_import_limit_kw: float
     grid_import_price_per_kwh: Sequence[float]
     wind_available_kw: Sequence[float] | None = None
+    wind_turbine: WindTurbineSpec | None = None
+    wind_speed_m_s: Sequence[float] | None = None
+    wind_measurement_height_m: float | None = None
+    wind_shear_exponent: float = 0.14
+    wind_availability: Sequence[float] | None = None
+    wind_downstream_electrical_loss_fraction: float = 0.0
     grid_export_limit_kw: float = 0.0
     grid_export_price_per_kwh: Sequence[float] | None = None
     heat_demand_kw: Sequence[float] | None = None
@@ -201,10 +208,49 @@ class DispatchInput:
 
         electric = _series("electric_demand_kw", self.electric_demand_kw, n)
         pv = _series("pv_available_kw", self.pv_available_kw, n)
-        wind = (
-            _series("wind_available_kw", self.wind_available_kw, n)
-            if self.wind_available_kw is not None else np.zeros(n, dtype=float)
-        )
+        if self.wind_turbine is not None:
+            if self.wind_available_kw is not None:
+                raise ValueError(
+                    "Supply either wind_available_kw or wind_turbine + wind_speed_m_s, not both"
+                )
+            if self.wind_speed_m_s is None:
+                raise ValueError("wind_speed_m_s is required with wind_turbine")
+            wind_speed = _series(
+                "wind_speed_m_s", self.wind_speed_m_s, n
+            )
+            wind_availability = (
+                _series("wind_availability", self.wind_availability, n)
+                if self.wind_availability is not None else None
+            )
+            if wind_availability is not None and np.any(wind_availability > 1):
+                raise ValueError("wind_availability must be <= 1")
+            wind_simulation = simulate_wind_generation(
+                wind_speed,
+                self.wind_turbine,
+                timestep_hours=1.0,
+                measurement_height_m=self.wind_measurement_height_m,
+                wind_shear_exponent=self.wind_shear_exponent,
+                availability=wind_availability,
+                downstream_electrical_loss_fraction=(
+                    self.wind_downstream_electrical_loss_fraction
+                ),
+            )
+            wind = np.asarray(
+                [hour.electrical_output_kw for hour in wind_simulation.hours],
+                dtype=float,
+            )
+        else:
+            if any(value is not None for value in (
+                self.wind_speed_m_s, self.wind_measurement_height_m,
+                self.wind_availability,
+            )) or self.wind_downstream_electrical_loss_fraction != 0.0:
+                raise ValueError(
+                    "wind speed, availability, height and losses require wind_turbine"
+                )
+            wind = (
+                _series("wind_available_kw", self.wind_available_kw, n)
+                if self.wind_available_kw is not None else np.zeros(n, dtype=float)
+            )
         price = _series(
             "grid_import_price_per_kwh", self.grid_import_price_per_kwh, n,
             nonnegative=False,

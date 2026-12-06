@@ -148,7 +148,7 @@ def test_uniform_water_tank_cooling_converges_to_analytic_exponential_solution()
     )
 
     errors = []
-    for steps in (1, 2, 4, 8):
+    for steps in (1, 2, 4, 8, 16):
         dt_hours = total_time_hours / steps
         zeros = tuple((0.0, 0.0, 0.0) for _ in range(steps))
         result = simulate_stratified_water_tank(
@@ -168,4 +168,5 @@ def test_uniform_water_tank_cooling_converges_to_analytic_exponential_solution()
     assert errors[1] < errors[0]
     assert errors[2] < errors[1]
     assert errors[3] < errors[2]
+    assert errors[4] < errors[3]
     assert errors[-1] < 0.001

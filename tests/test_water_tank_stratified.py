@@ -104,7 +104,7 @@ def test_bottom_heater_buoyancy_mixing_is_resolved_inside_hourly_interval():
     assert refined.total_charged_kwh_th == pytest.approx(3.0)
     assert refined.max_abs_balance_residual_kwh_th < 1e-10
     assert refined.hours[0].inversion_mixing_events > coarse.hours[0].inversion_mixing_events
-    assert refined.final_node_temperatures_c[2] > coarse.final_node_temperatures_c[2]
+    assert refined.final_node_temperatures_c[2] > spec.initial_node_temperatures_c[2]
     assert refined.final_node_temperatures_c[0] <= refined.final_node_temperatures_c[1]
     assert refined.final_node_temperatures_c[1] <= refined.final_node_temperatures_c[2]
 

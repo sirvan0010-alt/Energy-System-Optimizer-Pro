@@ -211,3 +211,35 @@ Bod se považuje za hotový pouze tehdy, když:
 - prošel CI na přesném commitu.
 
 Fyzické měření konkrétního písku, zařízení, střechy nebo lokality nelze nahradit programováním. Takové body budou vedeny jako „čeká na měření / projektová data“, nikoli falešně označeny jako dokončené.
+
+
+## 9. Nadřazený optimalizátor a automatické řízení Loxone / Siemens LOGO!
+
+Optimalizátor ESO je koncipován jako centrální plánovací mozek energetického systému. Nejde o samostatnou kalkulačku ani o náhradu lokálního PLC. Výpočetní vrstva navrhuje časově omezené cílové výkony a priority; Loxone, Siemens LOGO! nebo jiné PLC zajišťuje fyzické vykonání, lokální sekvence a bezpečnostní blokace.
+
+### Rozdělení vrstev
+
+1. **ESO – optimalizace:** prognóza výroby a spotřeby, ceny/NT-VT, rolling-horizon plán, požadavky na baterii, TČ, vodní a pískovou akumulaci, AC/DC spirály a EV.
+2. **Integrační gateway:** validace, časová platnost, převod jednotek a protokolů, watchdog, potvrzení a audit.
+3. **Loxone / Siemens LOGO! / PLC:** lokální čidla, hystereze, minimální časy sepnutí, blokace souběhů, ruční režim a fyzické výstupy.
+4. **Nezávislé ochrany:** havarijní termostaty, tlakové/teplotní ochrany, jištění a další hardwarové bezpečnostní prvky. Optimalizátor je nesmí přepisovat.
+
+### Implementovaný základ
+
+- Přidán balíček eso/automation a safety-gated kontrakt supervisor.py.
+- Každý požadavek má čas vytvoření a konec platnosti; zastaralá telemetrie nebo expirovaný požadavek se odmítne.
+- Ruční režim vrací MANUAL_HOLD bez příkazu k zápisu.
+- Nezdravý interlock, vypnuté zařízení, chybějící povinné teplotní čidlo nebo překročený teplotní limit vedou k definovanému FAILSAFE požadavku.
+- Provozní rozsah a volitelná rychlost změny setpointu jsou kontrolovány před předáním.
+- Testy pokrývají běžný požadavek, limity, zastaralá data, ruční režim, interlock, teplotu, platnost a rampu.
+- Český návrh architektury a režimů READ-ONLY / SHADOW / SUPERVISED / AUTONOMOUS je v docs/AUTOMATION_INTEGRATION_CZ.md.
+
+### Co zatím není hotovo
+
+- Neexistuje fyzické připojení k Loxone ani LOGO! a žádný modul zatím nezapisuje do skutečného PLC.
+- Je nutné určit konkrétní modely, firmware, síťové rozhraní, Modbus registry/API, datové typy, škálování a bezpečnostní konfiguraci.
+- Následuje katalog zařízení, stabilní identifikátory, protokolové adaptéry, watchdog, sekvenční čísla, potvrzování příkazů a auditní log.
+- Roční 8760h optimalizace musí být doplněna rolling-horizon plánováním (např. 24–48 h s pravidelným přepočtem); roční výsledek není přímo příkazem pro PLC.
+- Bezpečný stav je specifický pro zařízení. Vypnutí spirály, čerpadla a protimrazové ochrany nemůže mít jeden univerzální failsafe.
+
+**Provozní pravidlo:** začínat READ-ONLY a SHADOW režimem. Řídicí zápisy povolit až po ověření konkrétní instalace. Kritické ochrany musí fungovat lokálně i při výpadku internetu, gateway nebo optimalizátoru.

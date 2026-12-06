@@ -55,7 +55,7 @@ jobs:
 
       - name: Run complete test suite with coverage
         if: matrix.full-checks
-        run: python -m pytest -q --cov=eso --cov=app --cov-report=term-missing --cov-report=xml
+        run: python -m pytest -q --cov=eso --cov=app --cov-report=term-missing --cov-report=xml --cov-fail-under=80
 
       - name: Run complete test suite
         if: '!matrix.full-checks'

@@ -10,31 +10,40 @@ on:
       - "eso/battery_*.py"
       - "eso/contracts.py"
       - "eso/energy_balance.py"
+      - "eso/fan_performance.py"
       - "eso/heat_exchanger*.py"
       - "eso/packed_bed_transport.py"
       - "eso/pv*.py"
       - "eso/sand_*.py"
+      - "eso/storage.py"
+      - "eso/system.py"
       - "eso/thermal*.py"
+      - "eso/thermal_plant.py"
       - "eso/water_tank_*.py"
       - "eso/wind.py"
       - "tests/test_air_properties.py"
       - "tests/test_battery*.py"
       - "tests/test_coolprop_reference.py"
       - "tests/test_energy_balance.py"
+      - "tests/test_fan_performance.py"
       - "tests/test_heat_exchanger*.py"
       - "tests/test_packed_bed_transport.py"
       - "tests/test_pv*.py"
+      - "tests/test_pvgis.py"
       - "tests/test_sand_*.py"
+      - "tests/test_storage.py"
+      - "tests/test_system*.py"
       - "tests/test_thermal*.py"
       - "tests/test_water_tank*.py"
       - "tests/test_wind.py"
       - "scripts/sand_convergence_*.py"
+      - "tests/test_pv.py"
+      - "tests/test_thermal_plant.py"
       - "pyproject.toml"
       - ".github/workflows/physics-validation.yml"
   push:
     branches:
       - main
-      - "feat/**"
     paths:
       - "eso/air_properties.py"
       - "eso/battery_*.py"
@@ -84,13 +93,23 @@ jobs:
           tests/test_battery_aging.py
           tests/test_battery_lifecycle.py
           tests/test_energy_balance.py
+          tests/test_fan_performance.py
           tests/test_heat_exchanger.py
           tests/test_heat_exchanger_ntu.py
           tests/test_packed_bed_transport.py
+          tests/test_pv.py
           tests/test_pv_physics.py
+          tests/test_pvgis.py
           tests/test_pv_electrical.py
           tests/test_water_tank_design.py
           tests/test_water_tank_stratified.py
+          tests/test_storage.py
+          tests/test_system_advanced.py
+          tests/test_system_integration.py
+          tests/test_system_pressure_losses.py
+          tests/test_thermal.py
+          tests/test_thermal_insulation.py
+          tests/test_thermal_plant.py
           tests/test_wind.py
           tests/test_sand_*.py
       - name: Sand spatial convergence study

@@ -1,6 +1,6 @@
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -36,7 +36,7 @@ def payload(times=None):
 
 def test_source_month_year_switch_and_offset_are_preserved_separately():
     result = parse_pvgis_tmy(payload(), expected_hours=3)
-    assert result.source_timestamps_utc[0] == datetime(2015, 1, 31, 22, tzinfo=timezone.utc)
+    assert result.source_timestamps_utc[0] == datetime(2015, 1, 31, 22, tzinfo=UTC)
     assert result.source_timestamps_utc[-1] == datetime(2016, 2, 1, tzinfo=timezone.utc)
     assert result.tmy_timestamps_utc[0] == datetime(2001, 1, 1, tzinfo=timezone.utc)
     assert result.tmy_timestamps_utc[-1] == datetime(2001, 1, 1, 2, tzinfo=timezone.utc)

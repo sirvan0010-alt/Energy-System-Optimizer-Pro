@@ -46,6 +46,13 @@ Běžné unit testy ověřují chování implementace. Samy o sobě nedokazují,
 
 Nedoplňujeme současně PyPSA a oemof.solph jako dvě konkurenční optimalizační jádra. Výběr optimalizátoru proběhne podle benchmarku a integrace s naším datovým kontraktem.
 
+## Provozní efektivita CI
+
+- Feature větve s otevřeným PR spouštějí kontrolu přes událost `pull_request`; push workflow je omezen na `main`, aby se stejný commit netestoval dvakrát.
+- Dlouhé fyzikální benchmarky běží samostatně při změně relevantních modulů, týdně a ručně.
+- Referenční enginy zůstávají volitelné a nejsou instalovány v každém běžném testu.
+- Pokrytí kódu se publikuje jako artefakt, zatím bez uměle stanovené minimální hranice.
+
 ## Zásady přijímání fyzikálních benchmarků
 
 - Každý benchmark musí uvádět zdroj, verzi, jednotky, okrajové podmínky, rozsah platnosti a toleranci.

@@ -6,7 +6,7 @@ import re
 from calendar import monthrange
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 _SERIES_FIELDS = {
@@ -65,11 +65,11 @@ def _parse_timestamp(value: Any, index: int) -> datetime:
     if not isinstance(value, str):
         raise TypeError(f"timestamp[{index}] must be a string")
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise ValueError(f"Invalid PVGIS timestamp[{index}]: {value!r}") from exc
     # PVGIS documents TMY source timestamps in UTC; naive strings are UTC labels.
-    return (parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None
+    return (parsed.replace(tzinfo=UTC) if parsed.tzinfo is None
             else parsed.astimezone(timezone.utc))
 
 

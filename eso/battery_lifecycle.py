@@ -11,6 +11,7 @@ at the AC terminals. Battery stored energy is the internal DC-side state.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from itertools import pairwise
 from dataclasses import dataclass
 from math import exp, isfinite
 
@@ -50,7 +51,7 @@ class BatteryPowerDeratingCurve:
         points = self.points_c_fraction
         if temperature_c < points[0][0] or temperature_c > points[-1][0]:
             return None
-        for (t0, f0), (t1, f1) in zip(points, points[1:]):
+        for (t0, f0), (t1, f1) in pairwise(points):
             if t0 <= temperature_c <= t1:
                 ratio = (temperature_c - t0) / (t1 - t0)
                 return f0 + ratio * (f1 - f0)

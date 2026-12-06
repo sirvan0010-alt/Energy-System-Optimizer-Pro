@@ -85,6 +85,8 @@ def test_ev_charges_only_when_connected_and_meets_departure_soc():
         availability_fraction=availability,
         departure_requirements=(EVDepartureRequirement(103, 0.4),),
     )
+    pytest.importorskip("oemof")
+    pytest.importorskip("pyomo")
     result = optimize_annual_dispatch(
         DispatchInput(
             timestamps=pd.date_range("2025-01-01", periods=n, freq="h", tz=UTC),

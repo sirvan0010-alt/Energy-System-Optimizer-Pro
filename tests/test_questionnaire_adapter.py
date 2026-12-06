@@ -88,3 +88,17 @@ def test_shared_questionnaire_builds_sand_designer_input():
     assert result.selected_variant.name.startswith("Energeticky výhodná")
     assert len(result.variants) == 3
     assert result.selected_variant.material_data_quality == "ASSUMED_SCREENING"
+
+
+def test_v2x_and_biomass_selections_are_mapped_without_guessing_compatibility():
+    values = default_questionnaire_values()
+    envelope = build_project_envelope(values)
+    assert envelope.config.technologies.v2h == "auto"
+    values["ev_v2x_mode"] = "V2H požaduji"
+    values["boiler_mode"] = "Pelety"
+    envelope = build_project_envelope(values)
+    assert envelope.config.technologies.v2h == "enabled"
+    assert envelope.config.technologies.biomass_backup == "enabled"
+    values["ev_v2x_mode"] = "Nepoužívat"
+    envelope = build_project_envelope(values)
+    assert envelope.config.technologies.v2h == "disabled"

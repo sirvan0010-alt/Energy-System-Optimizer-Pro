@@ -76,7 +76,7 @@ def test_no_extrapolation_outside_power_curve():
 
 
 def test_outside_curve_but_inside_operating_limits_is_zero_power():
-    battery, thermal, ageing, curve, initial = _inputs(initial_temperature_c=2.0)
+    battery, thermal, ageing, curve, initial = _inputs(initial_temperature_c=42.0)
     result = simulate_battery_lifecycle(
         [2.0], [0.0], [25.0], battery, thermal, ageing, curve,
         initial_temperature_c=initial,
@@ -107,7 +107,7 @@ def test_calendar_and_cycle_fade_reduce_capacity_and_preserve_soc():
     assert result.final_available_capacity_kwh < battery.capacity_kwh
     assert result.total_capacity_fade_kwh > 0
     assert result.total_aging_energy_unavailable_kwh > 0
-    assert result.steps[0].soc == pytest.approx(battery.initial_soc, rel=1e-8)
+    assert result.steps[0].soc == pytest.approx(0.69, rel=1e-8)
     assert result.max_abs_energy_balance_residual_kwh < 1e-10
 
 

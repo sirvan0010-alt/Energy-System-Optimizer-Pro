@@ -1,6 +1,6 @@
 # CI a fyzikální validace – strategie projektu
 
-**Stav:** rozšířená automatická kontrola v PR; fyzikální validace zůstává postupná a závislá na referenčních datech.
+**Stav:** rozšířená automatická kontrola v PR; fyzikální validace zůstává postupná a závislá na referenčních datech. Minimální podporovaná verze Pythonu je 3.11, protože projekt používá pvlib 0.16.1, který Python 3.10 nepodporuje.
 
 ## Proč nestačí jeden CI běh
 
@@ -15,7 +15,7 @@ Běžné unit testy ověřují chování implementace. Samy o sobě nedokazují,
 
 | Workflow | Účel | Spuštění |
 |---|---|---|
-| CI | Kompletní testy na Python 3.10, 3.11, 3.12 a Windows; lint, konvergence písku, pokrytí a build | Push, PR, ručně |
+| CI | Kompletní testy na Python 3.11, 3.12, 3.13 a Windows; lint, konvergence písku, pokrytí a build | Push, PR, ručně |
 | Scientific and physics validation | CoolProp reference, fyzikální regresní sada, konvergence písku | Změny fyzikálních modulů, týdně, ručně |
 | Optional SAM PySAM | Nezávislý nativní výpočet NREL SSC pro PV a baterie; porovnání se stejnými profily | Samostatný workflow, relevantní změny, plánovaně |
 | Optional BREOS | Experimentální integrační smoke test | Samostatný volitelný běh |

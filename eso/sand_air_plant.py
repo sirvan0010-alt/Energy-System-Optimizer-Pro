@@ -25,6 +25,7 @@ class SandAirPlantSpec:
     bed: SandBedSpec
     fan_curve: FanPerformanceCurve
     additional_system_pressure_drop_pa: float = 0.0
+    system_pressure_losses: tuple[SystemPressureLoss, ...] = ()
     secondary_mass_flow_kg_s: float = 0.5
     secondary_specific_heat_j_kg_k: float = 4180.0
     exchanger_ua_w_k: float = 500.0

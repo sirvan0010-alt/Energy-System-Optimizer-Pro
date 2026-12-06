@@ -76,3 +76,15 @@ def test_contract_accepts_variable_cop_series():
     ).normalized()
     assert normalized["cop"][0] == pytest.approx(2.0)
     assert normalized["cop"][-1] == pytest.approx(4.0)
+
+
+
+def test_contract_accepts_negative_market_prices_as_explicit_inputs():
+    n = 8760
+    normalized = make_input(
+        grid_import_price_per_kwh=np.linspace(-0.15, 0.35, n),
+        grid_export_limit_kw=2.0,
+        grid_export_price_per_kwh=np.linspace(-0.05, 0.12, n),
+    ).normalized()
+    assert normalized["price"].min() == pytest.approx(-0.15)
+    assert normalized["grid_export_price"].min() == pytest.approx(-0.05)

@@ -148,9 +148,11 @@ def test_invalid_failsafe_outside_operating_range_is_rejected():
 
 
 def test_naive_clock_is_rejected():
+    from datetime import datetime
+
     with pytest.raises(ValueError, match="timezone-aware"):
         evaluate_setpoint(
-            spec(), telemetry(), command(), now=_datetime(2026, 12, 6, 12, 0)
+            spec(), telemetry(), command(), now=datetime(2026, 12, 6, 12, 0)
         )
 
 

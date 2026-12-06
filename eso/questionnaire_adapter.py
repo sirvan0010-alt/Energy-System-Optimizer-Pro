@@ -12,6 +12,7 @@ from typing import Any
 
 from .config import AutomationSelection, ProjectConfig, TechnologySelection
 from .questionnaire import QUESTIONNAIRE_SECTIONS, default_questionnaire_values
+from .sand_autodesign import SandAutoDesignInput
 
 SCHEMA_VERSION = "1.0.0"
 
@@ -223,4 +224,47 @@ def build_project_envelope(
         technology_modes=modes,
         technology_priorities=priorities,
         installed_technologies=installed,
+    )
+
+
+def build_sand_battery_design_input(values: dict[str, Any]) -> SandAutoDesignInput:
+    """Map the shared questionnaire answers to the existing sand auto-designer."""
+    validate_questionnaire_values(values)
+    application = {
+        "Vytápění domu": "heating",
+        "Ohřev teplé vody": "dhw",
+        "Vytápění + teplá voda": "both",
+    }[str(values["sand_application"])]
+    charging_source = {
+        "Fotovoltaika": "pv",
+        "Elektřina ze sítě / nízký tarif": "grid",
+        "FVE + síť": "both",
+        "Jiný zdroj tepla": "other",
+    }[str(values["sand_charging_source"])]
+    material_key = {
+        "Automaticky vybrat": "automatic",
+        "Křemičitý filtrační písek 0,4–0,8 mm": "pool_filter_0_4_0_8",
+        "Hrubší křemičitý písek 0,8–2 mm": "coarse_silica_0_8_2",
+        "Křemičitý granulát 2–5 mm": "silica_grit_2_5",
+    }[str(values["sand_material_key"])]
+    preference = {
+        "Ekonomická varianta": "economical",
+        "Energeticky výhodná varianta": "energy_efficiency",
+        "Kompromisní varianta": "balanced",
+    }[str(values["sand_sizing_preference"])]
+    delivery = {
+        "Přímo do topného systému": "house",
+        "Přes akumulační nádrž": "buffer",
+        "Porovnat obě varianty": "compare",
+    }[str(values["sand_heat_delivery"])]
+    return SandAutoDesignInput(
+        application=application,
+        annual_heat_demand_kwh=float(values["annual_space_heat_kwh"]),
+        annual_dhw_demand_kwh=float(values["annual_dhw_kwh"]),
+        charging_source=charging_source,
+        available_charge_power_kw=float(values["sand_available_charge_power_kw"]),
+        autonomy_days=float(values["sand_storage_autonomy_days"]),
+        material_key=material_key,
+        sizing_preference=preference,
+        heat_delivery=delivery,
     )

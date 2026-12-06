@@ -42,6 +42,8 @@ def test_surplus_pv_is_exported_without_simultaneous_grid_import():
     n = 8760
     pv = np.zeros(n)
     pv[100:104] = 1.2
+    pytest.importorskip("oemof")
+    pytest.importorskip("pyomo")
     result = optimize_annual_dispatch(
         _inputs(
             pv_available_kw=pv,

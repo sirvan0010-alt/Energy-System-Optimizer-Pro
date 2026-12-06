@@ -93,7 +93,7 @@ def test_wind_contract_rejects_double_supplied_profile_and_speed_curve():
         cut_out_speed_m_s=25.0,
     )
     with pytest.raises(ValueError, match="not both"):
-        _dispatch_input(np.ones(n)).__class__(
+        DispatchInput(
             timestamps=pd.date_range("2025-01-01", periods=n, freq="h", tz=UTC),
             electric_demand_kw=np.full(n, 0.8),
             pv_available_kw=np.zeros(n),

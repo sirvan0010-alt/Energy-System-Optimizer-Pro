@@ -522,7 +522,15 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             values = flows[(source, target)].to_numpy(dtype=float)
             if values.shape != (n,) or not np.isfinite(values).all():
                 raise RuntimeError(f"Invalid optimized flow {source} -> {target}")
-            return values
+            if np.min(values) < -1e-8:
+                raise RuntimeError(
+                    f"Optimizer returned a materially negative flow {source} -> {target}"
+                )
+            # HiGHS may leave tiny negative feasibility residuals (for example
+            # -1e-15 kW) on variables constrained to be non-negative. Remove
+            # only numerical noise before physical replay; larger violations
+            # are rejected above.
+            return np.maximum(values, 0.0)
 
         pv_used = flow("pv", "electricity")
         grid_import = flow("grid", "electricity")

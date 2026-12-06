@@ -5,6 +5,18 @@
 **Navazující PR:** [#9](https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/pull/9)  
 **Zásada:** navazovat na existující moduly, nevytvářet paralelní simulátory stejné technologie.
 
+## 0. Stav navazující etapy – vodní nádrž, DC FVE a ekonomika
+
+V této etapě jsou doplněny následující výpočetní základy:
+
+- **Fyzika nádrže:** možnost jemnějšího časového rozlišení gravitačního promíchávání uvnitř vstupního intervalu; bilanční testy a srovnání hrubého a jemnějšího kroku.
+- **DC FVE:** samostatný model rozdělení společného DC výkonu mezi topnou DC/DC větev a střídač, včetně limitu proudu, napětí a výkonu, účinností, omezeného výkonu a bilanční kontroly.
+- **Řízení:** existující hodinová cena sítě a oddělené AC/DC sběrnice zůstávají rozhraním pro nízký/vysoký tarif a přebytky; nové rozhraní nepřekrývá DC a AC výrobu.
+- **Dimenzování:** předběžný výpočet potřebného objemu vody a příkonu spirál z explicitní tepelné potřeby a nabíjecího okna.
+- **Ekonomika:** porovnání tří uživatelsky zadaných variant pomocí NPV, jednoduché a diskontované návratnosti, výměn zařízení a zůstatkové hodnoty.
+
+Tyto funkce jsou výpočetní základy a screening. Neznamenají automatické dimenzování konkrétního výrobku, CFD validaci, elektroprojekt ani zaručenou návratnost. Pro reálný návrh jsou nutné produktové datasheety, měření, hydraulické a elektrické kontroly a citlivostní analýza.
+
 ## 1. Konečný cíl
 
 Vytvořit český, modulární a zdrojově dohledatelný návrhový a optimalizační nástroj pro energetiku domu, chaty, dílny a menší provozovny. Uživatel zadá lokalitu, spotřebu, tepelné potřeby, dostupný prostor, stávající zařízení, rozpočet, tarify a provozní cíle. Program navrhne technicky možné varianty, provede chronologickou simulaci a vysvětlí výsledek včetně omezení a nejistot.

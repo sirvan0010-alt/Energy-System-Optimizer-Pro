@@ -107,3 +107,95 @@ def size_tank_and_heaters(spec: TankHeaterSizingSpec) -> TankHeaterSizingResult:
         tank_volume_sufficient=volume_sufficient,
         heater_power_limit_satisfied=power_satisfied,
     )
+
+
+@dataclass(frozen=True)
+class TankHeaterDesignCandidate:
+    tank_volume_litres: float
+    heater_count: int
+    heater_power_each_kw_e: float
+    total_heater_power_kw_e: float
+    usable_storage_kwh_th: float
+    charge_hours_at_design_load: float
+
+
+def enumerate_tank_heater_designs(
+    spec: TankHeaterSizingSpec,
+    *,
+    candidate_tank_volumes_litres: tuple[float, ...],
+    candidate_heater_ratings_kw_e: tuple[float, ...],
+    candidate_heater_counts: tuple[int, ...] = (1, 2, 3),
+) -> tuple[TankHeaterDesignCandidate, ...]:
+    """Return feasible Pareto-optimal combinations from user-supplied catalog sizes.
+
+    No product sizes, prices or preference weights are invented. The returned
+    frontier minimizes tank volume and installed electrical power; the user
+    chooses between the non-dominated alternatives using real product data.
+    """
+    from math import isfinite
+
+    spec.validate()
+    if not candidate_tank_volumes_litres or not candidate_heater_ratings_kw_e:
+        raise ValueError("Tank volumes and heater ratings must be non-empty")
+    if not candidate_heater_counts:
+        raise ValueError("Heater counts must be non-empty")
+    for volume in candidate_tank_volumes_litres:
+        if not isfinite(volume) or volume <= 0:
+            raise ValueError("Candidate tank volumes must be finite and > 0")
+    for rating in candidate_heater_ratings_kw_e:
+        if not isfinite(rating) or rating <= 0:
+            raise ValueError("Candidate heater ratings must be finite and > 0")
+    if any(
+        isinstance(count, bool) or not isinstance(count, int) or count < 1
+        for count in candidate_heater_counts
+    ):
+        raise ValueError("Candidate heater counts must be positive integers")
+
+    sizing = size_tank_and_heaters(spec)
+    specific_capacity = (
+        spec.water_density_kg_m3 / 1000.0
+        * spec.specific_heat_kj_kg_k / 3600.0
+        * spec.usable_temperature_span_k
+    )
+    feasible = []
+    for volume in candidate_tank_volumes_litres:
+        capacity = volume * specific_capacity
+        if capacity + 1e-9 < sizing.required_usable_storage_kwh_th:
+            continue
+        for count in candidate_heater_counts:
+            for rating in candidate_heater_ratings_kw_e:
+                total_power = count * rating
+                if total_power + 1e-9 < sizing.required_total_heater_power_kw_e:
+                    continue
+                feasible.append(TankHeaterDesignCandidate(
+                    tank_volume_litres=float(volume),
+                    heater_count=count,
+                    heater_power_each_kw_e=float(rating),
+                    total_heater_power_kw_e=float(total_power),
+                    usable_storage_kwh_th=float(capacity),
+                    charge_hours_at_design_load=(
+                        sizing.design_daily_heat_kwh_th
+                        / (total_power * spec.heater_efficiency)
+                    ),
+                ))
+    frontier = [
+        candidate for candidate in feasible
+        if not any(
+            other.tank_volume_litres <= candidate.tank_volume_litres
+            and other.total_heater_power_kw_e <= candidate.total_heater_power_kw_e
+            and (
+                other.tank_volume_litres < candidate.tank_volume_litres
+                or other.total_heater_power_kw_e < candidate.total_heater_power_kw_e
+            )
+            for other in feasible
+        )
+    ]
+    return tuple(sorted(
+        frontier,
+        key=lambda item: (
+            item.tank_volume_litres,
+            item.total_heater_power_kw_e,
+            item.heater_count,
+            item.heater_power_each_kw_e,
+        ),
+    ))

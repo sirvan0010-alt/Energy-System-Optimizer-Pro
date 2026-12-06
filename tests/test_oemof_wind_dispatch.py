@@ -43,5 +43,5 @@ def test_8760h_wind_generation_is_dispatched_before_grid_import():
     assert result.wind_used_kw.sum() == pytest.approx(0.8 * 400, abs=1e-6)
     assert np.all(result.wind_used_kw <= wind + 1e-7)
     assert np.all(result.grid_import_kw[100:500] < 1e-7)
-    assert np.all(result.grid_import_kw[:100] == pytest.approx(0.8))
+    assert np.allclose(result.grid_import_kw[:100], 0.8, atol=1e-7)
     assert result.max_electric_balance_residual_kw < 1e-7

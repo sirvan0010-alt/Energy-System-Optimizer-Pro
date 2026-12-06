@@ -49,7 +49,10 @@ def _dispatch_input(water_tank=None, n=8760, **overrides):
 
 def test_water_tank_contract_requires_heat_bus_and_ambient_below_minimum():
     with pytest.raises(ValueError, match="requires heat_demand_kw"):
-        _dispatch_input(water_tank=_tank_spec(), heat_demand_kw=None, heat_pump_cop=None).normalized()
+        _dispatch_input(
+            water_tank=_tank_spec(), heat_demand_kw=None, heat_pump_cop=None,
+            heat_pump_max_thermal_kw=None,
+        ).normalized()
 
     with pytest.raises(ValueError, match="must not exceed minimum_temperature_c"):
         _dispatch_input(

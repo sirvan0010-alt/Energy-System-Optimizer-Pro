@@ -107,3 +107,7 @@ def test_battery_dispatch_uses_storage_and_returns_physical_replay():
     assert result.battery_max_abs_thermal_balance_residual_kwh < 1e-7
     assert result.battery_optimization_iterations >= 1
     assert np.all(result.battery_available_capacity_kwh <= 4.0 + 1e-7)
+    assert np.all(np.diff(result.battery_available_capacity_kwh) <= 1e-10)
+    assert result.battery_capacity_fade_kwh.sum() > 0
+    assert result.battery_efc_increment.sum() > 0
+    assert np.all(result.battery_temperature_c >= 0.0 - 1e-6)

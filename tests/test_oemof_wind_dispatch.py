@@ -36,6 +36,7 @@ def test_wind_profile_is_validated_and_defaults_to_zero():
 def test_8760h_wind_generation_is_dispatched_before_grid_import():
     pytest.importorskip("oemof")
     pytest.importorskip("pyomo")
+    pytest.importorskip("pyomo")
     n = 8760
     wind = np.zeros(n)
     wind[100:500] = 1.2

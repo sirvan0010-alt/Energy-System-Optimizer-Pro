@@ -156,6 +156,7 @@ Import projektové dokumentace (PDF, IFC, DXF, DWG a podobné) je zatím pouze b
 - Jednouzlová vodní nádrž, vícevrstvá válcová izolace, geometrické ztráty bok/víko/dno a první odhad doby ochlazování.
 - Nový víceuzlový model stratifikace vody je doplněn: uzlové teploty, ztráty, vedení s numerickým podkrokováním, inverzní promíchání, teplotní limity a bilanční reziduum; čeká na konečné CI a nezávislý audit.
 - Nový PV elektrický kontrolní modul ověřuje teplotně korigované Voc/Vmp, MPPT rozsah, provozní a zkratové proudy a počet paralelních stringů podle zadaných datasheetů.
+- PV geometrie umí agregovat více obdélníkových rovin s vlastním sklonem a azimutem; polygonové překážky a skutečné stínění zůstávají dalším krokem.
 
 ### Rozpracováno / neuzavřeno
 - Reálné katalogové datasheety a produktové ceny.

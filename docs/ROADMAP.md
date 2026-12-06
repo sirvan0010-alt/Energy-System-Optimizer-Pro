@@ -116,11 +116,14 @@ Future processing stages: safe file intake and inventory; text/table/drawing ext
 
 ### Electrical storage and mobility
 
-- [x] Chronological battery charge/discharge with SOC, efficiency and power limits
-- [x] Battery storage balance residuals
+- [x] Chronological AC-side battery charge/discharge with SOC, efficiency, power limits and storage residuals
+- [x] Parameterized battery thermal state, temperature-based power derating and separate thermal/energy balance diagnostics (`eso/battery_lifecycle.py`)
+- [x] Parameterized cycle/calendar capacity fade, EFC accounting, Arrhenius calendar-temperature factor and end-of-life dispatch stop; coefficients are required user inputs, not invented chemistry defaults
+- [ ] Integrate temperature/SOH-aware battery state into `simulate_hybrid` while preserving the existing simplified API
 - [ ] Product-specific chemistry, inverter and operating-window records with provenance
-- [ ] Temperature/C-rate/DoD/calendar ageing model validated against independent data
-- [ ] Battery replacement, usable-capacity fade and lifecycle cost
+- [ ] Validate temperature/C-rate/DoD/calendar ageing parameters against primary manufacturer data and independent measurements
+- [ ] Add independent SAM/BREOS comparison cases across multiple C-rates, SOC windows, temperatures and dispatch profiles; keep cross-engine comparisons classified as diagnostics unless measured truth is available
+- [ ] Battery replacement scheduling, residual capacity, lifecycle cash flow and LCOS/NPV after energy-model validation
 - [ ] EV charging windows and smart charging
 - [ ] V2H/V2G only where exact vehicle, charger and local rules support it
 

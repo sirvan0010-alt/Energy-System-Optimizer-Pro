@@ -6,14 +6,16 @@ from eso.sand_material_catalog import (
 
 
 def test_supplier_quartz_grades_are_distinct_and_source_traceable():
-    entries = list_sand_material_catalog()
+    entries = [
+        entry for entry in list_sand_material_catalog()
+        if entry.data_quality == "SUPPLIER_TYPICAL"
+    ]
     assert len(entries) == 3
     assert len({entry.key for entry in entries}) == 3
     assert {entry.grade for entry in entries} == {
         "0,4–0,8 mm", "1,0–1,6 mm", "2,0–3,15 mm"
     }
     assert all("evers.de" in entry.source_reference for entry in entries)
-    assert all(entry.data_quality == "SUPPLIER_TYPICAL" for entry in entries)
 
 
 def test_supplier_typical_values_are_not_misrepresented_as_batch_measurements():
@@ -34,6 +36,17 @@ def test_missing_thermal_curves_block_material_thermal_design_readiness():
         assert entry.specific_heat_curve_id is None
         assert entry.particle_conductivity_curve_id is None
         assert entry.packed_bed_conductivity_curve_id is None
+
+
+def test_legacy_materials_are_explicit_assumptions_not_supplier_data():
+    coarse = get_sand_material_catalog_entry("legacy_coarse_silica_0_8_2")
+    grit = get_sand_material_catalog_entry("legacy_silica_grit_2_5")
+    assert coarse.data_quality == "ASSUMED_SCREENING"
+    assert grit.data_quality == "ASSUMED_SCREENING"
+    assert coarse.grain_size_min_mm == 0.8
+    assert coarse.grain_size_max_mm == 2.0
+    assert grit.grain_size_min_mm == 2.0
+    assert grit.grain_size_max_mm == 5.0
 
 
 def test_unknown_material_key_has_domain_error():

@@ -277,11 +277,23 @@ def add_water_tank_constraints(
             <= m.WaterTankTemperature[t, node + 1]
         ),
     )
-    model.WaterTankChargeLimit = po.Constraint(
-        model.TIMESTEPS,
-        rule=lambda m, t: sum(
+    def total_charge_rule(m, t):
+        heat_bus_charge = sum(
             m.flow[(heat_bus, component), t] for component in charges
-        ) <= spec.max_charge_kw_th * m.WaterTankMode[t],
+        )
+        heater_charge = 0.0
+        if heater_inputs_by_node is not None:
+            heater_charge = sum(
+                m.flow[(bus, sink), t] * efficiency
+                for node_inputs in heater_inputs_by_node
+                for bus, sink, efficiency in node_inputs
+            )
+        return heat_bus_charge + heater_charge <= (
+            spec.max_charge_kw_th * m.WaterTankMode[t]
+        )
+
+    model.WaterTankChargeLimit = po.Constraint(
+        model.TIMESTEPS, rule=total_charge_rule
     )
     model.WaterTankDischargeLimit = po.Constraint(
         model.TIMESTEPS,

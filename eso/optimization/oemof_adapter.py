@@ -267,6 +267,8 @@ class DispatchInput:
             raise ValueError("heat_pump_cop cannot be supplied without heat_demand_kw")
         if self.heat_demand_kw is None and self.heat_pump_max_thermal_kw is not None:
             raise ValueError("heat_pump_max_thermal_kw requires heat_demand_kw")
+        if self.heat_pump_max_thermal_kw is not None and self.heat_pump_cop is None:
+            raise ValueError("heat_pump_max_thermal_kw requires heat_pump_cop")
         if self.heat_pump_max_thermal_kw is not None and (
             not isfinite(self.heat_pump_max_thermal_kw)
             or self.heat_pump_max_thermal_kw <= 0

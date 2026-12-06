@@ -105,9 +105,9 @@ class DispatchInput:
     timestamps: Sequence[datetime]
     electric_demand_kw: Sequence[float]
     pv_available_kw: Sequence[float]
-    wind_available_kw: Sequence[float] | None = None
     grid_import_limit_kw: float
     grid_import_price_per_kwh: Sequence[float]
+    wind_available_kw: Sequence[float] | None = None
     heat_demand_kw: Sequence[float] | None = None
     heat_pump_cop: Sequence[float] | None = None
     battery: BatteryOptimizationSpec | None = None

@@ -10,7 +10,7 @@ st.caption("Jeden srozumitelný dotazník pro všechny technologie. Program dopo
 if "eso_questionnaire_values" not in st.session_state:
     st.session_state.eso_questionnaire_values = default_questionnaire_values()
 values = st.session_state.eso_questionnaire_values
-st.info("Neznámé nebo nejisté hodnoty ponechte na výchozím nastavení. Pokročilé parametry jsou skryté a nejsou nutné pro základní návrh.")
+st.warning("Předvyplněná čísla jsou pouze ukázkové hodnoty, nikoli údaje o vaší nemovitosti. Před skutečným výpočtem je potvrďte nebo nahraďte. Pokud údaj neznáte, ponechte jej jako neznámý pouze tam, kde to popisek výslovně umožňuje.")
 
 tabs = st.tabs([section.title_cs for section in QUESTIONNAIRE_SECTIONS])
 for tab, section in zip(tabs, QUESTIONNAIRE_SECTIONS):

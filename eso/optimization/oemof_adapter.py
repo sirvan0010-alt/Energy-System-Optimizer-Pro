@@ -134,8 +134,8 @@ class DispatchInput:
         price = _series("grid_import_price_per_kwh", self.grid_import_price_per_kwh, n)
         if self.heat_demand_kw is None and self.heat_pump_cop is not None:
             raise ValueError("heat_pump_cop cannot be supplied without heat_demand_kw")
-        if self.heat_demand_kw is not None and self.heat_pump_cop is None:
-            raise ValueError("heat_demand_kw requires an explicit heat_pump_cop series")
+        if self.heat_demand_kw is not None and self.heat_pump_cop is None and self.water_tank is None:
+            raise ValueError("heat_demand_kw without heat_pump_cop requires a water_tank")
         heat = None
         cop = None
         if self.heat_demand_kw is not None:
@@ -154,16 +154,14 @@ class DispatchInput:
         dc_pv = _series("pv_dc_available_kw", self.pv_dc_available_kw, n) if self.pv_dc_available_kw is not None else None
         if self.electric_heaters and water_tank is None:
             raise ValueError("electric_heaters require a stratified water_tank")
-        if self.electric_heaters and heat is None:
-            raise ValueError("electric_heaters require heat_demand_kw and heat_pump_cop")
         heater_data = validate_heater_bank(self.electric_heaters, n, self.water_tank.tank.node_count) if self.electric_heaters and self.water_tank is not None else []
         has_dc_heater = any(h.supply_type == "DC_PV" for h in self.electric_heaters)
         if has_dc_heater and dc_pv is None:
             raise ValueError("DC_PV heaters require an explicit pv_dc_available_kw profile")
         if dc_pv is not None and not has_dc_heater:
             raise ValueError("pv_dc_available_kw requires at least one DC_PV heater")
-        if water_tank is not None and heat is None:
-            raise ValueError("water_tank requires heat_demand_kw and heat_pump_cop")
+        if water_tank is not None and heat is None and not self.electric_heaters:
+            raise ValueError("water_tank without a heat pump requires electric_heaters or a heat demand")
         return {
             "timestamps": timestamps,
             "electric": electric,
@@ -354,23 +352,24 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         dc_pv_source = None
         heater_components = []
         heater_inputs_by_node = ([[] for _ in range(water_tank_spec.tank.node_count)] if water_tank_spec is not None and heater_specs else None)
-        if heat is not None and cop is not None:
+        if heat is not None or water_tank_spec is not None:
             heat_bus = solph.Bus(label="heat")
-            hp = solph.components.Converter(
-                label="heat_pump",
-                inputs={electricity_bus: solph.Flow()},
-                outputs={heat_bus: solph.Flow()},
-                conversion_factors={heat_bus: cop},
-            )
-            heat_capacity_kw = max(float(np.max(heat)), 1e-12)
-            heat_profile = heat / heat_capacity_kw
-            heat_load = solph.components.Sink(
-                label="heat_load",
-                inputs={heat_bus: solph.Flow(
-                    nominal_capacity=heat_capacity_kw, fix=heat_profile
-                )},
-            )
-            nodes.extend((heat_bus, hp, heat_load))
+            if cop is not None:
+                hp = solph.components.Converter(
+                    label="heat_pump", inputs={electricity_bus: solph.Flow()},
+                    outputs={heat_bus: solph.Flow()}, conversion_factors={heat_bus: cop},
+                )
+                nodes.append(hp)
+            if heat is not None:
+                heat_capacity_kw = max(float(np.max(heat)), 1e-12)
+                heat_profile = heat / heat_capacity_kw
+                heat_load = solph.components.Sink(
+                    label="heat_load", inputs={heat_bus: solph.Flow(
+                        nominal_capacity=heat_capacity_kw, fix=heat_profile
+                    )},
+                )
+                nodes.append(heat_load)
+            nodes.append(heat_bus)
 
         if any(heater.supply_type == "DC_PV" for heater in heater_specs):
             dc_bus = solph.Bus(label="pv_dc")
@@ -531,10 +530,14 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         electric_load_result = flow("electricity", "electric_load")
         hp_electric = np.zeros(n, dtype=float)
         heat_delivered = np.zeros(n, dtype=float)
-        if hp is not None and heat_load is not None:
+        if hp is not None:
             hp_electric = flow("electricity", "heat_pump")
             heat_delivered = flow("heat_pump", "heat")
+        if heat_load is not None:
             heat_load_result = flow("heat", "heat_load")
+        else:
+            heat_load_result = np.zeros(n, dtype=float)
+        if hp is not None and heat_load is not None:
             heat_residual = heat_delivered - heat_load_result
             max_heat_residual = float(np.max(np.abs(heat_residual)))
         else:

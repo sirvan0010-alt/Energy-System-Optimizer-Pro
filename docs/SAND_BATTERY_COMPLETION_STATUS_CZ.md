@@ -53,11 +53,11 @@ Do splnění těchto podmínek je správný status: **softwarové modely rozší
 
 ## Aktuální automatické ověření
 
-CI run 47584843074 (aktuální kódový head) dokončil všechny kroky úspěšně:
+CI run 47587129389 (kódový head 718ee07670e4a352c73c389da6085d7440555547; následoval pouze dokumentační commit) dokončil všechny kroky úspěšně:
 
-- 208 testů PASS; 5 varování od závislostí, nikoli selhání.
+- 219 testů PASS; 5 varování od závislostí, nikoli selhání.
 - Prostorová konvergenční studie PASS.
 - Víceparametrová matice 18 scénářů PASS.
 - Ruff lint PASS.
 
-Výsledky konvergence jsou v dokumentu SAND_BATTERY_GRID_CONVERGENCE_CS.md. Po ověřeném kódovém head následovaly pouze dokumentační aktualizace.
+Výsledky konvergence jsou v dokumentu SAND_BATTERY_GRID_CONVERGENCE_CS.md. Stejný CI běh zahrnuje i nový model elektrické baterie; po ověřeném kódovém head následovaly pouze dokumentační aktualizace.

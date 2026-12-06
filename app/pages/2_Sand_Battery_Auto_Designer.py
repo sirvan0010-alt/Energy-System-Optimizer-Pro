@@ -49,6 +49,17 @@ with st.form("sand_battery_auto_design"):
         "Hrubší křemičitý písek 0,8–2 mm": "coarse_silica_0_8_2",
         "Křemičitý granulát 2–5 mm": "silica_grit_2_5",
     }[material_label]
+    st.subheader("7. Jak chcete teplo předávat do domu?")
+    delivery_label = st.radio(
+        "Způsob předávání tepla",
+        ["Přes výměník přímo do topného systému", "Přes akumulační nádrž", "Porovnat obě varianty"],
+        horizontal=True,
+    )
+    delivery = {
+        "Přes výměník přímo do topného systému": "house",
+        "Přes akumulační nádrž": "buffer",
+        "Porovnat obě varianty": "compare",
+    }[delivery_label]
     submitted = st.form_submit_button("Automaticky navrhnout pískovou baterii", type="primary", use_container_width=True)
 
 if submitted:
@@ -62,6 +73,7 @@ if submitted:
             autonomy_days=autonomy,
             material_key=material,
             sizing_preference=preference,
+            heat_delivery=delivery,
         ))
         chosen = result.selected_variant
         st.divider()

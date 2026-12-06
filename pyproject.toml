@@ -13,7 +13,8 @@ authors = [{name = "Energy System Optimizer Pro contributors"}]
 dependencies = ["streamlit>=1.35", "pvlib==0.16.1"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.5"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.5", "build>=1.2"]
+validation = ["CoolProp==8.1.0"]
 
 [tool.setuptools.packages.find]
 where = ["."]

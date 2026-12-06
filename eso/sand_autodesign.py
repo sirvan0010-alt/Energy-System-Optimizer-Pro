@@ -81,6 +81,8 @@ def _variant(name, days, daily_heat, charge_power, ambient, material_key):
         "Teplotní rozsah 80–450 °C je předpoklad; skutečné limity určuje konstrukce a bezpečnostní posouzení.",
         "Ztráty předpokládají konstantní U=0,20 W/(m² K); neobsahují tepelné mosty ani prostupy.",
         "Výkon do domu musí potvrdit výměník, průtok, teplotní přiblížení a otopná soustava.",
+        "Zvolený zdroj nabíjení a způsob předávání tepla jsou zatím evidovány jako zadání; jejich provozní strategie ještě není v tomto prvním výpočtu simulována.",
+        "Materiálové předvolby zatím sdílejí stejné screeningové cp a sypnou hustotu; volba zrnitosti proto zatím nemění vypočtenou kapacitu.",
         "Rozměry jsou pouze geometrií lože, bez izolace, pláště, topných těles a servisního prostoru.",
     )
     if charge_power <= 0:

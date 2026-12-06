@@ -51,7 +51,11 @@ jobs:
       - name: Verify installed engine versions
         run: |
           python -c "import oemof.solph, highspy; print('oemof.solph', oemof.solph.__version__); print('highspy', highspy.Highs().version())"
-      - name: Lint integration smoke test
-        run: ruff check integrations/oemof
+      - name: Lint optimization adapter and integration tests
+        run: ruff check eso/optimization integrations/oemof tests/test_oemof_adapter_contract.py
       - name: Solve and independently validate 8760-hour electricity/heat coupling
         run: python integrations/oemof/annual_sector_coupling_smoke.py
+      - name: Validate ESO production adapter against an analytic annual reference
+        run: python integrations/oemof/adapter_acceptance.py
+      - name: Validate adapter input contracts
+        run: pytest -q tests/test_oemof_adapter_contract.py

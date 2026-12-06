@@ -239,8 +239,8 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     battery_data = data["battery"]
 
     # Keep the optional solver dependency out of the normal application import path.
-    from oemof import solph
     import pyomo.environ as po
+    from oemof import solph
 
     derating = None
     available_capacity = None
@@ -369,7 +369,11 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 model.TIMESTEPS, domain=po.Binary
             )
 
-            def storage_balance_rule(m, t):
+            def storage_balance_rule(
+                m, t, battery=battery, electricity_bus=electricity_bus,
+                battery_charge=battery_charge, battery_discharge=battery_discharge,
+                fade_fraction=fade_fraction,
+            ):
                 previous = (
                     battery.capacity_kwh * battery.initial_soc
                     if t == 0 else m.BatteryStoredEnergy[t - 1]
@@ -390,24 +394,30 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             )
             model.BatteryMinimumEnergy = po.Constraint(
                 model.TIMESTEPS,
-                rule=lambda m, t: m.BatteryStoredEnergy[t]
-                >= battery.min_soc * float(available_capacity[t]),
+                rule=lambda m, t, battery=battery, available_capacity=available_capacity: (
+                    m.BatteryStoredEnergy[t]
+                    >= battery.min_soc * float(available_capacity[t])
+                ),
             )
             model.BatteryMaximumEnergy = po.Constraint(
                 model.TIMESTEPS,
-                rule=lambda m, t: m.BatteryStoredEnergy[t]
-                <= battery.max_soc * float(available_capacity[t]),
+                rule=lambda m, t, battery=battery, available_capacity=available_capacity: (
+                    m.BatteryStoredEnergy[t]
+                    <= battery.max_soc * float(available_capacity[t])
+                ),
             )
             model.BatteryChargeDischargeExclusion = po.Constraint(
                 model.TIMESTEPS,
-                rule=lambda m, t: (
+                rule=lambda m, t, electricity_bus=electricity_bus,
+                battery_charge=battery_charge, battery=battery, derating=derating: (
                     m.flow[(electricity_bus, battery_charge), t]
                     <= battery.max_charge_kw * float(derating[t]) * m.BatteryChargeMode[t]
                 ),
             )
             model.BatteryDischargeExclusion = po.Constraint(
                 model.TIMESTEPS,
-                rule=lambda m, t: (
+                rule=lambda m, t, battery_discharge=battery_discharge,
+                electricity_bus=electricity_bus, battery=battery, derating=derating: (
                     m.flow[(battery_discharge, electricity_bus), t]
                     <= battery.max_discharge_kw * float(derating[t])
                     * (1 - m.BatteryChargeMode[t])
@@ -417,7 +427,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         results = model.solve(solver=solver)
         flows = results["flow"]
 
-        def flow(source, target) -> np.ndarray:
+        def flow(source, target, flows=flows) -> np.ndarray:
             values = flows[(source, target)].to_numpy(dtype=float)
             if values.shape != (n,) or not np.isfinite(values).all():
                 raise RuntimeError(f"Invalid optimized flow {source} -> {target}")
@@ -440,10 +450,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         battery_charge_kw = None
         battery_discharge_kw = None
         battery_soc = None
-        battery_stored = None
         replay = None
-        battery_energy_residual = 0.0
-        battery_thermal_residual = 0.0
         if battery_spec is not None:
             battery_charge_kw = flow("electricity", "battery_charge")
             battery_discharge_kw = flow("battery_discharge", "electricity")
@@ -491,8 +498,6 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 float(np.max(np.abs(next_fade - fade_fraction)))
                 * battery.capacity_kwh,
             )
-            battery_energy_residual = replay.max_abs_energy_balance_residual_kwh
-            battery_thermal_residual = replay.max_abs_thermal_balance_residual_kwh
             if (
                 requested_error <= tolerance
                 and state_error <= tolerance
@@ -507,9 +512,8 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 iterations = iteration
                 break
 
-            # Successive LP/lifecycle coupling. Conservative envelopes prevent
-            # the next LP from relying on a higher power or capacity than the
-            # most recent physical replay demonstrated.
+            # Successive LP/lifecycle coupling: the next solve uses the most
+            # recent physical replay as its time-varying constraint profile.
             derating = next_derating
             available_capacity = next_capacity
             fade_fraction = next_fade

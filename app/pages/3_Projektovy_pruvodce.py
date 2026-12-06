@@ -5,7 +5,8 @@ import streamlit as st
 
 from eso.analysis import analyze_project
 from eso.questionnaire import QUESTIONNAIRE_SECTIONS, default_questionnaire_values
-from eso.questionnaire_adapter import build_project_envelope
+from eso.questionnaire_adapter import build_project_envelope, build_sand_battery_design_input
+from eso.sand_autodesign import design_sand_battery
 
 st.set_page_config(page_title="Průvodce návrhem energetického systému", page_icon="⚡", layout="wide")
 st.title("Průvodce návrhem energetického systému")
@@ -99,6 +100,35 @@ try:
             mime="application/json",
             use_container_width=True,
         )
+
+
+    if st.button("Automaticky navrhnout pískovou baterii z tohoto zadání", use_container_width=True):
+        sand_inputs = build_sand_battery_design_input(values)
+        sand_result = design_sand_battery(sand_inputs)
+        chosen = sand_result.selected_variant
+        st.subheader("Předběžný návrh pískové baterie")
+        st.caption(
+            "Stav dat: ASSUMED_SCREENING. Výpočet používá předpokládané cp, sypnou hustotu, "
+            "využitelný podíl a U izolace; nejde o laboratorní charakterizaci konkrétního písku."
+        )
+        a, b, c = st.columns(3)
+        a.metric("Kapacita", f"{chosen.nominal_capacity_kwh_th:,.1f} kWhₜₕ")
+        b.metric("Hmotnost písku", f"{chosen.sand_mass_kg:,.0f} kg")
+        c.metric("Objem lože", f"{chosen.sand_volume_m3:,.1f} m³")
+        st.write("**Tři návrhové varianty**")
+        st.dataframe([{
+            "Varianta": item.name,
+            "Autonomie (dny)": round(item.autonomy_days, 2),
+            "Kapacita (kWhₜₕ)": round(item.nominal_capacity_kwh_th, 1),
+            "Písek (t)": round(item.sand_mass_kg / 1000, 2),
+            "Objem (m³)": round(item.sand_volume_m3, 2),
+            "Nabíjení (h)": round(item.estimated_charge_time_hours, 1)
+            if item.estimated_charge_time_hours != float("inf") else None,
+        } for item in sand_result.variants], use_container_width=True)
+        for assumption in sand_result.assumptions:
+            st.write(f"- {assumption}")
+        for warning in chosen.warnings:
+            st.warning(warning)
 
     if st.button("Spustit orientační vyhodnocení podporovaných částí", use_container_width=True):
         if not confirmed:

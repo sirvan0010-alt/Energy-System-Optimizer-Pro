@@ -264,7 +264,10 @@ Future processing stages: safe file intake and inventory; text/table/drawing ext
 The current branch contains:
 
 - `eso/contracts.py`: shared balance residual helper, contract version 1.0.0.
-- `eso/storage.py`: battery and lumped sand-store models with storage residuals.
+- `eso/storage.py`: baseline AC-side battery and lumped sand-store models with per-step storage residuals.
+- `eso/battery_lifecycle.py`: parameterized battery thermal state, temperature-based power derating, cycle/calendar capacity fade, EFC accounting and end-of-life lockout; all product-dependent coefficients are explicit inputs.
+- `docs/ELECTRICAL_BATTERY_MODEL_CZ.md`: Czech equations, unit boundaries, assumptions, validation gates and known limitations for the electrical battery model.
+- `tests/test_battery_lifecycle.py`: analytical and boundary tests for AC/DC energy balance, thermal balance, derating, Arrhenius ageing and end-of-life behavior.
 - `eso/advanced_storage.py`: single-node water-tank model with storage residuals and loss cap.
 - `eso/thermal.py`: heat-pump COP map, electric boiler and LPG boiler screening models.
 - `eso/wind.py`: wind turbine power-curve screening simulator.

@@ -39,6 +39,18 @@ Dodavatel nepublikuje pro tyto frakce křivky cp(T), intrinsické lambda_particl
 
 Materiál je možné vybrat jako kandidáta pro screening geometrie a tlakové ztráty, ale bez doplnění tepelných křivek není thermal_design_ready. Publikované vysokoteplotní hodnoty jiného křemičitého písku lze použít jen jako referenční scénář s vlastním zdrojem a štítkem; nesmí se přepsat na vlastnost EVERS ani bazénového filtračního písku obecně.
 
+## Integrace do automatického návrháře
+
+Modul eso/sand_material_catalog.py obsahuje tři EVERS frakce s dodavatelskými typickými údaji a dvě starší obecné varianty zachované pouze jako ASSUMED_SCREENING. Staré identifikátory vstupů zůstávají kompatibilní, ale obecné frakce 0,8–2,0 mm a 2–5 mm se nesmějí vydávat za EVERS výrobky.
+
+Automatický návrhář nyní vrací:
+- katalogový klíč a odkaz na zdroj,
+- použitou sypnou hustotu,
+- dolní a horní mez sypné hustoty,
+- seznam chybějících tepelných křivek.
+
+Pro EVERS screening se používá střed dodavatelského rozsahu sypné hustoty (1 500 kg/m³). Je to pouze transparentní výchozí hodnota pro orientační výpočet geometrie, nikoli naměřená hustota po naplnění konkrétní nádoby. Tepelná kapacita 0,84 kJ/(kg K) zůstává výslovným screeningovým předpokladem, dokud není k dispozici skutečná křivka cp(T).
+
 ## Další potřebná data
 
 Pro vybranou šarži požadovat technický list a certifikát analýzy; následně provést prosévací analýzu, částicovou/sypnou hustotu, vlhkost/TGA, DSC pro cp(T) a měření efektivní vodivosti reprezentativně naplněného lože. Rozsah teplot a nejistota musí pokrýt skutečný provozní interval.

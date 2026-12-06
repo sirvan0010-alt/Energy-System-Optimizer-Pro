@@ -72,6 +72,9 @@ Experimentální validace na skutečném zařízení zůstává otevřená.
 - [Screening degradace elektrické baterie](docs/BATTERY_AGING_MODEL_CZ.md)
 - [Návrh izolace vodní akumulační nádrže](docs/WATER_TANK_INSULATION_DESIGN_CZ.md)
 - [Matice CI a vědecké validace](docs/CI_VALIDATION_MATRIX_CZ.md)
+- [Rozdělení DC výkonu FVE mezi topnou větev a střídač](docs/PV_DC_DIVERSION_CZ.md)
+- [Předběžné dimenzování vodní nádrže a spirál](docs/WATER_TANK_HEATER_SIZING_CZ.md)
+- [Ekonomické porovnání tří energetických variant](docs/ENERGY_SCENARIO_ECONOMICS_CZ.md)
 
 Anglické dokumenty zůstávají prozatím zachovány jako technický podklad.
 České verze budeme doplňovat postupně a odkazovat je z tohoto souboru.

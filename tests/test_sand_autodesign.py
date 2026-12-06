@@ -56,3 +56,12 @@ def test_zero_charge_power_has_no_finite_charge_time():
 def test_invalid_inputs_are_rejected(changes):
     with pytest.raises(ValueError):
         design_sand_battery(request(**changes))
+
+
+def test_energy_favorable_variant_is_explicit_and_has_lower_relative_standing_loss():
+    result = design_sand_battery(request(sizing_preference="energy_efficiency"))
+    small, balanced, large = result.variants
+    assert result.selected_variant.name.startswith("Energeticky výhodná")
+    assert large.estimated_standing_loss_kw / large.nominal_capacity_kwh_th < (
+        small.estimated_standing_loss_kw / small.nominal_capacity_kwh_th
+    )

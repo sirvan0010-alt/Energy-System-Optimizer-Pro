@@ -65,3 +65,11 @@ def test_product_comparison_ranks_modules_by_fitted_nameplate_power():
 def test_product_comparison_requires_at_least_one_module():
     with pytest.raises(ValueError, match="At least one"):
         compare_pv_module_layouts((), PVPlane(8.0, 4.0))
+
+
+def test_layout_rejects_impossible_module_stc_efficiency():
+    with pytest.raises(ValueError, match="cannot exceed 100%"):
+        layout_pv_modules(
+            PVModuleGeometry("Impossible", 1.0, 1.0, 1100, "test fixture"),
+            PVPlane(10, 6),
+        )

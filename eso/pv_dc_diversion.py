@@ -20,6 +20,7 @@ class PVDCBranchSpec:
     heater_converter_efficiency: float
     heater_max_input_power_kw: float
     heater_max_input_current_a: float
+    heater_min_input_voltage_v: float
     heater_max_input_voltage_v: float
     inverter_efficiency: float
     inverter_max_dc_input_power_kw: float
@@ -30,11 +31,14 @@ class PVDCBranchSpec:
             raise ValueError("source_reference is required")
         for name in (
             "heater_max_input_power_kw", "heater_max_input_current_a",
-            "heater_max_input_voltage_v", "inverter_max_dc_input_power_kw",
+            "heater_min_input_voltage_v", "heater_max_input_voltage_v",
+            "inverter_max_dc_input_power_kw",
         ):
             value = getattr(self, name)
             if not isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be finite and > 0")
+        if self.heater_min_input_voltage_v >= self.heater_max_input_voltage_v:
+            raise ValueError("Heater converter minimum voltage must be below maximum voltage")
         for name in ("heater_converter_efficiency", "inverter_efficiency"):
             value = getattr(self, name)
             if not isfinite(value) or not 0 < value <= 1:
@@ -89,7 +93,10 @@ def allocate_pv_dc_link_power(
     # A branch above its converter's maximum DC input voltage is unavailable;
     # do not silently clamp the voltage and pretend the converter can operate.
     heater_limit = np.where(
-        voltage <= spec.heater_max_input_voltage_v, heater_limit, 0.0
+        (voltage >= spec.heater_min_input_voltage_v)
+        & (voltage <= spec.heater_max_input_voltage_v),
+        heater_limit,
+        0.0
     )
     heater_dc = np.minimum(
         available,

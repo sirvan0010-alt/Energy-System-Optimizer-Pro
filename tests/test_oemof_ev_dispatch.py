@@ -86,8 +86,6 @@ def test_ev_charges_only_when_connected_and_meets_departure_soc():
         departure_requirements=(EVDepartureRequirement(103, 0.4),),
     )
     result = optimize_annual_dispatch(
-        _ev_input(ev)._replace() if hasattr(_ev_input(ev), "_replace") else _ev_input(ev)
-    ) if False else optimize_annual_dispatch(
         DispatchInput(
             timestamps=pd.date_range("2025-01-01", periods=n, freq="h", tz=UTC),
             electric_demand_kw=np.full(n, 0.8),

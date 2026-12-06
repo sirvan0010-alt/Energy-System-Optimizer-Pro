@@ -177,6 +177,7 @@ class DispatchInput:
     grid_export_price_per_kwh: Sequence[float] | None = None
     heat_demand_kw: Sequence[float] | None = None
     heat_pump_cop: Sequence[float] | None = None
+    heat_pump_max_thermal_kw: float | None = None
     battery: BatteryOptimizationSpec | None = None
     water_tank: WaterTankOptimizationSpec | None = None
     pv_dc_available_kw: Sequence[float] | None = None
@@ -264,8 +265,24 @@ class DispatchInput:
         )
         if self.heat_demand_kw is None and self.heat_pump_cop is not None:
             raise ValueError("heat_pump_cop cannot be supplied without heat_demand_kw")
+        if self.heat_demand_kw is None and self.heat_pump_max_thermal_kw is not None:
+            raise ValueError("heat_pump_max_thermal_kw requires heat_demand_kw")
+        if self.heat_pump_max_thermal_kw is not None and (
+            not isfinite(self.heat_pump_max_thermal_kw)
+            or self.heat_pump_max_thermal_kw <= 0
+        ):
+            raise ValueError("heat_pump_max_thermal_kw must be finite and > 0")
         if self.heat_demand_kw is not None and self.heat_pump_cop is None and self.water_tank is None:
             raise ValueError("heat_demand_kw requires an explicit heat_pump_cop series unless a water_tank is supplied")
+        if (
+            self.water_tank is not None
+            and self.heat_demand_kw is not None
+            and self.heat_pump_cop is not None
+            and self.heat_pump_max_thermal_kw is None
+        ):
+            raise ValueError(
+                "heat_pump_max_thermal_kw is required when the heat pump can charge a water_tank"
+            )
         heat = None
         cop = None
         if self.heat_demand_kw is not None:
@@ -325,6 +342,7 @@ class DispatchInput:
             "price": price,
             "heat": heat,
             "cop": cop,
+            "heat_pump_max_thermal_kw": self.heat_pump_max_thermal_kw,
             "grid_limit": float(self.grid_import_limit_kw),
             "grid_export_limit": float(self.grid_export_limit_kw),
             "grid_export_price": export_price,
@@ -563,9 +581,17 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         if heat is not None or water_tank_spec is not None:
             heat_bus = solph.Bus(label="heat")
             if cop is not None:
+                heat_pump_output_flow = (
+                    solph.Flow(
+                        nominal_capacity=float(data["heat_pump_max_thermal_kw"])
+                    )
+                    if data["heat_pump_max_thermal_kw"] is not None
+                    else solph.Flow()
+                )
                 hp = solph.components.Converter(
                     label="heat_pump", inputs={electricity_bus: solph.Flow()},
-                    outputs={heat_bus: solph.Flow()}, conversion_factors={heat_bus: cop},
+                    outputs={heat_bus: heat_pump_output_flow},
+                    conversion_factors={heat_bus: cop},
                 )
                 nodes.append(hp)
             if heat is not None:

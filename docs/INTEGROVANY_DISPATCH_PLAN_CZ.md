@@ -60,7 +60,7 @@ Vysokoteplotní písek se připojuje k nízkoteplotnímu vytápění výhradně 
 ### Fáze B – tepelné zdroje a úložiště
 1. Převést pískovou baterii z fyzikálního simulátoru do optimalizačního kontraktu. Zachovat teplotně závislou entalpii, axiální uzly, tlakové ztráty a ventilátor. Pro LP/MILP použít doloženou kusově lineární aproximaci; každý plán projde původním nelineárním replayem.
 2. Napojit písek na tepelnou sběrnici přes výměník s explicitním výkonem, teplotami a účinností.
-3. Rozšířit TČ z hodinové COP řady na produktovou výkonovou/COP mapu včetně pomocné spotřeby a odmrazování.
+3. TČ zatím používá explicitní hodinovou COP řadu; pokud nabíjí nádrž, musí mít explicitní maximální tepelný výkon. Další krok je produktová výkonová/COP mapa včetně pomocné spotřeby a odmrazování.
 4. Doplnit hydrauliku vodní nádrže a energeticky konzervativní zachycení PAVA/promíchání v optimalizaci.
 5. Ověřit společnou tepelnou bilanci: výroba + vybíjení = odběr + nabíjení + ztráty + změna uložené energie.
 

@@ -354,8 +354,13 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             )
             nodes.extend((battery_charge, battery_discharge))
 
+        # oemof indexes interval boundaries: N hourly flows require N+1
+        # timestamps. DispatchInput timestamps are the N interval start times.
+        oemof_timeindex = timestamps.append(
+            pd.DatetimeIndex([timestamps[-1] + pd.Timedelta(hours=1)])
+        )
         energy_system = solph.EnergySystem(
-            timeindex=timestamps, infer_last_interval=False
+            timeindex=oemof_timeindex, infer_last_interval=False
         )
         energy_system.add(*nodes)
         model = solph.Model(energy_system)

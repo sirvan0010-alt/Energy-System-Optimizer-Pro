@@ -51,6 +51,9 @@ class PVPlane:
     height_m: float
     edge_setback_m: float = 0.0
     module_gap_m: float = 0.02
+    plane_id: str = "plane_1"
+    surface_tilt_deg: float = 30.0
+    surface_azimuth_deg: float = 180.0
 
     def validate(self) -> None:
         for name in ("width_m", "height_m", "edge_setback_m", "module_gap_m"):
@@ -59,6 +62,15 @@ class PVPlane:
                 raise ValueError(f"{name} must be finite and >= 0")
         if self.width_m <= 0 or self.height_m <= 0:
             raise ValueError("PV plane dimensions must be > 0")
+        if not self.plane_id.strip():
+            raise ValueError("PV plane ID must not be empty")
+        if not isfinite(self.surface_tilt_deg) or not 0 <= self.surface_tilt_deg <= 90:
+            raise ValueError("PV plane tilt must be in [0, 90]")
+        if (
+            not isfinite(self.surface_azimuth_deg)
+            or not 0 <= self.surface_azimuth_deg <= 360
+        ):
+            raise ValueError("PV plane azimuth must be in [0, 360]"
         if 2 * self.edge_setback_m >= min(self.width_m, self.height_m):
             raise ValueError("Edge setbacks leave no usable plane")
 
@@ -67,6 +79,9 @@ class PVPlane:
 class PVLayoutResult:
     module_model: str
     orientation: str
+    plane_id: str
+    surface_tilt_deg: float
+    surface_azimuth_deg: float
     columns: int
     rows: int
     module_count: int
@@ -116,6 +131,9 @@ def layout_pv_modules(module: PVModuleGeometry, plane: PVPlane) -> PVLayoutResul
     return PVLayoutResult(
         module_model=module.model,
         orientation=orientation,
+        plane_id=plane.plane_id,
+        surface_tilt_deg=plane.surface_tilt_deg,
+        surface_azimuth_deg=plane.surface_azimuth_deg,
         columns=columns,
         rows=rows,
         module_count=count,
@@ -155,3 +173,36 @@ def compare_pv_module_layouts(
         ),
         reverse=True,
     ))
+
+
+
+@dataclass(frozen=True)
+class PVArrayLayoutResult:
+    module_model: str
+    plane_layouts: tuple[PVLayoutResult, ...]
+    total_module_count: int
+    total_installed_dc_kwp: float
+    total_module_area_m2: float
+
+
+def layout_pv_array(
+    module: PVModuleGeometry,
+    planes: tuple[PVPlane, ...],
+) -> PVArrayLayoutResult:
+    """Combine independent rectangular roof/ground planes using one module type."""
+    module.validate()
+    if not planes:
+        raise ValueError("At least one PV plane is required")
+    plane_ids = [plane.plane_id for plane in planes]
+    if len(set(plane_ids)) != len(plane_ids):
+        raise ValueError("PV plane IDs must be unique")
+    layouts = tuple(layout_pv_modules(module, plane) for plane in planes)
+    return PVArrayLayoutResult(
+        module_model=module.model,
+        plane_layouts=layouts,
+        total_module_count=sum(layout.module_count for layout in layouts),
+        total_installed_dc_kwp=sum(
+            layout.installed_dc_kwp for layout in layouts
+        ),
+        total_module_area_m2=sum(layout.module_area_m2 for layout in layouts),
+    )

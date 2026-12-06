@@ -169,19 +169,22 @@ Import projektové dokumentace (PDF, IFC, DXF, DWG a podobné) je zatím pouze b
 - Písková baterie, materiálové podklady, entalpický uzlový model, proudění vzduchu, tlaková síť, výměník, bezpečnostní a konvergenční testy.
 - Jednouzlová vodní nádrž, vícevrstvá válcová izolace, geometrické ztráty bok/víko/dno a první odhad doby ochlazování.
 - Elektrická topná tělesa ve vodní nádrži: libovolný počet AC_GRID/DC_PV spirál s individuálním výkonem, účinností a výškovým uzlem; hodinové tarify; samostatná DC sběrnice; fyzikální replay v uzlovém modelu. 8760h testy AC tarifního posunu a DC FVE větve jsou doplněny. DC profil musí být předán jako samostatná, nepřekrývající se alokace výroby; detailní MPPT a bezpečnostní návrh zůstávají mimo tento dispatch.
+- Fyzikální model nádrže podporuje jemnější vnitrohodinové podkrokování vedení, ztrát, topného výkonu a vztlakového promíchání. Nestabilní bloky se slučují metodou PAVA, která zachovává energii a vrací stabilní monotónní profil. Detailní proudění kolem spirály a CFD zůstávají mimo model; optimalizační LP zatím používá stabilní hodinový stav.
 - Víceuzlový model stratifikace vody je napojen na oemof/HiGHS dispatch: samostatné teplotní stavy vrstev, vedení s identickými numerickými podkroky, UA ztráty, teplotní limity, zákaz souběžného nabíjení/vybíjení a povinný fyzikální replay. 8760h integrační test prošel na Pythonu 3.11 a 3.13; hydraulika a produktová validace zůstávají otevřené.
 - Nový PV elektrický kontrolní modul ověřuje teplotně korigované Voc/Vmp, MPPT rozsah, provozní a zkratové proudy a počet paralelních stringů podle zadaných datasheetů.
+- DC výkonová větev FVE má samostatný alokační model pro odporový ohřev a střídač. Respektuje pracovní napěťové okno, proudový a výkonový limit DC/DC větve, účinnost převodu a samostatnou účinnost/limit střídače; vykazuje ztráty, omezení výkonu a DC bilanční reziduum.
 - PV geometrie umí agregovat více obdélníkových rovin s vlastním sklonem a azimutem; polygonové překážky a skutečné stínění zůstávají dalším krokem.
 
 ### Rozpracováno / neuzavřeno
 - Reálné katalogové datasheety a produktové ceny.
 - PV polygonový layout, překážky, více střešních rovin, stínění, stringy a střídače.
+- Integrace DC alokace s kompletní I–V/MPPT regulací konkrétních panelů, regulátorů a střídačů; současný modul pracuje s explicitním výkonem a napětím společné DC sběrnice.
 - Stratifikace s hydraulickými vstupy/výstupy, výměníkem, průtoky a potrubními ztrátami.
 - Písková materiálová kalibrace konkrétní šarže a úplná nezávislá energetická bilance.
 - Produktové teplotní/účinnostní mapy baterie, koncový SOC/rolling horizon, sizing a ekonomika výměny.
 - Detailní výkonové mapy TČ, biomasy a palivových zdrojů.
 - Model budovy, EV flexibilita, tarify a časově přesná orchestrace.
-- Optimalizace tří variant, ekonomika životního cyklu a automatizace.
+- Napojení ekonomického porovnání tří variant na výsledky 8760h dispatch, katalogové CAPEX/OPEX, degradaci, výměny, citlivost cen a automatizaci. Základní NPV a návratnost s explicitními vstupy již existují.
 
 ## 7. Bezprostřední pořadí realizace
 
@@ -194,7 +197,7 @@ Import projektové dokumentace (PDF, IFC, DXF, DWG a podobné) je zatím pouze b
 7. Doplnit TČ/zdroje tepla podle výrobních map a propojit s modelem budovy.
 8. Zajistit časové profily, EV a tarifní model.
 9. Rozšířit integrovaný dispatch na společný 8760h scénář a ověřit bilanční uzávěry.
-10. Implementovat optimalizaci tří variant, ekonomiku a automatizační rozhraní.
+10. Propojit existující výpočet Pareto dimenzování a ekonomiku tří variant s integrovaným 8760h dispatch a skutečnými katalogovými cenami; doplnit citlivostní analýzu.
 11. Dokončit bezpečnostní, validační, dokumentační a release brány.
 
 ## 8. Definice dokončení

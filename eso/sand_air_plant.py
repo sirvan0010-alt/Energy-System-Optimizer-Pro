@@ -13,6 +13,7 @@ from math import isfinite
 from .fan_performance import (
     FanOperatingPoint,
     FanPerformanceCurve,
+    SystemPressureLoss,
     solve_sand_bed_fan_operating_point,
 )
 from .heat_exchanger import HeatExchangerResult, calculate_lmtd_heat_exchanger
@@ -44,6 +45,8 @@ class SandAirPlantSpec:
             raise ValueError("Plant inputs must be finite")
         if self.additional_system_pressure_drop_pa < 0:
             raise ValueError("additional_system_pressure_drop_pa must be >= 0")
+        for element in self.system_pressure_losses:
+            element.validate()
         if self.secondary_mass_flow_kg_s <= 0 or self.secondary_specific_heat_j_kg_k <= 0:
             raise ValueError("Secondary flow and cp must be > 0")
         if self.exchanger_ua_w_k < 0 or self.exchanger_minimum_approach_k < 0:
@@ -113,6 +116,7 @@ def simulate_sand_air_plant(
             spec.bed,
             float(temperature),
             additional_system_pressure_drop_pa=spec.additional_system_pressure_drop_pa,
+            system_pressure_losses=spec.system_pressure_losses,
         )
         fan_points.append(point)
         mass_flows.append(point.mass_flow_kg_s if point.status == "OK" else 0.0)

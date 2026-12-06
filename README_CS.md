@@ -63,7 +63,10 @@ Experimentální validace na skutečném zařízení zůstává otevřená.
 
 ## Hlavní projektová dokumentace
 
+- [Průvodce všemi zdrojovými moduly ESO](docs/PRUVODCE_MODULY_CZ.md) – české vysvětlení všech Python modulů v adresáři eso/
+- [Závazný standard české dokumentace](docs/STANDARD_DOKUMENTACE_CZ.md) – pravidla pro nové moduly, fyziku, jednotky, testy a důkazy
 - [Kompletní plán dokončení celého energetického systému](docs/MASTER_IMPLEMENTATION_ROADMAP_CZ.md)
+- [Napojení optimalizátoru na Loxone, Siemens LOGO! a PLC](docs/AUTOMATION_INTEGRATION_CZ.md)
 - [Stratifikovaná vodní akumulační nádrž – fyzikální model](docs/STRATIFIED_WATER_TANK_MODEL_CZ.md)
 - [Napojení vodní nádrže na optimalizovaný 8760h dispatch](docs/WATER_TANK_OPTIMIZATION_CZ.md)
 - [Elektrické spirály AC/DC ve vodní nádrži](docs/ELECTRIC_WATER_TANK_HEATERS_CZ.md)
@@ -76,8 +79,7 @@ Experimentální validace na skutečném zařízení zůstává otevřená.
 - [Předběžné dimenzování vodní nádrže a spirál](docs/WATER_TANK_HEATER_SIZING_CZ.md)
 - [Ekonomické porovnání tří energetických variant](docs/ENERGY_SCENARIO_ECONOMICS_CZ.md)
 
-Anglické dokumenty zůstávají prozatím zachovány jako technický podklad.
-České verze budeme doplňovat postupně a odkazovat je z tohoto souboru.
+Anglické technické dokumenty zůstávají zachovány jako zdrojový podklad pro vývojáře a externí nástroje. Pro studium a běžné používání projektu je hlavním vstupem česká dokumentace. Každý nový významný modul musí být popsán česky podle dokumentačního standardu. Kde zatím existuje pouze anglický technický podklad, průvodce modulů výslovně ukazuje jeho účel a známý stav dokumentace.
 - [Produktová vize](docs/PRODUCT_VISION.md)
 - [Plán vývoje](docs/ROADMAP.md)
 - [Architektura aplikace](docs/ARCHITECTURE.md)

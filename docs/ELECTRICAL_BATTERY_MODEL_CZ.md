@@ -121,3 +121,55 @@ CI [47587129389](https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/a
 - Ruff lint PASS.
 
 Po tomto kódovém commitu následovaly pouze dokumentační aktualizace. Úspěšné CI potvrzuje chování implementace a regresní testy, nikoli fyzikální validaci konkrétního bateriového produktu.
+
+
+## 11. Integrace s roční optimalizací ESO
+
+Od integrační vrstvy `eso.optimization.oemof_adapter` lze předat baterii přes `DispatchInput.battery`. Povinné vstupy jsou:
+
+- existující `BatterySpec`: nominální kapacita, nabíjecí/vybíjecí výkon, účinnosti, SOC min/max a počáteční SOC;
+- `BatteryThermalSpec`: tepelná kapacita, tepelná vazba na okolí, podíl ztrát měněný na teplo a provozní teplotní meze;
+- `BatteryAgeingSpec`: cyklické a kalendářní stárnutí, Arrheniova aktivační energie, referenční C-rate a mez konce životnosti;
+- `BatteryPowerDeratingCurve`: explicitní body výkonu podle teploty;
+- hodinový profil okolní teploty a počáteční teplota baterie;
+- `wear_cost_per_kwh_dc`: uživatelem zadaná cena opotřebení na kWh DC průtoku.
+
+Nejsou doplněny univerzální hodnoty pro LFP, NMC ani jinou chemii. Parametry bez zdroje musí být označeny jako screeningové a nesmějí být prezentovány jako datasheet.
+
+### Jak je baterie vložena do LP/MILP
+
+- Nabíjení a vybíjení jsou samostatné toky na elektrické sběrnici.
+- Stav energie je explicitní proměnná v kWh DC.
+- Nabíjení a vybíjení v témže hodinovém intervalu je zakázáno binární proměnnou.
+- Nabíjecí a vybíjecí výkon je omezen teplotním deratingem.
+- Dolní a horní mez uložené energie se v každém kroku odvozuje od dostupné kapacity a SOC min/max.
+- Účinnosti se uplatňují odděleně: přírůstek uložené energie při nabíjení a úbytek při vybíjení.
+- Kapacitní fade se v bilanční rovnici aplikuje po nabíjení/vybíjení, stejně jako v modelu životního cyklu.
+- Cena opotřebení je samostatný explicitní náklad na DC průtok. Neodvozuje se automaticky z koeficientů degradace, protože ekonomická cena výměny, záruky a zbytkové hodnoty musí být samostatně zadána.
+
+### Iterační fyzikální vazba
+
+Teplota a cyklická degradace závisejí na optimalizovaném průtoku. Proto se řešení iterativně propojuje s `simulate_battery_lifecycle`:
+
+1. počáteční teplotní a kapacitní profil se vypočítá z okolní teploty bez průtoku;
+2. oemof/HiGHS vypočítá nabíjecí a vybíjecí plán;
+3. plán se přehraje fyzikálním modelem životního cyklu;
+4. z replay se aktualizuje teplotní výkonový limit, dostupná kapacita a fade v jednotlivých hodinách;
+5. optimalizace se opakuje, dokud požadavky, SOC a profily odpovídají fyzikálnímu replay v nastavené toleranci.
+
+Při nedosažení konvergence adaptér vrátí chybu a nepředá neověřený plán jako platný. V rámci jedné hodinové periody se pro výkon používá konzervativnější z limitu na začátku a konci intervalu; pokud koncová teplota opustí provozní rozsah nebo rozsah křivky, výkon pro tento interval je v dalším průchodu zakázán.
+
+### Výstupy
+
+Výsledek dispatch obsahuje hodinové profily nabíjení, vybíjení, SOC, uložené energie, dostupné kapacity, SOH, teploty, deratingu, kapacitního fade, konverzních ztrát a EFC. Dále vrací maximální energetické a tepelné reziduum baterie a počet iterací.
+
+### Omezení a interpretace
+
+- Model je jedno-teplotní uzlový a empirický; nenahrazuje elektrochemický model ani BMS.
+- Hodinové vstupy jsou vyžadovány; kratší dynamika a rychlé tepelné špičky nejsou rozlišeny.
+- Degradace je v LP řešena iterovaným lineárním profilem z fyzikálního replay, nikoli plně nelineární elektrochemií.
+- `wear_cost_per_kwh_dc` je ekonomický předpoklad uživatele, nikoli fyzikální konstanta.
+- Aktuální implementace neoptimalizuje kapacitu baterie ani její CAPEX; řeší dispatch již zadaného zařízení.
+- Výstup nesmí řídit skutečný BMS. Bezpečnostní limity a ochrany zařízení mají vždy přednost.
+
+Automatické ověření této vazby je v `tests/test_oemof_battery_dispatch.py` a běží v samostatném optimalizačním CI pro Python 3.11 a 3.13.

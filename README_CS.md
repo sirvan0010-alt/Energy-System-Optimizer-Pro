@@ -65,7 +65,8 @@ Experimentální validace na skutečném zařízení zůstává otevřená.
 
 - [Průvodce všemi zdrojovými moduly ESO](docs/PRUVODCE_MODULY_CZ.md) – české vysvětlení všech Python modulů v adresáři eso/
 - [Závazný standard české dokumentace](docs/STANDARD_DOKUMENTACE_CZ.md) – pravidla pro nové moduly, fyziku, jednotky, testy a důkazy
-- [Kompletní plán dokončení celého energetického systému](docs/MASTER_IMPLEMENTATION_ROADMAP_CZ.md)
+- [Kompletní plán dokončení celého energetického systému](docs/MASTER_IMPLEMENTATION_ROADMAP_CZ.md
+- [Integrovaný dispatch – realizační plán](docs/INTEGROVANY_DISPATCH_PLAN_CZ.md))
 - [Napojení optimalizátoru na Loxone, Siemens LOGO! a PLC](docs/AUTOMATION_INTEGRATION_CZ.md)
 - [Stratifikovaná vodní akumulační nádrž – fyzikální model](docs/STRATIFIED_WATER_TANK_MODEL_CZ.md)
 - [Napojení vodní nádrže na optimalizovaný 8760h dispatch](docs/WATER_TANK_OPTIMIZATION_CZ.md)

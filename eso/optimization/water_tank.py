@@ -13,8 +13,8 @@ from math import ceil, isfinite
 import numpy as np
 
 from eso.water_tank_stratified import (
-    StratifiedWaterTankSpec,
     StratifiedWaterTankSimulation,
+    StratifiedWaterTankSpec,
     simulate_stratified_water_tank,
 )
 

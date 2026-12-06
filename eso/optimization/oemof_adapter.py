@@ -22,13 +22,13 @@ from eso.battery_lifecycle import (
     BatteryThermalSpec,
     simulate_battery_lifecycle,
 )
-from eso.storage import BatterySpec
 from eso.optimization.water_tank import (
     WaterTankOptimizationSpec,
     add_water_tank_components,
     add_water_tank_constraints,
     replay_water_tank_dispatch,
 )
+from eso.storage import BatterySpec
 
 
 def _series(

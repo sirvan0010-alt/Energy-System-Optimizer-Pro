@@ -17,6 +17,33 @@ class FanCurvePoint:
 
 
 @dataclass(frozen=True)
+class SystemPressureLoss:
+    """Quadratic pressure-loss element referenced to a stated volume flow."""
+
+    name: str
+    reference_flow_m3_s: float
+    pressure_drop_pa_at_reference_flow: float
+
+    def validate(self) -> None:
+        if not self.name.strip():
+            raise ValueError("pressure-loss element name must not be empty")
+        if (
+            not isfinite(self.reference_flow_m3_s)
+            or self.reference_flow_m3_s <= 0
+            or not isfinite(self.pressure_drop_pa_at_reference_flow)
+            or self.pressure_drop_pa_at_reference_flow < 0
+        ):
+            raise ValueError("pressure-loss reference flow must be > 0 and pressure drop >= 0")
+
+    def pressure_drop_at_flow(self, flow_m3_s: float) -> float:
+        self.validate()
+        if not isfinite(flow_m3_s) or flow_m3_s < 0:
+            raise ValueError("flow_m3_s must be finite and >= 0")
+        ratio = flow_m3_s / self.reference_flow_m3_s
+        return self.pressure_drop_pa_at_reference_flow * ratio * ratio
+
+
+@dataclass(frozen=True)
 class FanPerformanceCurve:
     points: tuple[FanCurvePoint, ...]
     source_reference: str
@@ -99,6 +126,7 @@ def solve_sand_bed_fan_operating_point(
     air_temperature_c: float,
     *,
     additional_system_pressure_drop_pa: float = 0.0,
+    system_pressure_losses: tuple[SystemPressureLoss, ...] = (),
 ) -> FanOperatingPoint:
     """Find fan/system intersection using the Ergun bed pressure-drop model."""
     fan_curve.validate()
@@ -123,6 +151,9 @@ def solve_sand_bed_fan_operating_point(
     else:
         density = bed.air_density_kg_m3
 
+    for element in system_pressure_losses:
+        element.validate()
+
     def pressure_residual(flow_m3_s: float) -> tuple[float, float, float]:
         mass_flow = flow_m3_s * density
         fan_pressure, efficiency = fan_curve.performance_at_flow(flow_m3_s)
@@ -131,6 +162,7 @@ def solve_sand_bed_fan_operating_point(
                 mass_flow, bed, air_temperature_c=air_temperature_c
             )
             + additional_system_pressure_drop_pa
+            + sum(element.pressure_drop_at_flow(flow_m3_s) for element in system_pressure_losses)
         )
         return fan_pressure - system_pressure, fan_pressure, efficiency
 

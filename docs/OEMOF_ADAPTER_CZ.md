@@ -5,11 +5,11 @@
 Modul `eso.optimization.oemof_adapter` je první skutečné propojení datového rozhraní ESO s optimalizačním backendem oemof.solph. Přijímá chronologické hodinové profily a vrací optimalizovaný dispatch pro:
 
 - elektrickou spotřebu,
-- dostupný výkon FVE,
+- dostupný výkon FVE a větrné elektrárny (samostatné zdrojové profily),
 - import ze sítě s výkonovým limitem a časovou cenou,
 - volitelné tepelné zatížení obsluhované tepelným čerpadlem s explicitní hodinovou řadou COP.
 
-Jde o první omezený řez produkční architektury, nikoli o kompletní optimalizátor domácnosti.
+Adaptér dále podporuje volitelnou elektrickou baterii s iterovaným fyzikálním lifecycle replay, stratifikovanou vodní nádrž s povinným replay a jednotlivá AC/DC topná tělesa. Vítr je samostatný disponibilní zdroj na elektrické sběrnici. Jde stále o postupně rozšiřovaný integrační řez, nikoli o kompletní optimalizátor domácnosti.
 
 ## Jednotky a čas
 
@@ -38,7 +38,8 @@ Po optimalizaci kontroluje elektrickou a tepelnou bilanci v každém kroku, limi
 
 V této verzi nejsou optimalizovány:
 - export do sítě a omezení přetoků,
-- akumulace Li-ion, voda ani písek,
+- písková baterie jako optimalizované tepelné úložiště,
+- flexibilní nabíjení elektromobilu (EV),
 - omezení výkonu a teploty baterie,
 - dynamika budovy a komfort,
 - hydraulika, průtoky a teplotní uzly,

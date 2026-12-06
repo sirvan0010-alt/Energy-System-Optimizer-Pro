@@ -35,7 +35,7 @@ def test_stratified_tank_preserves_vertical_temperature_order_without_flow():
 
 def test_inversion_mixing_restores_stable_order_and_conserves_energy():
     spec = _spec(initial_node_temperatures_c=(65, 35, 50), node_ambient_ua_w_k=(0, 0, 0),
-                 "inter_node_conductance_w_k": 0)
+                 inter_node_conductance_w_k=0)
     result = simulate_stratified_water_tank(
         charge_power_kw_th=((0, 0, 0),),
         discharge_power_kw_th=((0, 0, 0),),

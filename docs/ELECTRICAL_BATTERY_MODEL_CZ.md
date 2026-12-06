@@ -109,3 +109,15 @@ Testy v `tests/test_battery_lifecycle.py` pokrývají:
 ## 9. Bezpečnost a interpretace
 
 Model je plánovací simulace. BMS a certifikované lokální ochrany musí samostatně hlídat napětí, proud, teplotu, izolační stav, zkrat, přebití, hluboké vybití a požární bezpečnost. Výstup optimalizátoru nesmí přímo přebít limity BMS ani bezpečnostní logiku zařízení.
+
+
+## 10. Aktuální automatické ověření
+
+CI [47587129389](https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47587129389) ověřilo kódový commit `718ee07670e4a352c73c389da6085d7440555547`:
+
+- 219 testů PASS (5 varování od závislostí).
+- Písková prostorová konvergence PASS.
+- Písková víceparametrová matice PASS.
+- Ruff lint PASS.
+
+Po tomto kódovém commitu následovaly pouze dokumentační aktualizace. Úspěšné CI potvrzuje chování implementace a regresní testy, nikoli fyzikální validaci konkrétního bateriového produktu.

@@ -28,11 +28,13 @@ uploaded_project = st.file_uploader("Vyberte exportovaný projektový JSON", typ
 if uploaded_project is not None and st.button("Načíst zadání z JSON"):
     try:
         imported = json.loads(uploaded_project.getvalue().decode("utf-8"))
+        if not isinstance(imported, dict):
+            raise TypeError("Kořen JSON souboru musí být objekt.")
         if imported.get("schema_version") != "1.0.0":
             raise ValueError("Nepodporovaná verze projektového schématu.")
         imported_values = imported.get("questionnaire_answers")
         if not isinstance(imported_values, dict):
-            raise ValueError("Soubor neobsahuje questionnaire_answers.")
+            raise TypeError("Soubor neobsahuje questionnaire_answers ve formě objektu.")
         validate_questionnaire_values(imported_values)
         st.session_state.eso_questionnaire_values = imported_values
         for state_key in list(st.session_state.keys()):
@@ -40,7 +42,7 @@ if uploaded_project is not None and st.button("Načíst zadání z JSON"):
                 del st.session_state[state_key]
         st.success("Zadání bylo načteno. Potvrďte znovu správnost hodnot pro aktuální objekt.")
         st.rerun()
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError, AttributeError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError, TypeError) as exc:
         st.error(f"Projektový soubor nelze načíst: {exc}")
 
 values = st.session_state.eso_questionnaire_values

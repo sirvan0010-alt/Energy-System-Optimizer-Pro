@@ -51,6 +51,7 @@ def test_zero_charge_power_has_no_finite_charge_time():
     {"autonomy_days": 0},
     {"application": "unknown"},
     {"material_key": "unknown"},
+    {"heat_delivery": "unknown"},
 ])
 def test_invalid_inputs_are_rejected(changes):
     with pytest.raises(ValueError):

@@ -1,4 +1,8 @@
-from eso.questionnaire import QUESTIONNAIRE_SECTIONS, default_questionnaire_values, validate_questionnaire_schema
+from eso.questionnaire import (
+    QUESTIONNAIRE_SECTIONS,
+    default_questionnaire_values,
+    validate_questionnaire_schema,
+)
 
 
 def test_questionnaire_schema_is_valid_and_has_unique_keys():

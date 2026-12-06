@@ -47,3 +47,39 @@ def test_sizing_rejects_nonphysical_inputs():
         size_tank_and_heaters(
             TankHeaterSizingSpec(5, 30, 4, 0.95, heater_count=0)
         )
+
+
+def test_catalog_candidate_enumeration_returns_feasible_pareto_frontier():
+    from eso.optimization.tank_heater_sizing import enumerate_tank_heater_designs
+
+    spec = TankHeaterSizingSpec(
+        daily_heat_demand_kwh_th=8.0,
+        usable_temperature_span_k=40.0,
+        available_charge_hours=5.0,
+        heater_efficiency=0.98,
+    )
+    candidates = enumerate_tank_heater_designs(
+        spec,
+        candidate_tank_volumes_litres=(300, 400, 500, 800),
+        candidate_heater_ratings_kw_e=(1.0, 1.5, 2.0, 3.0),
+        candidate_heater_counts=(1, 2),
+    )
+    assert candidates
+    assert all(
+        item.usable_storage_kwh_th >= spec.daily_heat_demand_kwh_th
+        and item.total_heater_power_kw_e >= (
+            spec.daily_heat_demand_kwh_th
+            / (spec.available_charge_hours * spec.heater_efficiency)
+        )
+        for item in candidates
+    )
+    assert not any(
+        other.tank_volume_litres <= item.tank_volume_litres
+        and other.total_heater_power_kw_e <= item.total_heater_power_kw_e
+        and (
+            other.tank_volume_litres < item.tank_volume_litres
+            or other.total_heater_power_kw_e < item.total_heater_power_kw_e
+        )
+        for item in candidates
+        for other in candidates
+    )

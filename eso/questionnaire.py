@@ -114,7 +114,7 @@ QUESTIONNAIRE_SECTIONS = (
         _s("sand_material_key", "Materiál pískové baterie", "Automaticky vybrat", ("Automaticky vybrat", "Křemičitý filtrační písek 0,4–0,8 mm", "Hrubší křemičitý písek 0,8–2 mm", "Křemičitý granulát 2–5 mm")),
         _s("sand_sizing_preference", "Priorita návrhu pískové baterie", "Kompromisní varianta", ("Ekonomická varianta", "Energeticky výhodná varianta", "Kompromisní varianta")),
         _s("sand_heat_delivery", "Předávání tepla z pískové baterie", "Porovnat obě varianty", ("Přímo do topného systému", "Přes akumulační nádrž", "Porovnat obě varianty")),
-        _s("thermal_storage_delivery", "Předávání tepla z akumulace", "Automaticky navrhnout", ("Přímo do topného systému", "Přes akumulační nádrž", "Porovnat obě varianty")),
+        _s("thermal_storage_delivery", "Předávání tepla z akumulace", "Porovnat obě varianty", ("Přímo do topného systému", "Přes akumulační nádrž", "Porovnat obě varianty")),
         _s("pcm_storage_mode", "Akumulace PCM", "Automaticky posoudit", TECHNOLOGY_MODES),
     )),
     QuestionnaireSection("ev", "Elektromobil a nabíjení", "Zohlední se nájezd, doba parkování, nabíjecí výkon a V2X kompatibilita.", "mobility", (

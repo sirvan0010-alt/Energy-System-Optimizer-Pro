@@ -10,7 +10,7 @@ o sobě není důkazem shody fyzického zařízení s modelem.
 |---|---|---|---|
 | `CI` | Každý pull request, push do `main`, ruční spuštění | Testy na Pythonu 3.11–3.13, Windows smoke, kompilaci modulů, lint, sestavení balíčku, spuštění samostatného `.exe` bez `PYTHONPATH` a vynucenou minimální 80% coverage pro `eso` a `app` | Neověřuje samostatně všechny fyzikální parametry konkrétního výrobku |
 | `Scientific and physics validation` | Jakákoli změna v `eso/**`, `integrations/**`, `tests/**`, `scripts/**`, `main`, každý týden | Celou regresní sadu, nezávislé referenční vlastnosti CoolProp, fyzikální invarianty, konvergenci vodní nádrže a pískového modelu | Nenahrazuje laboratorní měření písku, průtoků, tlakových ztrát ani teplot |
-| `Optional optimization engine validation` | Změny v `eso/**`, `integrations/oemof/**`, `tests/**`, `main`, každý týden, ručně | oemof.solph + HiGHS, 8760 hodin, vazbu elektřiny a tepla, první bateriový MILP dispatch s binárním zákazem současného nabíjení/vybíjení, teplotním deratingem, SOC, účinnostmi a iterovaným replay stárnutí; analytické optimum a bilanční rezidua | Není to ještě kompletní optimalizátor domácnosti; profily a bateriové parametry v akceptačním testu jsou syntetické, nikoli produktově validované |
+| `Optional optimization engine validation` | Změny v `eso/**`, `integrations/oemof/**`, `tests/**`, `main`, každý týden, ručně | oemof.solph + HiGHS, 8760 hodin, vazbu elektřiny a tepla, bateriový MILP dispatch s fyzikálním replay stárnutí a víceuzlový vodní zásobník na tepelné sběrnici; stratifikace, teplotní limity, zákaz souběžného nabíjení/vybíjení, UA ztráty, vedení mezi uzly a hodinový fyzikální replay; analytické optimum a bilanční rezidua | Není to ještě kompletní optimalizátor domácnosti; profily a bateriové parametry v akceptačním testu jsou syntetické, nikoli produktově validované |
 | `Optional SAM PySAM reference engine` | Změny v `eso/pv*.py`, `eso/battery*.py`, integračních a odpovídajících testovacích souborech, měsíčně, ručně | Nezávislé srovnání PVWatts/pvlib a bateriových trajektorií pomocí SAM/PySAM | Nepředstavuje automatickou validaci každého panelu nebo baterie |
 | `Optional BREOS smoke test` | Změny BREOS integračních souborů, ručně | Zda lze volitelnou knihovnu nainstalovat a spustit její offline smoke test | Není součástí produkčního výpočtu |
 | `Windows packaging spike` | Ručně a při změnách vybraných packaging souborů na vývojové větvi | Experimentální PySide6/PyInstaller balení | Není náhradou za kompletní instalační a aktualizační test finální aplikace |
@@ -114,7 +114,7 @@ Od prosince 2026 specializovaný workflow ověřuje také produkční rozhraní
   teplotu, kalendářní/cyklický fade a dostupnou kapacitu;
 - nezávislá kontrola fyzického replay, SOC, výkonu a energetické/tepelné bilance.
 
-Testy jsou v `tests/test_oemof_battery_dispatch.py`. V základním CI se
+Testy baterie jsou v `tests/test_oemof_battery_dispatch.py`, vodní nádrže v `tests/test_oemof_water_tank_dispatch.py`. V základním CI se
 integrační test s volitelným oemof přeskočí; ve specializovaném workflow se
 spouští s instalovaným `.[optimization]`.
 

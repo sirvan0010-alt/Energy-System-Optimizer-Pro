@@ -57,5 +57,5 @@ jobs:
         run: python integrations/oemof/annual_sector_coupling_smoke.py
       - name: Validate ESO production adapter against an analytic annual reference
         run: python integrations/oemof/adapter_acceptance.py
-      - name: Validate adapter input contracts
-        run: pytest -q tests/test_oemof_adapter_contract.py tests/test_oemof_battery_dispatch.py
+      - name: Validate adapter input contracts and annual battery/water-tank dispatch
+        run: pytest -q tests/test_oemof_adapter_contract.py tests/test_oemof_battery_dispatch.py tests/test_oemof_water_tank_dispatch.py

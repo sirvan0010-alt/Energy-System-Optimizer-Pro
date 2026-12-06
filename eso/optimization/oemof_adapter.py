@@ -23,6 +23,12 @@ from eso.battery_lifecycle import (
     simulate_battery_lifecycle,
 )
 from eso.storage import BatterySpec
+from eso.optimization.water_tank import (
+    WaterTankOptimizationSpec,
+    add_water_tank_components,
+    add_water_tank_constraints,
+    replay_water_tank_dispatch,
+)
 
 
 def _series(
@@ -103,6 +109,7 @@ class DispatchInput:
     heat_demand_kw: Sequence[float] | None = None
     heat_pump_cop: Sequence[float] | None = None
     battery: BatteryOptimizationSpec | None = None
+    water_tank: WaterTankOptimizationSpec | None = None
 
     def normalized(self) -> dict[str, object]:
         timestamps = pd.DatetimeIndex(self.timestamps)
@@ -138,6 +145,11 @@ class DispatchInput:
             if np.any(cop <= 1.0):
                 raise ValueError("heat_pump_cop must be > 1 for this heat-pump model")
         battery = self.battery.validate(n) if self.battery is not None else None
+        water_tank = (
+            self.water_tank.validate(n) if self.water_tank is not None else None
+        )
+        if water_tank is not None and heat is None:
+            raise ValueError("water_tank requires heat_demand_kw and heat_pump_cop")
         return {
             "timestamps": timestamps,
             "electric": electric,
@@ -147,6 +159,7 @@ class DispatchInput:
             "cop": cop,
             "grid_limit": float(self.grid_import_limit_kw),
             "battery": battery,
+            "water_tank": water_tank,
         }
 
 
@@ -175,6 +188,13 @@ class DispatchResult:
     battery_max_abs_energy_balance_residual_kwh: float = 0.0
     battery_max_abs_thermal_balance_residual_kwh: float = 0.0
     battery_optimization_iterations: int = 0
+    water_tank_charge_kw_th: np.ndarray | None = None
+    water_tank_discharge_kw_th: np.ndarray | None = None
+    water_tank_node_temperatures_c: np.ndarray | None = None
+    water_tank_stored_energy_kwh_th: np.ndarray | None = None
+    water_tank_standing_loss_kwh_th: np.ndarray | None = None
+    water_tank_max_abs_energy_balance_residual_kwh_th: float = 0.0
+    water_tank_max_abs_temperature_error_c: float = 0.0
 
 
 def _lifecycle_replay(
@@ -237,6 +257,8 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     n = len(timestamps)
     battery_spec = inputs.battery
     battery_data = data["battery"]
+    water_tank_spec = inputs.water_tank
+    water_tank_data = data["water_tank"]
 
     # Keep the optional solver dependency out of the normal application import path.
     import pyomo.environ as po
@@ -323,6 +345,14 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             )
             nodes.extend((heat_bus, hp, heat_load))
 
+        water_tank_components = None
+        if water_tank_spec is not None and heat_bus is not None:
+            water_tank_components = add_water_tank_components(
+                solph, heat_bus, water_tank_spec
+            )
+            nodes.extend(water_tank_components[0])
+            nodes.extend(water_tank_components[1])
+
         battery_charge = None
         battery_discharge = None
         if battery_spec is not None:
@@ -364,6 +394,12 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         )
         energy_system.add(*nodes)
         model = solph.Model(energy_system)
+
+        if water_tank_spec is not None and water_tank_components is not None:
+            add_water_tank_constraints(
+                model, po, heat_bus, water_tank_components, water_tank_spec,
+                water_tank_data["ambient_temperature_c"],
+            )
 
         if battery_spec is not None:
             battery = battery_spec.battery
@@ -452,6 +488,13 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         else:
             max_heat_residual = 0.0
 
+        water_tank_replay = None
+        if water_tank_spec is not None and water_tank_components is not None:
+            water_tank_replay = replay_water_tank_dispatch(
+                flows, model, heat_bus, water_tank_components, water_tank_spec,
+                water_tank_data["ambient_temperature_c"],
+            )
+
         battery_charge_kw = None
         battery_discharge_kw = None
         battery_soc = None
@@ -511,7 +554,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 final = (
                     pv_used, grid_import, electric_load_result, hp_electric,
                     heat_delivered, max_heat_residual, battery_charge_kw,
-                    battery_discharge_kw, battery_soc,
+                    battery_discharge_kw, battery_soc, water_tank_replay,
                 )
                 final_replay = replay
                 iterations = iteration
@@ -529,6 +572,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             final = (
                 pv_used, grid_import, electric_load_result, hp_electric,
                 heat_delivered, max_heat_residual, None, None, None,
+                water_tank_replay,
             )
             iterations = iteration
 
@@ -538,7 +582,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     (
         pv_used, grid_import, electric_load_result, hp_electric,
         heat_delivered, max_heat_residual, battery_charge_kw,
-        battery_discharge_kw, battery_soc,
+        battery_discharge_kw, battery_soc, water_tank_replay,
     ) = final
     electric_residual = (
         pv_used + grid_import
@@ -605,6 +649,20 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 final_replay.max_abs_thermal_balance_residual_kwh,
             "battery_optimization_iterations": iterations,
         }
+    if water_tank_replay is None:
+        water_tank_result = {}
+    else:
+        water_tank_result = {
+            "water_tank_charge_kw_th": water_tank_replay.charge_power_kw_th,
+            "water_tank_discharge_kw_th": water_tank_replay.discharge_power_kw_th,
+            "water_tank_node_temperatures_c": water_tank_replay.node_temperatures_c,
+            "water_tank_stored_energy_kwh_th": water_tank_replay.stored_energy_kwh_th,
+            "water_tank_standing_loss_kwh_th": water_tank_replay.standing_loss_kwh_th,
+            "water_tank_max_abs_energy_balance_residual_kwh_th":
+                water_tank_replay.simulation.max_abs_balance_residual_kwh_th,
+            "water_tank_max_abs_temperature_error_c":
+                water_tank_replay.max_abs_temperature_error_c,
+        }
     return DispatchResult(
         timestamps=timestamps,
         pv_used_kw=pv_used,
@@ -616,4 +674,5 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         max_electric_balance_residual_kw=max_electric_residual,
         max_heat_balance_residual_kw=max_heat_residual,
         **battery_result,
+        **water_tank_result,
     )

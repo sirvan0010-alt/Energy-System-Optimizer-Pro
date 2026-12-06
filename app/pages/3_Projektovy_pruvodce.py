@@ -1,51 +1,142 @@
 """Unified Czech project wizard for every ESO technology family."""
 import json
+
 import streamlit as st
+
+from eso.analysis import analyze_project
 from eso.questionnaire import QUESTIONNAIRE_SECTIONS, default_questionnaire_values
+from eso.questionnaire_adapter import build_project_envelope
 
 st.set_page_config(page_title="Průvodce návrhem energetického systému", page_icon="⚡", layout="wide")
 st.title("Průvodce návrhem energetického systému")
-st.caption("Jeden srozumitelný dotazník pro všechny technologie. Program dopočítá technické parametry, které lze spolehlivě odvodit.")
+st.caption(
+    "Jeden srozumitelný dotazník pro všechny technologie. "
+    "Program dopočítá technické parametry pouze tam, kde to podporují dostupná data a modely."
+)
 
 if "eso_questionnaire_values" not in st.session_state:
     st.session_state.eso_questionnaire_values = default_questionnaire_values()
 values = st.session_state.eso_questionnaire_values
-st.warning("Předvyplněná čísla jsou pouze ukázkové hodnoty, nikoli údaje o vaší nemovitosti. Před skutečným výpočtem je potvrďte nebo nahraďte. Pokud údaj neznáte, ponechte jej jako neznámý pouze tam, kde to popisek výslovně umožňuje.")
+
+st.warning(
+    "Předvyplněná čísla jsou pouze ukázkové hodnoty, nikoli údaje o vaší nemovitosti. "
+    "Před vyhodnocením je potvrďte nebo nahraďte. Pokud údaj neznáte, ponechte jej jako "
+    "neznámý pouze tam, kde to popisek výslovně umožňuje."
+)
 
 tabs = st.tabs([section.title_cs for section in QUESTIONNAIRE_SECTIONS])
 for tab, section in zip(tabs, QUESTIONNAIRE_SECTIONS):
     with tab:
         st.subheader(section.title_cs)
         st.write(section.description_cs)
-        for field in (f for f in section.fields if not f.advanced):
+        for field in (item for item in section.fields if not item.advanced):
             key = f"wizard_{field.key}"
             label = field.label_cs + (f" ({field.unit})" if field.unit else "")
             if field.kind == "number":
-                value = st.number_input(label, min_value=0.0, value=float(values[field.key]), help=field.help_cs or None, key=key)
+                value = st.number_input(
+                    label, min_value=0.0, value=float(values[field.key]),
+                    help=field.help_cs or None, key=key,
+                )
             elif field.kind == "select":
-                value = st.selectbox(label, field.options, index=field.options.index(values[field.key]), help=field.help_cs or None, key=key)
+                value = st.selectbox(
+                    label, field.options, index=field.options.index(values[field.key]),
+                    help=field.help_cs or None, key=key,
+                )
             elif field.kind == "text":
-                value = st.text_input(label, value=str(values[field.key]), help=field.help_cs or None, key=key)
+                value = st.text_input(
+                    label, value=str(values[field.key]), help=field.help_cs or None, key=key,
+                )
             else:
-                value = st.checkbox(label, value=bool(values[field.key]), help=field.help_cs or None, key=key)
+                value = st.checkbox(
+                    label, value=bool(values[field.key]), help=field.help_cs or None, key=key,
+                )
             values[field.key] = value
-        advanced = [f for f in section.fields if f.advanced]
+
+        advanced = [item for item in section.fields if item.advanced]
         if advanced:
             with st.expander("Pokročilé nastavení (nepovinné)"):
                 for field in advanced:
                     key = f"wizard_{field.key}"
                     label = field.label_cs + (f" ({field.unit})" if field.unit else "")
-                    values[field.key] = st.number_input(label, min_value=0.0, value=float(values[field.key]), help=field.help_cs or None, key=key)
+                    values[field.key] = st.number_input(
+                        label, min_value=0.0, value=float(values[field.key]),
+                        help=field.help_cs or None, key=key,
+                    )
 
 st.divider()
-left, right = st.columns(2)
-with left:
-    if st.button("Uložit vstupy do přehledu projektu", type="primary", use_container_width=True):
-        st.session_state.eso_questionnaire_values = values
-        st.success("Vstupy jsou uloženy v aktuální relaci aplikace.")
-with right:
-    st.download_button("Exportovat zadání projektu (JSON)", data=json.dumps(values, ensure_ascii=False, indent=2), file_name="energeticky_projekt_zadani.json", mime="application/json", use_container_width=True)
+confirmed = st.checkbox(
+    "Potvrzuji, že zadané hodnoty (včetně případných předvyplněných) odpovídají řešené nemovitosti.",
+    value=False,
+    help="Bez potvrzení budou výchozí hodnoty označeny jako ilustrativní a ostatní jako neověřené.",
+)
 
-st.subheader("Přehled zadání")
+try:
+    envelope = build_project_envelope(values, confirmed=confirmed)
+    payload = envelope.to_dict()
+    st.subheader("Datový model projektu")
+    st.write("Dotazník je převeden do společného projektového modelu. Neznámé nebo zatím nepodporované položky zůstávají zachované.")
+    provenance_counts = {}
+    for item in envelope.input_provenance.values():
+        provenance_counts[item.source] = provenance_counts.get(item.source, 0) + 1
+    st.json({
+        "verze_schematu": envelope.schema_version,
+        "pocet_vstupu": len(envelope.questionnaire_answers),
+        "puvod_vstupu": provenance_counts,
+        "uprednostnene_technologie": list(envelope.technology_priorities),
+        "jiz_instalovane_technologie": list(envelope.installed_technologies),
+    })
+
+    left, right = st.columns(2)
+    with left:
+        if st.button("Uložit projekt do aktuální relace", type="primary", use_container_width=True):
+            st.session_state.eso_project_envelope = payload
+            st.success("Projektový model je uložen v aktuální relaci aplikace.")
+    with right:
+        st.download_button(
+            "Exportovat kompletní projekt (JSON)",
+            data=json.dumps(payload, ensure_ascii=False, indent=2),
+            file_name="energeticky_projekt.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+
+    if st.button("Spustit orientační vyhodnocení podporovaných částí", use_container_width=True):
+        if not confirmed:
+            st.error("Nejdříve potvrďte, že zadané hodnoty odpovídají řešenému objektu.")
+        else:
+            result = analyze_project(envelope.config)
+            st.subheader("Orientační roční screening")
+            st.caption(
+                "Tento výsledek používá současný zjednodušený roční model. "
+                "Nejde o hodinovou simulaci ani o optimalizovaný návrh zařízení."
+            )
+            a, b, c = st.columns(3)
+            a.metric("Odhadovaný výkon FVE", f"{result['pv_capacity_kwp']} kWp")
+            b.metric("Roční výroba FVE", f"{result['pv_generation_kwh']:,.0f} kWh")
+            c.metric("Orientační soběstačnost", f"{result['screening_self_sufficiency_pct']} %")
+            st.write("**Roční bilance (screening)**")
+            st.json({
+                key: result[key]
+                for key in (
+                    "annual_electricity_demand_kwh",
+                    "ev_demand_kwh",
+                    "heat_pump_electricity_kwh",
+                    "annual_grid_import_screening_kwh",
+                    "annual_surplus_screening_kwh",
+                )
+            })
+            st.write("**Modelované položky**")
+            st.dataframe(result["technology_estimates"], use_container_width=True)
+            st.warning("Omezení a chybějící modely")
+            for warning in result["warnings"]:
+                st.write(f"- {warning}")
+except (ValueError, KeyError) as exc:
+    st.error(f"Projekt nelze převést do výpočetního modelu: {exc}")
+
+st.subheader("Přehled zadaných hodnot")
 st.json(values)
-st.warning("Tento průvodce sjednocuje vstupy pro celý program. Fyzikální modely se připojují postupně; kde chybí ověřený model nebo data, program nesmí předstírat hotový návrh.")
+st.info(
+    "Samotné sjednocení vstupů neznamená, že jsou všechny technologie fyzikálně namodelované. "
+    "Kde chybí ověřený model nebo data, program musí zobrazit stav „chybí model/data“ "
+    "a nesmí dopočítat smyšlený výsledek."
+)

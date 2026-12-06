@@ -7,10 +7,10 @@ All power inputs are kW, prices are currency/kWh, and intervals are hourly.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from math import isfinite
-from collections.abc import Sequence
 
 import numpy as np
 import pandas as pd

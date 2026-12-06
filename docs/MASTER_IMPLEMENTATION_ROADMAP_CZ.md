@@ -28,6 +28,7 @@ Program musí rozlišovat technickou proveditelnost, screening, doložená produ
 - Písková a další sypká vysokoteplotní tepelná úložiště.
 - Tepelná čerpadla vzduch-voda, vzduch-vzduch, země-voda a voda-voda.
 - Elektrický kotel a odporový ohřev.
+- Více nezávislých AC/DC topných těles ve stratifikované vodní nádrži; DC větev z oddělené části FVE, AC větev z AC sběrnice a sítě, tarifní řízení.
 - LPG, zemní plyn a biomasa (kusové dřevo, pelety, štěpka) podle palivových vlastností.
 - Budova jako tepelná akumulace, vytápění, chlazení, větrání a rekuperace.
 - Elektromobil, nabíjení, řízené nabíjení a V2H/V2G pouze při doložené kompatibilitě vozidla, EVSE a síťových pravidel.

@@ -9,11 +9,36 @@ o sobě není důkazem shody fyzického zařízení s modelem.
 | Workflow | Kdy běží | Co ověřuje | Co neprokazuje |
 |---|---|---|---|
 | `CI` | Každý pull request, push do `main`, ruční spuštění | Testy na Pythonu 3.11–3.13, Windows smoke, kompilaci modulů, lint, sestavení balíčku, spuštění samostatného `.exe` bez `PYTHONPATH` a základní coverage report | Neověřuje samostatně všechny fyzikální parametry konkrétního výrobku |
-| `Scientific and physics validation` | Změny fyzikálních modulů/testů, `main`, každý týden | Celou regresní sadu s volitelným CoolProp, nezávislé referenční vlastnosti a prostorovou konvergenci pískového modelu | Nenahrazuje laboratorní měření písku, průtoků, tlakových ztrát ani teplot |
-| `Optional optimization engine validation` | Změny optimalizačního rozhraní, `main`, každý týden, ručně | oemof.solph + HiGHS, 8760 hodin, vazbu elektrické a tepelné sběrnice přes tepelné čerpadlo, bilance a analytické optimum | Není to ještě produkční ESO orchestrátor; profily jsou syntetické a COP konstantní |
-| `Optional SAM PySAM reference engine` | Změny PV/bateriových integračních souborů, měsíčně, ručně | Nezávislé srovnání PVWatts/pvlib a bateriových trajektorií pomocí SAM/PySAM | Nepředstavuje automatickou validaci každého panelu nebo baterie |
+| `Scientific and physics validation` | Jakákoli změna v `eso/**`, `integrations/**`, `tests/**`, `scripts/**`, `main`, každý týden | Celou regresní sadu, nezávislé referenční vlastnosti CoolProp, fyzikální invarianty, konvergenci vodní nádrže a pískového modelu | Nenahrazuje laboratorní měření písku, průtoků, tlakových ztrát ani teplot |
+| `Optional optimization engine validation` | Změny v `eso/**`, `integrations/oemof/**`, `tests/**`, `main`, každý týden, ručně | oemof.solph + HiGHS, 8760 hodin, vazbu elektrické a tepelné sběrnice přes tepelné čerpadlo, bilance a analytické optimum | Není to ještě produkční ESO orchestrátor; profily jsou syntetické a COP konstantní |
+| `Optional SAM PySAM reference engine` | Změny v `eso/pv*.py`, `eso/battery*.py`, integračních a odpovídajících testovacích souborech, měsíčně, ručně | Nezávislé srovnání PVWatts/pvlib a bateriových trajektorií pomocí SAM/PySAM | Nepředstavuje automatickou validaci každého panelu nebo baterie |
 | `Optional BREOS smoke test` | Změny BREOS integračních souborů, ručně | Zda lze volitelnou knihovnu nainstalovat a spustit její offline smoke test | Není součástí produkčního výpočtu |
 | `Windows packaging spike` | Ručně a při změnách vybraných packaging souborů na vývojové větvi | Experimentální PySide6/PyInstaller balení | Není náhradou za kompletní instalační a aktualizační test finální aplikace |
+
+
+## Nové nezávislé fyzikální invarianty
+
+Soubor `tests/test_physics_invariants.py` kontroluje několik fyzikálních vztahů
+nezávisle na bilančních reziduích vypočítaných samotným modelem:
+
+- **Tepelné čerpadlo:** první zákon termodynamiky
+  `Q_out = W_electric + Q_ambient`, omezení tepelného výkonu a konzistenci COP.
+- **Vítr:** výkon zkušební výkonové křivky nesmí při známém průměru rotoru
+  překročit Betzův limit pro explicitně zadanou hustotu vzduchu.
+- **Elektrická baterie:** změna energie rekonstruovaná z SOC musí souhlasit
+  s nabíjecí a vybíjecí energií po započtení účinností.
+- **Vodní nádrž:** rovnoměrné ochlazování bez stratifikace se při zjemňování
+  časového kroku musí blížit analytickému exponenciálnímu řešení.
+
+Jde o kontrolu matematických invariantů a chování implementace, nikoli o
+ověření skutečné výkonové křivky větrníku nebo konkrétního výrobku.
+
+**Carnotova kontrola TČ zatím není aktivní:** aktuální screeningový model
+nepřijímá výstupní teplotu topné vody ani teplotní rozdíl na výměnících.
+Bez těchto vstupů by test Carnotova limitu předstíral přesnost, kterou model
+nemá. Je nutné nejprve rozšířit datový kontrakt TČ o zdrojovou a výstupní
+teplotu a výrobní mapy výkonu/COP.
+
 
 ## Zvolený optimalizační engine
 

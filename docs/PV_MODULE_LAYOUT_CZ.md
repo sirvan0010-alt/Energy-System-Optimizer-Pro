@@ -25,7 +25,7 @@ Tento přepočet je kontrola konzistence údajů, ne náhrada datasheetu. Samotn
 
 ## Omezení první verze
 
-- Jedna obdélníková rovina bez překážek.
+- Více obdélníkových rovin je možné sečíst, ale každá je stále bez překážek a optimalizuje se samostatně.
 - Jedna shodná varianta panelu, pravidelná mezera a okrajový odstup.
 - Bez více střešních rovin, komínů, vikýřů, světlíků, stínů, požárních koridorů a statiky.
 - Bez kontroly stringů, Voc za mrazu, proudů, MPPT a střídače.

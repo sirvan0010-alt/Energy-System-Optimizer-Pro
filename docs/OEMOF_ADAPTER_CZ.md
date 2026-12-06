@@ -13,7 +13,7 @@ Modul `eso.optimization.oemof_adapter` je první skutečné propojení datového
 - jednosměrné nabíjení jednoho EV podle dostupnosti a minimálního SOC při odjezdu,
 - sdílenou DC FVE sběrnici pro DC spirálu a volitelný DC/AC střídač; souběžné zadání stejné výroby v AC a DC profilu je odmítnuto,
 - výpočet nevyužitého výkonu FVE a větru (curtailment),
-- volitelné tepelné zatížení obsluhované tepelným čerpadlem s explicitní hodinovou řadou COP.
+- volitelné tepelné zatížení obsluhované tepelným čerpadlem s explicitní hodinovou řadou COP; pokud může TČ nabíjet vodní nádrž, musí být zadán i jeho maximální tepelný výkon.
 
 Adaptér vykazuje omezení výroby FVE a větru a DC přetoky/omezení. Při použití větrné výkonové křivky jsou výška měření, shear exponent, dostupnost a downstream elektrické ztráty explicitní vstupy; křivka musí pocházet z katalogu nebo být označena jako testovací. Volitelně podporuje elektrickou baterii s iterovaným fyzikálním lifecycle replay, stratifikovanou vodní nádrž s povinným replay a jednotlivá AC/DC topná tělesa. Vítr je samostatný disponibilní zdroj na elektrické sběrnici. Jde stále o postupně rozšiřovaný integrační řez, nikoli o kompletní optimalizátor domácnosti.
 
@@ -36,6 +36,7 @@ Adaptér odmítá:
 - zápornou spotřebu, dostupný výkon nebo cenu,
 - neplatný limit importu,
 - tepelné zatížení bez explicitní COP mapy,
+- nabíjení vodní nádrže tepelným čerpadlem bez explicitního maximálního tepelného výkonu,
 - COP menší nebo rovné 1.
 
 Po optimalizaci kontroluje elektrickou a tepelnou bilanci v každém kroku, limit importu a konečnost účelové funkce.
@@ -51,7 +52,7 @@ V této verzi nejsou optimalizovány:
 - CAPEX, sizing a víceletá ekonomika výměn zařízení,
 - nejistota počasí ani rolling-horizon řízení.
 
-EV model nezahrnuje V2G/V2H, degradaci baterie vozidla ani více současných vozidel. EVSE a palubní nabíječka jsou zatím zastoupeny jediným explicitním limitem max_charge_kw. Elektrická baterie již má v dispatch výkonové limity, teplotní derating a iterovaný replay degradace; vodní nádrž má víceuzlové teplotní stavy, hodinové limity a fyzikální replay. Tepelné čerpadlo zatím používá explicitní hodinovou COP řadu, nikoli automaticky načtenou výrobní mapu. Tyto zbývající funkce se nesmějí nahrazovat skrytými konstantami nebo zjednodušením fyzikálních modelů. Budou přidávány po samostatných datových kontraktech a ověřených testech.
+EV model nezahrnuje V2G/V2H, degradaci baterie vozidla ani více současných vozidel. EVSE a palubní nabíječka jsou zatím zastoupeny jediným explicitním limitem max_charge_kw. Elektrická baterie již má v dispatch výkonové limity, teplotní derating a iterovaný replay degradace; vodní nádrž má víceuzlové teplotní stavy, hodinové limity a fyzikální replay. Tepelné čerpadlo zatím používá explicitní hodinovou COP řadu a při nabíjení nádrže explicitní limit maximálního tepelného výkonu; výrobní mapa, částečné zatížení, odmrazování a pomocná spotřeba nejsou automaticky modelovány. Tyto zbývající funkce se nesmějí nahrazovat skrytými konstantami nebo zjednodušením fyzikálních modelů. Budou přidávány po samostatných datových kontraktech a ověřených testech.
 
 ## Důležité interpretační omezení
 

@@ -65,7 +65,7 @@ class WaterTankOptimizationSpec:
         ua = self.tank.node_ambient_ua_w_k or (0.0,) * self.tank.node_count
         loss_fractions = np.asarray(ua, dtype=float) / (1000.0 * node_capacity)
         no_clamp = ambient >= self.tank.minimum_temperature_c - 1e-9
-        if np.any(loss_fractions[None, :] > 1.0 + 1e-12 & no_clamp[:, None]):
+        if np.any((loss_fractions[None, :] > 1.0 + 1e-12) & no_clamp[:, None]):
             raise ValueError(
                 "water tank UA loss is too large for the unclamped hourly regime; "
                 "reduce the timestep or revise the UA model"

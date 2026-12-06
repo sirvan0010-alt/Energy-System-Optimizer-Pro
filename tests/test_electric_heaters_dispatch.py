@@ -118,6 +118,16 @@ def test_heater_contract_rejects_dc_without_dc_pv_profile_and_bad_node():
         _input([good_node]).normalized()
 
 
+
+def test_heater_bank_accepts_multiple_spirals_at_different_tank_heights():
+    heaters = [
+        ElectricHeaterSpec("lower_ac", "AC_GRID", 0, 1.0, 0.98),
+        ElectricHeaterSpec("upper_ac", "AC_GRID", 2, 2.0, 0.99),
+    ]
+    normalized = _input(heaters).normalized()
+    assert len(normalized["heaters"]) == 2
+    assert [heater.node_index for heater in heaters] == [0, 2]
+
 def test_heater_bank_rejects_duplicate_names():
     heater = ElectricHeaterSpec("same", "AC_GRID", 0, 1.0, 1.0)
     with pytest.raises(ValueError, match="unique"):

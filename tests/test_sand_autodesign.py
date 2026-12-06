@@ -1,0 +1,57 @@
+import pytest
+
+from eso.sand_autodesign import SandAutoDesignInput, design_sand_battery
+
+
+def request(**changes):
+    values = dict(
+        application="both",
+        annual_heat_demand_kwh=12000.0,
+        annual_dhw_demand_kwh=2500.0,
+        charging_source="pv",
+        available_charge_power_kw=8.0,
+        autonomy_days=1.0,
+        material_key="automatic",
+        sizing_preference="balanced",
+    )
+    values.update(changes)
+    return SandAutoDesignInput(**values)
+
+
+def test_questionnaire_returns_three_automatically_sized_variants():
+    result = design_sand_battery(request())
+    assert len(result.variants) == 3
+    assert result.selected_variant.name == "Vyvážená"
+    assert result.selected_variant.sand_mass_kg > 0
+    assert result.selected_variant.sand_volume_m3 > 0
+    assert result.selected_variant.material_data_quality == "ASSUMED_SCREENING"
+
+
+def test_capacity_scales_with_autonomy():
+    result = design_sand_battery(request())
+    small, balanced, large = result.variants
+    assert small.nominal_capacity_kwh_th < balanced.nominal_capacity_kwh_th
+    assert large.nominal_capacity_kwh_th == pytest.approx(2 * balanced.nominal_capacity_kwh_th)
+
+
+def test_heat_demand_selection():
+    assert design_sand_battery(request(application="heating")).daily_heat_demand_kwh_th == pytest.approx(12000 / 365)
+    assert design_sand_battery(request(application="dhw")).daily_heat_demand_kwh_th == pytest.approx(2500 / 365)
+    assert design_sand_battery(request()).daily_heat_demand_kwh_th == pytest.approx(14500 / 365)
+
+
+def test_zero_charge_power_has_no_finite_charge_time():
+    result = design_sand_battery(request(available_charge_power_kw=0))
+    assert result.selected_variant.estimated_charge_time_hours == float("inf")
+
+
+@pytest.mark.parametrize("changes", [
+    {"annual_heat_demand_kwh": -1},
+    {"available_charge_power_kw": -2},
+    {"autonomy_days": 0},
+    {"application": "unknown"},
+    {"material_key": "unknown"},
+])
+def test_invalid_inputs_are_rejected(changes):
+    with pytest.raises(ValueError):
+        design_sand_battery(request(**changes))

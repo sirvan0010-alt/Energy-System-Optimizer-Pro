@@ -44,7 +44,7 @@ def test_contract_rejects_naive_timestamps():
 
 def test_contract_rejects_missing_hour():
     timestamps = pd.date_range("2025-01-01", periods=8760, freq="h", tz="UTC")
-    timestamps = timestamps.delete(100).insert(100, timestamps[100] + pd.Timedelta(hours=1))
+    timestamps = timestamps[:100].append(timestamps[100:] + pd.Timedelta(hours=1))
     with pytest.raises(ValueError, match="continuous one-hour"):
         make_input(timestamps=timestamps).normalized()
 

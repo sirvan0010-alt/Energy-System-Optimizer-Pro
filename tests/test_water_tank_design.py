@@ -3,6 +3,7 @@ from math import pi, sqrt
 import pytest
 
 from eso.thermal_insulation import CylindricalInsulationLayer
+from eso.water_tank_stratified import simulate_stratified_water_tank
 from eso.water_tank_design import (
     WaterTankInsulationDesign,
     calculate_water_tank_insulation_loss,
@@ -100,7 +101,6 @@ def test_insulation_geometry_maps_into_stratified_node_ua_and_energy_loss():
     assert sum(spec.node_ambient_ua_w_k) == pytest.approx(
         steady.standing_loss_coefficient_w_k
     )
-    from eso.water_tank_stratified import simulate_stratified_water_tank
     result = simulate_stratified_water_tank(
         charge_power_kw_th=((0, 0, 0, 0),),
         discharge_power_kw_th=((0, 0, 0, 0),),

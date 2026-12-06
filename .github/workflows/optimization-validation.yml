@@ -7,24 +7,18 @@ on:
   pull_request:
     paths:
       - "pyproject.toml"
-      - "eso/system.py"
-      - "eso/storage.py"
-      - "eso/thermal.py"
-      - "eso/contracts.py"
-      - "eso/energy_balance.py"
+      - "eso/**"
       - "integrations/oemof/**"
+      - "tests/**"
       - ".github/workflows/optimization-validation.yml"
   push:
     branches:
       - main
     paths:
       - "pyproject.toml"
-      - "eso/system.py"
-      - "eso/storage.py"
-      - "eso/thermal.py"
-      - "eso/contracts.py"
-      - "eso/energy_balance.py"
+      - "eso/**"
       - "integrations/oemof/**"
+      - "tests/**"
       - ".github/workflows/optimization-validation.yml"
 
 permissions:

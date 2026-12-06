@@ -16,7 +16,9 @@ import numpy as np
 import pandas as pd
 
 
-def _series(name: str, values: Sequence[float], n: int, *, nonnegative: bool = True) -> np.ndarray:
+def _series(
+    name: str, values: Sequence[float], n: int, *, nonnegative: bool = True
+) -> np.ndarray:
     array = np.asarray(values, dtype=float)
     if array.shape != (n,):
         raise ValueError(f"{name} must contain exactly {n} hourly values")
@@ -119,7 +121,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         label="pv",
         outputs={electricity_bus: solph.Flow(
             nominal_capacity=pv_capacity_kw,
-            fix=pv_profile,
+            maximum=pv_profile,
             variable_costs=0.0,
         )},
     )
@@ -134,7 +136,11 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     electric_profile = electric / electric_capacity_kw
     electric_load = solph.components.Sink(
         label="electric_load",
-        inputs={electricity_bus: solph.Flow(nominal_capacity=electric_capacity_kw, fix=electric_profile)},
+        inputs={
+            electricity_bus: solph.Flow(
+                nominal_capacity=electric_capacity_kw, fix=electric_profile
+            )
+        },
     )
     nodes.extend((pv, grid, electric_load))
     heat_bus = None

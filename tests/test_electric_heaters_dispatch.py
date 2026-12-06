@@ -50,9 +50,9 @@ def test_dc_pv_heater_uses_separate_dc_profile_and_injects_heat_at_selected_node
     hours = np.arange(n) % 24
     dc_pv = np.where((hours >= 10) & (hours < 16), 1.5, 0.0)
     heater = ElectricHeaterSpec(
-        name="spodni_DC_spirala",
+        name="horni_DC_spirala",
         supply_type="DC_PV",
-        node_index=0,
+        node_index=2,
         rated_power_kw=1.2,
         efficiency=0.98,
     )
@@ -60,7 +60,7 @@ def test_dc_pv_heater_uses_separate_dc_profile_and_injects_heat_at_selected_node
 
     assert result.electric_heater_power_kw.shape == (n, 1)
     assert result.electric_heater_heat_kw_th.shape == (n, 1)
-    assert result.electric_heater_names == ("spodni_DC_spirala",)
+    assert result.electric_heater_names == ("horni_DC_spirala",)
     assert result.dc_pv_used_kw.shape == (n,)
     assert result.dc_pv_used_kw.sum() > 0
     assert np.all(result.dc_pv_used_kw <= dc_pv + 1e-7)

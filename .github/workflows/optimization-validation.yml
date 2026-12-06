@@ -1,0 +1,61 @@
+name: Optional optimization engine validation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+  pull_request:
+    paths:
+      - "pyproject.toml"
+      - "eso/**"
+      - "integrations/oemof/**"
+      - "tests/**"
+      - ".github/workflows/optimization-validation.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "pyproject.toml"
+      - "eso/**"
+      - "integrations/oemof/**"
+      - "tests/**"
+      - ".github/workflows/optimization-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: optimization-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  oemof-sector-coupling:
+    name: oemof.solph / Python ${{ matrix.python-version }} / 8760-hour LP
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install optional optimization engine
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,optimization]"
+          python -m pip check
+      - name: Verify installed engine versions
+        run: |
+          python -c "import oemof.solph, highspy; print('oemof.solph', oemof.solph.__version__); print('highspy', highspy.Highs().version())"
+      - name: Lint optimization adapter and integration tests
+        run: ruff check eso/optimization integrations/oemof tests/test_oemof_adapter_contract.py tests/test_oemof_battery_dispatch.py tests/test_oemof_water_tank_dispatch.py tests/test_electric_heaters_dispatch.py tests/test_oemof_wind_dispatch.py tests/test_oemof_grid_export_dispatch.py tests/test_oemof_ev_dispatch.py
+      - name: Solve and independently validate 8760-hour electricity/heat coupling
+        run: python integrations/oemof/annual_sector_coupling_smoke.py
+      - name: Validate ESO production adapter against an analytic annual reference
+        run: python integrations/oemof/adapter_acceptance.py
+      - name: Validate adapter input contracts and annual battery/water-tank dispatch
+        run: pytest -q tests/test_oemof_adapter_contract.py tests/test_oemof_battery_dispatch.py tests/test_oemof_water_tank_dispatch.py tests/test_electric_heaters_dispatch.py tests/test_oemof_grid_export_dispatch.py

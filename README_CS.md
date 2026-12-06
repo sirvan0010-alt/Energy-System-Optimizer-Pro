@@ -63,8 +63,24 @@ Experimentální validace na skutečném zařízení zůstává otevřená.
 
 ## Hlavní projektová dokumentace
 
-Anglické dokumenty zůstávají prozatím zachovány jako technický podklad.
-České verze budeme doplňovat postupně a odkazovat je z tohoto souboru.
+- [Průvodce všemi zdrojovými moduly ESO](docs/PRUVODCE_MODULY_CZ.md) – české vysvětlení všech Python modulů v adresáři eso/
+- [Závazný standard české dokumentace](docs/STANDARD_DOKUMENTACE_CZ.md) – pravidla pro nové moduly, fyziku, jednotky, testy a důkazy
+- [Kompletní plán dokončení celého energetického systému](docs/MASTER_IMPLEMENTATION_ROADMAP_CZ.md
+- [Integrovaný dispatch – realizační plán](docs/INTEGROVANY_DISPATCH_PLAN_CZ.md))
+- [Napojení optimalizátoru na Loxone, Siemens LOGO! a PLC](docs/AUTOMATION_INTEGRATION_CZ.md)
+- [Stratifikovaná vodní akumulační nádrž – fyzikální model](docs/STRATIFIED_WATER_TANK_MODEL_CZ.md)
+- [Napojení vodní nádrže na optimalizovaný 8760h dispatch](docs/WATER_TANK_OPTIMIZATION_CZ.md)
+- [Elektrické spirály AC/DC ve vodní nádrži](docs/ELECTRIC_WATER_TANK_HEATERS_CZ.md)
+- [Rozmístění fotovoltaických panelů](docs/PV_MODULE_LAYOUT_CZ.md)
+- [Elektrická kontrola FV stringů a střídače](docs/PV_STRING_INVERTER_CHECK_CZ.md)
+- [Screening degradace elektrické baterie](docs/BATTERY_AGING_MODEL_CZ.md)
+- [Návrh izolace vodní akumulační nádrže](docs/WATER_TANK_INSULATION_DESIGN_CZ.md)
+- [Matice CI a vědecké validace](docs/CI_VALIDATION_MATRIX_CZ.md)
+- [Rozdělení DC výkonu FVE mezi topnou větev a střídač](docs/PV_DC_DIVERSION_CZ.md)
+- [Předběžné dimenzování vodní nádrže a spirál](docs/WATER_TANK_HEATER_SIZING_CZ.md)
+- [Ekonomické porovnání tří energetických variant](docs/ENERGY_SCENARIO_ECONOMICS_CZ.md)
+
+Anglické technické dokumenty zůstávají zachovány jako zdrojový podklad pro vývojáře a externí nástroje. Pro studium a běžné používání projektu je hlavním vstupem česká dokumentace. Každý nový významný modul musí být popsán česky podle dokumentačního standardu. Kde zatím existuje pouze anglický technický podklad, průvodce modulů výslovně ukazuje jeho účel a známý stav dokumentace.
 - [Produktová vize](docs/PRODUCT_VISION.md)
 - [Plán vývoje](docs/ROADMAP.md)
 - [Architektura aplikace](docs/ARCHITECTURE.md)
@@ -78,6 +94,13 @@ Vývojářský prototyp používá Python. Základní příkazy:
 pip install -e ".[dev]"
 pytest
 streamlit run app/Home.py
+```
+
+Volitelná vědecká validace a optimalizační engine:
+
+```bash
+pip install -e ".[dev,validation]"
+pip install -e ".[dev,optimization]"
 ```
 
 Tyto příkazy jsou určeny pro vývojáře. Cílem finální verze je uživatelská

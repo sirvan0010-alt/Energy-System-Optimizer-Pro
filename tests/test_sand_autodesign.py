@@ -25,6 +25,10 @@ def test_questionnaire_returns_three_automatically_sized_variants():
     assert result.selected_variant.sand_mass_kg > 0
     assert result.selected_variant.sand_volume_m3 > 0
     assert result.selected_variant.material_data_quality == "ASSUMED_SCREENING"
+    assert result.selected_variant.material_catalog_key == "evers_quartz_0_4_0_8"
+    assert result.selected_variant.missing_thermal_properties == (
+        "cp(T)", "lambda_particle(T)", "lambda_effective_bed(T)"
+    )
 
 
 def test_capacity_scales_with_autonomy():
@@ -65,3 +69,24 @@ def test_energy_favorable_variant_is_explicit_and_has_lower_relative_standing_lo
     assert large.estimated_standing_loss_kw / large.nominal_capacity_kwh_th < (
         small.estimated_standing_loss_kw / small.nominal_capacity_kwh_th
     )
+
+
+@pytest.mark.parametrize(
+    ("material_key", "catalog_key", "density_min", "density_max", "source_fragment"),
+    [
+        ("pool_filter_0_4_0_8", "evers_quartz_0_4_0_8", 1400.0, 1600.0, "evers.de"),
+        ("coarse_silica_0_8_2", "legacy_coarse_silica_0_8_2", 1600.0, 1600.0, "internal://"),
+        ("silica_grit_2_5", "legacy_silica_grit_2_5", 1600.0, 1600.0, "internal://"),
+        ("evers_quartz_1_0_1_6", "evers_quartz_1_0_1_6", 1400.0, 1600.0, "evers.de"),
+        ("evers_quartz_2_0_3_15", "evers_quartz_2_0_3_15", 1400.0, 1600.0, "evers.de"),
+    ],
+)
+def test_autodesigner_uses_catalog_material_and_exposes_density_provenance(
+    material_key, catalog_key, density_min, density_max, source_fragment
+):
+    variant = design_sand_battery(request(material_key=material_key)).selected_variant
+    assert variant.material_catalog_key == catalog_key
+    assert variant.bulk_density_min_kg_m3 == density_min
+    assert variant.bulk_density_max_kg_m3 == density_max
+    assert variant.bulk_density_used_kg_m3 == (density_min + density_max) / 2
+    assert source_fragment in variant.material_source_reference

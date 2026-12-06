@@ -102,7 +102,7 @@ def load_calibration_csv(path: str | Path) -> CalibrationDataset:
             timestamp_text = (raw.get("timestamp_utc") or "").strip()
             try:
                 timestamp = datetime.fromisoformat(
-                    timestamp_text.replace("Z", "+00:00")
+                    timestamp_text
                 )
             except ValueError as exc:
                 raise ValueError(

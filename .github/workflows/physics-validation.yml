@@ -1,0 +1,56 @@
+name: Scientific and physics validation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+  pull_request:
+    paths:
+      - "eso/**"
+      - "integrations/**"
+      - "tests/**"
+      - "scripts/**"
+      - "pyproject.toml"
+      - ".github/workflows/physics-validation.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "eso/**"
+      - "integrations/**"
+      - "tests/**"
+      - "scripts/**"
+      - "pyproject.toml"
+      - ".github/workflows/physics-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: physics-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reference-properties-and-physics:
+    name: Reference properties, full regression suite and convergence
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,validation]"
+          python -m pip check
+      - name: Independent CoolProp property-reference checks
+        run: python -m pytest -q tests/test_coolprop_reference.py
+      - name: Full regression and physical-invariant suite
+        run: python -m pytest -q
+      - name: Sand spatial convergence study
+        run: python scripts/sand_convergence_study.py
+      - name: Sand multi-scenario convergence matrix
+        run: python scripts/sand_convergence_matrix.py

@@ -40,6 +40,7 @@ if uploaded_project is not None and st.button("Načíst zadání z JSON"):
         for state_key in list(st.session_state.keys()):
             if state_key.startswith("wizard_"):
                 del st.session_state[state_key]
+        st.session_state["project_values_confirmed"] = False
         st.success("Zadání bylo načteno. Potvrďte znovu správnost hodnot pro aktuální objekt.")
         st.rerun()
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError, TypeError) as exc:
@@ -97,6 +98,7 @@ confirmed = st.checkbox(
     "Potvrzuji, že zadané hodnoty (včetně případných předvyplněných) odpovídají řešené nemovitosti.",
     value=False,
     help="Bez potvrzení budou výchozí hodnoty označeny jako ilustrativní a ostatní jako neověřené.",
+    key="project_values_confirmed",
 )
 
 try:

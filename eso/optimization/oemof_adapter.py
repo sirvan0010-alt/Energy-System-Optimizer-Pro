@@ -159,8 +159,8 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     energy_system = solph.EnergySystem(timeindex=timestamps, infer_last_interval=False)
     energy_system.add(*nodes)
     model = solph.Model(energy_system)
-    model.solve(solver=solver)
-    flows = solph.processing.results(model)
+    results = model.solve(solver=solver)
+    flows = results["flow"]
 
     def flow(source: str, target: str) -> np.ndarray:
         values = flows[(source, target)].to_numpy(dtype=float)

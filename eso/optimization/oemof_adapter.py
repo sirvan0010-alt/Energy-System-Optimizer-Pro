@@ -29,6 +29,7 @@ from eso.optimization.water_tank import (
     replay_water_tank_dispatch,
 )
 from eso.storage import BatterySpec
+from eso.optimization.electric_heaters import ElectricHeaterSpec, validate_heater_bank
 
 
 def _series(
@@ -110,6 +111,8 @@ class DispatchInput:
     heat_pump_cop: Sequence[float] | None = None
     battery: BatteryOptimizationSpec | None = None
     water_tank: WaterTankOptimizationSpec | None = None
+    pv_dc_available_kw: Sequence[float] | None = None
+    electric_heaters: Sequence[ElectricHeaterSpec] = ()
 
     def normalized(self) -> dict[str, object]:
         timestamps = pd.DatetimeIndex(self.timestamps)
@@ -148,6 +151,17 @@ class DispatchInput:
         water_tank = (
             self.water_tank.validate(n) if self.water_tank is not None else None
         )
+        dc_pv = _series("pv_dc_available_kw", self.pv_dc_available_kw, n) if self.pv_dc_available_kw is not None else None
+        if self.electric_heaters and water_tank is None:
+            raise ValueError("electric_heaters require a stratified water_tank")
+        if self.electric_heaters and heat is None:
+            raise ValueError("electric_heaters require heat_demand_kw and heat_pump_cop")
+        heater_data = validate_heater_bank(self.electric_heaters, n, self.water_tank.tank.node_count) if self.electric_heaters and self.water_tank is not None else []
+        has_dc_heater = any(h.supply_type == "DC_PV" for h in self.electric_heaters)
+        if has_dc_heater and dc_pv is None:
+            raise ValueError("DC_PV heaters require an explicit pv_dc_available_kw profile")
+        if dc_pv is not None and not has_dc_heater:
+            raise ValueError("pv_dc_available_kw requires at least one DC_PV heater")
         if water_tank is not None and heat is None:
             raise ValueError("water_tank requires heat_demand_kw and heat_pump_cop")
         return {
@@ -160,6 +174,8 @@ class DispatchInput:
             "grid_limit": float(self.grid_import_limit_kw),
             "battery": battery,
             "water_tank": water_tank,
+            "pv_dc": dc_pv,
+            "heaters": heater_data,
         }
 
 
@@ -195,6 +211,10 @@ class DispatchResult:
     water_tank_standing_loss_kwh_th: np.ndarray | None = None
     water_tank_max_abs_energy_balance_residual_kwh_th: float = 0.0
     water_tank_max_abs_temperature_error_c: float = 0.0
+    electric_heater_power_kw: np.ndarray | None = None
+    electric_heater_heat_kw_th: np.ndarray | None = None
+    electric_heater_names: tuple[str, ...] = ()
+    dc_pv_used_kw: np.ndarray | None = None
 
 
 def _lifecycle_replay(
@@ -259,6 +279,9 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     battery_data = data["battery"]
     water_tank_spec = inputs.water_tank
     water_tank_data = data["water_tank"]
+    heater_specs = tuple(inputs.electric_heaters)
+    heater_data = data["heaters"]
+    dc_pv_available = data["pv_dc"]
 
     # Keep the optional solver dependency out of the normal application import path.
     import pyomo.environ as po

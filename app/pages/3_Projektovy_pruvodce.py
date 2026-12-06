@@ -5,8 +5,13 @@ import streamlit as st
 
 from eso.analysis import analyze_project
 from eso.questionnaire import QUESTIONNAIRE_SECTIONS, default_questionnaire_values
-from eso.questionnaire_adapter import (\n    build_project_envelope,\n    build_sand_battery_design_input,\n    validate_questionnaire_values,\n)
-from eso.sand_autodesign import design_sand_battery\nfrom eso.technology_readiness import technology_readiness_records
+from eso.questionnaire_adapter import (
+    build_project_envelope,
+    build_sand_battery_design_input,
+    validate_questionnaire_values,
+)
+from eso.sand_autodesign import design_sand_battery
+from eso.technology_readiness import technology_readiness_records
 
 st.set_page_config(page_title="Průvodce návrhem energetického systému", page_icon="⚡", layout="wide")
 st.title("Průvodce návrhem energetického systému")

@@ -64,7 +64,8 @@ Experimentální validace na skutečném zařízení zůstává otevřená.
 ## Hlavní projektová dokumentace
 
 - [Kompletní plán dokončení celého energetického systému](docs/MASTER_IMPLEMENTATION_ROADMAP_CZ.md)
-- [Stratifikovaná vodní akumulační nádrž](docs/STRATIFIED_WATER_TANK_MODEL_CZ.md)
+- [Stratifikovaná vodní akumulační nádrž – fyzikální model](docs/STRATIFIED_WATER_TANK_MODEL_CZ.md)
+- [Napojení vodní nádrže na optimalizovaný 8760h dispatch](docs/WATER_TANK_OPTIMIZATION_CZ.md)
 - [Rozmístění fotovoltaických panelů](docs/PV_MODULE_LAYOUT_CZ.md)
 - [Elektrická kontrola FV stringů a střídače](docs/PV_STRING_INVERTER_CHECK_CZ.md)
 - [Screening degradace elektrické baterie](docs/BATTERY_AGING_MODEL_CZ.md)

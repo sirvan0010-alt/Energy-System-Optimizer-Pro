@@ -11,7 +11,7 @@ Zahrnuté jevy:
 - tepelná kapacita vody;
 - tepelná ztráta každého uzlu do okolí pomocí samostatného UA;
 - vedení tepla mezi sousedními uzly;
-- gravitační promíchání při nestabilním teplotním pořadí (teplejší spodní uzel než sousední horní);
+- gravitační promíchání při nestabilním teplotním pořadí (teplejší spodní uzel než sousední horní), řešené metodou slučování sousedních nestabilních bloků (PAVA) pro přesné zachování entalpie;
 - omezení minimální a maximální teploty;
 - evidence odmítnutého nabíjení a neuspokojeného odběru;
 - energetická bilance každého kroku.
@@ -31,7 +31,7 @@ Všechny výkonové vstupy jsou kW_th, energie kWh_th, teploty °C a UA/vodivost
 
 ## Omezení
 
-Promíchání je zjednodušené uzlové vyrovnání sousedních vrstev se stejnou hmotností. Jemnější časový krok omezuje závislost na délce intervalu, ale nenahrazuje CFD, přirozenou konvekci kolem povrchu spirály ani model vztlakového proudu a strhávání okolní vody. Parametr podkrokování je numerická citlivostní volba, nikoli kalibrovaná konstanta zařízení.\n\nToto ještě není hydraulický model. Neřeší hmotnostní průtoky, rychlostní pole, geometrii difuzorů, skutečné vstupní teploty a entrainment, spirály/výměníky, recirkulaci, tlakové ztráty, potrubí, tepelné mosty, teplotní závislost vlastností, vnitřní konvekci, hygienu TV, Legionellu ani ochranu proti opaření. Per-node výkonové porty jsou abstraktní hranicí pro budoucí připojení hydraulického modelu.
+Promíchání je zjednodušené uzlové vyrovnání sousedních nestabilních bloků se stejnou hmotností. Algoritmus PAVA vrací konečný monotónní profil a zachovává součet teplotních entalpií uzlů. Jemnější časový krok omezuje závislost na délce intervalu, ale nenahrazuje CFD, přirozenou konvekci kolem povrchu spirály ani model vztlakového proudu a strhávání okolní vody. Parametr podkrokování je numerická citlivostní volba, nikoli kalibrovaná konstanta zařízení.\n\nToto ještě není hydraulický model. Neřeší hmotnostní průtoky, rychlostní pole, geometrii difuzorů, skutečné vstupní teploty a entrainment, spirály/výměníky, recirkulaci, tlakové ztráty, potrubí, tepelné mosty, teplotní závislost vlastností, vnitřní konvekci, hygienu TV, Legionellu ani ochranu proti opaření. Per-node výkonové porty jsou abstraktní hranicí pro budoucí připojení hydraulického modelu.
 
 UA musí být zadáno z geometrie a doložených materiálových dat, nebo výslovně označeno jako screening. Model nepředstavuje certifikovaný návrh tlakové nádoby.
 

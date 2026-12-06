@@ -51,7 +51,7 @@ QUESTIONNAIRE_SECTIONS = (
         _n("annual_space_heat_kwh", "Roční potřeba tepla na vytápění", 12000, "kWh/rok"),
         _n("annual_dhw_kwh", "Roční potřeba tepla na teplou vodu", 2500, "kWh/rok"),
         _n("annual_cooling_kwh", "Roční potřeba chlazení", 0, "kWh/rok"),
-        _s("demand_data_quality", "Původ údajů o spotřebě", "Odhad", ("Naměřeno / faktury", "Energetický štítek / výpočet", "Odhad uživatele")),
+        _s("demand_data_quality", "Původ údajů o spotřebě", "Odhad uživatele", ("Naměřeno / faktury", "Energetický štítek / výpočet", "Odhad uživatele")),
         _n("design_heat_loss_kw", "Výpočtová tepelná ztráta objektu", 0, "kW", "Pokud ji neznáte, ponechte 0.", True),
         _n("peak_electric_load_kw", "Maximální současný elektrický příkon", 0, "kW", "Volitelné.", True),
     )),

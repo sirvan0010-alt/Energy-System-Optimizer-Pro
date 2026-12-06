@@ -97,15 +97,23 @@ def _flat_end_loss(
                         "does not cover its operating range"
                     )
 
-                def predicted_heat_rate(outer_temperature_c: float) -> float:
+                def predicted_heat_rate(
+                    outer_temperature_c: float,
+                    *,
+                    inner_temperature_c: float = current_temperature,
+                    layer_spec: CylindricalInsulationLayer = layer,
+                    end_area_m2: float = area_m2,
+                ) -> float:
                     mean_temperature = 0.5 * (
-                        current_temperature + outer_temperature_c
+                        inner_temperature_c + outer_temperature_c
                     )
-                    conductivity = layer.conductivity_at_temperature_c(mean_temperature)
+                    conductivity = layer_spec.conductivity_at_temperature_c(
+                        mean_temperature
+                    )
                     return (
-                        conductivity * area_m2
-                        * (current_temperature - outer_temperature_c)
-                        / layer.thickness_m
+                        conductivity * end_area_m2
+                        * (inner_temperature_c - outer_temperature_c)
+                        / layer_spec.thickness_m
                     )
 
                 if heat_rate_w > predicted_heat_rate(lower_temperature):

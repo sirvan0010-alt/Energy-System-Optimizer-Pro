@@ -32,7 +32,7 @@ class ElectricHeaterSpec:
         if self.supply_type not in {"AC_GRID", "DC_PV"}:
             raise ValueError("electric heater supply_type must be AC_GRID or DC_PV")
         if isinstance(self.node_index, bool) or not isinstance(self.node_index, int):
-            raise ValueError("electric heater node_index must be an integer")
+            raise TypeError("electric heater node_index must be an integer")
         if not 0 <= self.node_index < node_count:
             raise ValueError("electric heater node_index is outside the tank")
         if not isfinite(self.rated_power_kw) or self.rated_power_kw <= 0:

@@ -11,6 +11,7 @@ Běžný uživatel nemá zadávat fyzikální a konstrukční parametry písku. 
 5. Požadovaná autonomie v průměrných dnech.
 6. Preference: nižší náklady, vyváženost, nebo delší autonomie.
 7. Materiál: automatický výběr nebo zrnitostní předvolba.
+8. Předávání tepla: přímo do topného systému, přes akumulační nádrž, nebo porovnat obě varianty.
 
 Uživatel nevyplňuje cp(T), hustotu, porozitu, součinitele přestupu tepla, vodivost, geometrii ani UA výměníku.
 

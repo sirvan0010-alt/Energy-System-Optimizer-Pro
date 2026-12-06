@@ -135,16 +135,25 @@ def simulate_stratified_water_tank(
     *,
     ambient_temperature_c: Sequence[float] | float = 20.0,
     timestep_hours: float = 1.0,
+    mixing_substeps_per_timestep: int = 1,
 ) -> StratifiedWaterTankSimulation:
     """Simulate a vertical equal-volume node tank in chronological timesteps.
 
     Each row in charge/discharge is a per-node thermal power vector in kW_th.
-    Charge and discharge are applied at their selected node; callers can map
-    heat-exchanger ports or controlled inlet/outlet flows to these node ports.
+    mixing_substeps_per_timestep applies heat, standing losses, conduction and
+    buoyancy inversion mixing repeatedly inside each input interval. This is a
+    temporal-resolution control for nodal plume/stratification screening, not
+    a CFD or detailed heater-surface convection model.
     """
     spec.validate()
     if not isfinite(timestep_hours) or timestep_hours <= 0:
         raise ValueError("timestep_hours must be finite and > 0")
+    if (
+        isinstance(mixing_substeps_per_timestep, bool)
+        or not isinstance(mixing_substeps_per_timestep, int)
+        or mixing_substeps_per_timestep < 1
+    ):
+        raise ValueError("mixing_substeps_per_timestep must be a positive integer")
     if len(charge_power_kw_th) != len(discharge_power_kw_th):
         raise ValueError("Charge and discharge series must have equal lengths")
     n_steps = len(charge_power_kw_th)
@@ -159,6 +168,7 @@ def simulate_stratified_water_tank(
     temperatures = list(spec.initial_node_temperatures_c)
     node_capacity = spec.node_heat_capacity_kwh_k
     rows: list[StratifiedWaterTankHour] = []
+    substep_hours = timestep_hours / mixing_substeps_per_timestep
 
     for step, (charge_row, discharge_row, ambient_c) in enumerate(
         zip(charge_power_kw_th, discharge_power_kw_th, ambient)
@@ -175,26 +185,26 @@ def simulate_stratified_water_tank(
             temperatures, spec.minimum_temperature_c, node_capacity
         )
         charged = delivered = losses = rejected = unmet = 0.0
+        mixing_events = 0
 
-        # Inter-node conduction: positive heat flow from hotter node to colder.
-        if spec.inter_node_conductance_w_k > 0:
-            # Explicit 1-D diffusion is stable for Fo <= 0.5. Substep rather
-            # than silently allowing a large timestep to invert/overshoot nodes.
+        for _ in range(mixing_substeps_per_timestep):
+            # Explicit 1-D diffusion is stable for Fo <= 0.5. The conduction
+            # solver substeps independently of the buoyancy/mixing resolution.
             fourier = (
-                spec.inter_node_conductance_w_k * timestep_hours
+                spec.inter_node_conductance_w_k * substep_hours
                 / (1000.0 * node_capacity)
             )
-            substeps = max(1, ceil(2.0 * fourier))
-            if substeps > 10000:
+            conduction_substeps = max(1, ceil(2.0 * fourier))
+            if conduction_substeps > 10000:
                 raise ValueError(
                     "Inter-node conductance/timestep requires over 10000 "
                     "stability substeps; reduce timestep or conductance"
                 )
-            substep_hours = timestep_hours / substeps
-            for _ in range(substeps):
+            conduction_dt = substep_hours / conduction_substeps
+            for _ in range(conduction_substeps):
                 transfers = [
                     (temperatures[lower] - temperatures[lower + 1])
-                    * spec.inter_node_conductance_w_k * substep_hours / 1000.0
+                    * spec.inter_node_conductance_w_k * conduction_dt / 1000.0
                     for lower in range(spec.node_count - 1)
                 ]
                 changes = [0.0] * spec.node_count
@@ -204,42 +214,45 @@ def simulate_stratified_water_tank(
                 for node, change in enumerate(changes):
                     temperatures[node] += change / node_capacity
 
-        # Standing losses are evaluated at the current node temperatures.
-        for node in range(spec.node_count):
-            loss = (
-                ua[node] * max(0.0, temperatures[node] - ambient_c)
-                * timestep_hours / 1000.0
+            # Standing losses are evaluated at the current node temperatures.
+            for node in range(spec.node_count):
+                loss = (
+                    ua[node] * max(0.0, temperatures[node] - ambient_c)
+                    * substep_hours / 1000.0
+                )
+                available = max(
+                    0.0, temperatures[node] - spec.minimum_temperature_c
+                ) * node_capacity
+                loss = min(loss, available)
+                temperatures[node] -= loss / node_capacity
+                losses += loss
+
+            # Apply constant input powers over the smaller physical substep.
+            for node, power in enumerate(charge_row):
+                requested = power * substep_hours
+                room = max(
+                    0.0, spec.maximum_temperature_c - temperatures[node]
+                ) * node_capacity
+                accepted = min(requested, room)
+                temperatures[node] += accepted / node_capacity
+                charged += accepted
+                rejected += requested - accepted
+
+            for node, power in enumerate(discharge_row):
+                requested = power * substep_hours
+                available = max(
+                    0.0, temperatures[node] - spec.minimum_temperature_c
+                ) * node_capacity
+                supplied = min(requested, available)
+                temperatures[node] -= supplied / node_capacity
+                delivered += supplied
+                unmet += requested - supplied
+
+            # Apply buoyancy mixing during the interval, not just at its end.
+            mixing_events += _mix_temperature_inversions(
+                temperatures, node_capacity
             )
-            available = max(
-                0.0, temperatures[node] - spec.minimum_temperature_c
-            ) * node_capacity
-            loss = min(loss, available)
-            temperatures[node] -= loss / node_capacity
-            losses += loss
 
-        # Charge each node; report energy that cannot fit under Tmax.
-        for node, power in enumerate(charge_row):
-            requested = power * timestep_hours
-            room = max(
-                0.0, spec.maximum_temperature_c - temperatures[node]
-            ) * node_capacity
-            accepted = min(requested, room)
-            temperatures[node] += accepted / node_capacity
-            charged += accepted
-            rejected += requested - accepted
-
-        # Discharge each node; report unavailable requested thermal energy.
-        for node, power in enumerate(discharge_row):
-            requested = power * timestep_hours
-            available = max(
-                0.0, temperatures[node] - spec.minimum_temperature_c
-            ) * node_capacity
-            supplied = min(requested, available)
-            temperatures[node] -= supplied / node_capacity
-            delivered += supplied
-            unmet += requested - supplied
-
-        mixing_events = _mix_temperature_inversions(temperatures, node_capacity)
         stored_after = _stored_energy_kwh(
             temperatures, spec.minimum_temperature_c, node_capacity
         )

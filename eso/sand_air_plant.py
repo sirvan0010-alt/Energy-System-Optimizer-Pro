@@ -17,6 +17,7 @@ from .fan_performance import (
     solve_sand_bed_fan_operating_point,
 )
 from .heat_exchanger import HeatExchangerResult, calculate_lmtd_heat_exchanger
+from .heat_exchanger_ntu import calculate_ntu_heat_exchanger
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
 
 
@@ -29,6 +30,7 @@ class SandAirPlantSpec:
     secondary_mass_flow_kg_s: float = 0.5
     secondary_specific_heat_j_kg_k: float = 4180.0
     exchanger_ua_w_k: float = 500.0
+    exchanger_method: str = "lmtd"
     exchanger_minimum_approach_k: float = 5.0
     exchanger_maximum_heat_transfer_w: float | None = None
 
@@ -52,6 +54,8 @@ class SandAirPlantSpec:
             raise ValueError("Secondary flow and cp must be > 0")
         if self.exchanger_ua_w_k < 0 or self.exchanger_minimum_approach_k < 0:
             raise ValueError("UA and minimum approach must be >= 0")
+        if self.exchanger_method not in {"lmtd", "ntu"}:
+            raise ValueError("exchanger_method must be 'lmtd' or 'ntu'")
         if self.exchanger_maximum_heat_transfer_w is not None and (
             not isfinite(self.exchanger_maximum_heat_transfer_w)
             or self.exchanger_maximum_heat_transfer_w < 0
@@ -152,7 +156,12 @@ def simulate_sand_air_plant(
                     maximum_duty = min(
                         maximum_duty, spec.exchanger_maximum_heat_transfer_w
                     )
-                exchanger_result = calculate_lmtd_heat_exchanger(
+                exchanger_solver = (
+                    calculate_ntu_heat_exchanger
+                    if spec.exchanger_method == "ntu"
+                    else calculate_lmtd_heat_exchanger
+                )
+                exchanger_result = exchanger_solver(
                     hot_inlet_temperature_c=bed_step.air_outlet_temperature_c,
                     cold_inlet_temperature_c=float(return_temperature),
                     hot_mass_flow_kg_s=fan_point.mass_flow_kg_s,

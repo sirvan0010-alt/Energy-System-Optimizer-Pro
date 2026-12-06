@@ -33,8 +33,8 @@ with st.form("sand_battery_auto_design"):
     autonomy = st.select_slider("Požadovaná autonomie", options=[0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 7.0], value=1.0, format_func=lambda value: f"{value:g} dne")
 
     st.subheader("5. Jakou variantu upřednostňujete?")
-    preference_label = st.radio("Preference", ["Nižší pořizovací náklady", "Vyvážená varianta", "Delší autonomie"], index=1, horizontal=True)
-    preference = {"Nižší pořizovací náklady": "economical", "Vyvážená varianta": "balanced", "Delší autonomie": "autonomy"}[preference_label]
+    preference_label = st.radio("Preference", ["Ekonomická varianta", "Kompromisní varianta", "Energeticky výhodná varianta"], index=1, horizontal=True)
+    preference = {"Ekonomická varianta": "economical", "Kompromisní varianta": "balanced", "Energeticky výhodná varianta": "energy_efficiency"}[preference_label]
 
     st.subheader("6. Materiál")
     material_label = st.selectbox("Výběr materiálu", [
@@ -97,7 +97,8 @@ if submitted:
                 st.write(f"- Ideální doba nabíjení: **{chosen.estimated_charge_time_hours:.1f} h**")
             else:
                 st.write("- Dobu nabíjení nelze určit bez nabíjecího výkonu.")
-        st.subheader("Porovnání tří velikostí")
+        st.subheader("Porovnání tří návrhových variant")
+        st.caption("Energeticky výhodná varianta má větší kapacitu a nižší relativní ztráty na jednotku uložené energie; nejde o tvrzení, že má vyšší účinnost přeměny.")
         st.dataframe([{
             "Varianta": item.name,
             "Autonomie (dny)": round(item.autonomy_days, 2),

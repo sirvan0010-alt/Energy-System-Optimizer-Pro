@@ -187,6 +187,44 @@ Bod 1 lze označit za dokončený pouze tehdy, když:
 
 ---
 
+# Bod 2 — Elektrické baterie
+
+**Aktuální stav:** základní chronologický AC-side dispatch existuje v `eso/storage.py`; první parametrizovaný model teploty, výkonového deratingu a empirického stárnutí je nově v `eso/battery_lifecycle.py`. Detailní rovnice, jednotky a omezení jsou v [ELECTRICAL_BATTERY_MODEL_CZ.md](ELECTRICAL_BATTERY_MODEL_CZ.md). Model zatím není propojen do `simulate_hybrid` a jeho parametry nejsou validovány pro konkrétní komerční baterii.
+
+## 2.1 Provozní stav a limity
+
+- [x] Chronologické nabíjení/vybíjení se SOC, účinností a výkonovými limity.
+- [x] AC/DC energetická bilance a reziduum po každém kroku.
+- [x] Uživatelsky zadaná teplotní křivka deratingu nabíjecího/vybíjecího výkonu; lineární interpolace bez extrapolace.
+- [x] Jednouzlový tepelný model s analytickým řešením a samostatnou tepelnou bilancí.
+- [ ] Doplnit samostatné mapy nabíjecího a vybíjecího výkonu podle SOC, teploty a C-rate.
+- [ ] Doplnit mapy účinnosti a nabíjecí akceptace podle SOC, teploty a C-rate.
+- [ ] Rozšířit o napěťový/proudový model článku a oddělený model měniče.
+
+## 2.2 Stárnutí a životnost
+
+- [x] EFC definované z DC energetického průtoku a nominální kapacity.
+- [x] Parametrizovaný cyklický úbytek kapacity podle EFC a referenčního C-rate.
+- [x] Parametrizované kalendářní stárnutí s Arrheniovým teplotním faktorem.
+- [x] Zachování SOC při úbytku dostupné kapacity a explicitní bilanční položka energie, která se stane nedostupnou.
+- [x] Zastavení dalšího provozu při dosažení zadaného konce životnosti.
+- [ ] Doplnit DoD/SOC závislost cyklického stárnutí a chemicky specifické modely až po získání zdrojových dat.
+- [ ] Přidat SOH a výměnný plán do víceletého chronologického výpočtu.
+- [ ] Přidat náklady výměny, zbytkovou hodnotu, servis, cash-flow, LCOS a NPV.
+
+## 2.3 Data a nezávislé ověření
+
+- [ ] Založit datové záznamy konkrétních bateriových systémů: článek, modul, rack, BMS a měnič; oddělit DC a AC parametry.
+- [ ] Získat primární datasheety a výkonové/účinnostní mapy výrobce s verzí, datem, zdrojem a rozsahem platnosti.
+- [ ] Nezávisle ověřit účinnost, derating a provozní limity pro různé teploty, C-rate a SOC.
+- [x] PySAM/SAM a BREOS byly spuštěny jako integrační POC; existující SAM–ESO SOC srovnání je diagnostické, nikoli nezávislá validace.
+- [ ] Připravit sadu referenčních scénářů pro více C-rate, SOC oken, teplot a náhodných dispatch profilů; porovnávat stejné hranice, jednotky a vstupy.
+- [ ] Zachovat oddělení kalibrace a validace; shoda dvou softwarových enginů sama o sobě není důkaz fyzikální správnosti.
+
+**Pravidlo:** chemické presety a koeficienty degradace bez primárního zdroje zůstávají screeningovými předpoklady. Model nesmí vytvářet zdánlivě přesné predikce životnosti z neznámých parametrů. BMS a hardwarové ochrany zůstávají autonomní.
+
+---
+
 ## Pravidla průběžné aktualizace
 
 - Po každé dokončené práci aktualizovat tento dokument a hlavní `docs/ROADMAP.md`.

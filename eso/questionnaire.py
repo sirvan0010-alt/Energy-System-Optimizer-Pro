@@ -1,5 +1,6 @@
 """Metadata-driven Czech questionnaire shared by all ESO technology families."""
 from __future__ import annotations
+
 from dataclasses import dataclass
 from typing import Literal
 

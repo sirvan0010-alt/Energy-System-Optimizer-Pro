@@ -73,8 +73,10 @@ class PVInverterMPPTSpec:
             raise ValueError("MPPT maximum voltage cannot exceed maximum DC voltage")
         if (
             isinstance(self.maximum_parallel_strings_per_mppt, bool)
-            or self.maximum_parallel_strings_per_mppt < 1
+            or not isinstance(self.maximum_parallel_strings_per_mppt, int)
         ):
+            raise ValueError("Maximum parallel strings per MPPT must be an integer")
+        if self.maximum_parallel_strings_per_mppt < 1:
             raise ValueError("Maximum parallel strings per MPPT must be >= 1")
 
 

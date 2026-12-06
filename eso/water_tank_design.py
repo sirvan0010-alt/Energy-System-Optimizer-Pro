@@ -138,3 +138,66 @@ def calculate_water_tank_insulation_loss(
             x.thickness_m for x in design.side_layers
         ),
     )
+
+
+@dataclass(frozen=True)
+class WaterTankCooldownResult:
+    water_mass_kg: float
+    thermal_time_constant_hours: float
+    hours_to_minimum_temperature: float
+    initial_temperature_c: float
+    minimum_temperature_c: float
+    ambient_temperature_c: float
+    standing_loss_coefficient_w_k: float
+
+
+def estimate_water_tank_cooldown(
+    design: WaterTankInsulationDesign,
+    *,
+    initial_temperature_c: float,
+    minimum_temperature_c: float,
+    water_density_kg_m3: float = 1000.0,
+    specific_heat_j_kg_k: float = 4186.0,
+) -> WaterTankCooldownResult:
+    """Estimate ideal well-mixed cooldown time using the calculated tank UA.
+
+    Uses a single thermal capacitance and constant UA:
+    T(t)-Tamb = (T0-Tamb)*exp(-UA*t/(m*cp)).
+    This is a first-order estimate, not a stratified tank simulation.
+    """
+    from math import log
+
+    design.validate()
+    values = (
+        initial_temperature_c, minimum_temperature_c,
+        water_density_kg_m3, specific_heat_j_kg_k,
+    )
+    if any(not isfinite(x) for x in values):
+        raise ValueError("Cooldown inputs must be finite")
+    if water_density_kg_m3 <= 0 or specific_heat_j_kg_k <= 0:
+        raise ValueError("Water density and heat capacity must be > 0")
+    if initial_temperature_c <= design.ambient_temperature_c:
+        raise ValueError("Initial temperature must exceed ambient")
+    if minimum_temperature_c >= initial_temperature_c:
+        raise ValueError("Minimum temperature must be below initial temperature")
+    if minimum_temperature_c <= design.ambient_temperature_c:
+        raise ValueError("Minimum temperature must exceed ambient")
+
+    losses = calculate_water_tank_insulation_loss(design)
+    mass = design.volume_litres / 1000.0 * water_density_kg_m3
+    ua = losses.standing_loss_coefficient_w_k
+    capacitance_j_k = mass * specific_heat_j_kg_k
+    tau_seconds = capacitance_j_k / ua
+    hours = tau_seconds / 3600.0 * log(
+        (initial_temperature_c - design.ambient_temperature_c)
+        / (minimum_temperature_c - design.ambient_temperature_c)
+    )
+    return WaterTankCooldownResult(
+        water_mass_kg=mass,
+        thermal_time_constant_hours=tau_seconds / 3600.0,
+        hours_to_minimum_temperature=hours,
+        initial_temperature_c=initial_temperature_c,
+        minimum_temperature_c=minimum_temperature_c,
+        ambient_temperature_c=design.ambient_temperature_c,
+        standing_loss_coefficient_w_k=ua,
+    )

@@ -59,6 +59,8 @@ def test_dc_pv_heater_uses_separate_dc_profile_and_injects_heat_at_selected_node
         rated_power_kw=1.2,
         efficiency=0.98,
     )
+    pytest.importorskip("oemof")
+    pytest.importorskip("pyomo")
     result = optimize_annual_dispatch(_input([heater], dc_pv=dc_pv))
 
     assert result.electric_heater_power_kw.shape == (n, 1)
@@ -88,6 +90,8 @@ def test_ac_heater_shifts_grid_energy_from_high_to_low_tariff_hours():
         rated_power_kw=1.2,
         efficiency=0.99,
     )
+    pytest.importorskip("oemof")
+    pytest.importorskip("pyomo")
     result = optimize_annual_dispatch(_input([heater], price=price))
 
     power = result.electric_heater_power_kw[:, 0]
@@ -161,6 +165,8 @@ def test_shared_dc_bus_can_supply_dc_heater_and_ac_inverter():
         rated_power_kw=0.1,
         efficiency=0.98,
     )
+    pytest.importorskip("oemof")
+    pytest.importorskip("pyomo")
     result = optimize_annual_dispatch(
         _input(
             [heater],

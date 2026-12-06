@@ -5,8 +5,8 @@ import streamlit as st
 
 from eso.analysis import analyze_project
 from eso.questionnaire import QUESTIONNAIRE_SECTIONS, default_questionnaire_values
-from eso.questionnaire_adapter import build_project_envelope, build_sand_battery_design_input
-from eso.sand_autodesign import design_sand_battery
+from eso.questionnaire_adapter import (\n    build_project_envelope,\n    build_sand_battery_design_input,\n    validate_questionnaire_values,\n)
+from eso.sand_autodesign import design_sand_battery\nfrom eso.technology_readiness import technology_readiness_records
 
 st.set_page_config(page_title="Průvodce návrhem energetického systému", page_icon="⚡", layout="wide")
 st.title("Průvodce návrhem energetického systému")
@@ -17,6 +17,27 @@ st.caption(
 
 if "eso_questionnaire_values" not in st.session_state:
     st.session_state.eso_questionnaire_values = default_questionnaire_values()
+
+st.subheader("Načtení dříve uloženého projektu")
+uploaded_project = st.file_uploader("Vyberte exportovaný projektový JSON", type=["json"])
+if uploaded_project is not None and st.button("Načíst zadání z JSON"):
+    try:
+        imported = json.loads(uploaded_project.getvalue().decode("utf-8"))
+        if imported.get("schema_version") != "1.0.0":
+            raise ValueError("Nepodporovaná verze projektového schématu.")
+        imported_values = imported.get("questionnaire_answers")
+        if not isinstance(imported_values, dict):
+            raise ValueError("Soubor neobsahuje questionnaire_answers.")
+        validate_questionnaire_values(imported_values)
+        st.session_state.eso_questionnaire_values = imported_values
+        for state_key in list(st.session_state.keys()):
+            if state_key.startswith("wizard_"):
+                del st.session_state[state_key]
+        st.success("Zadání bylo načteno. Potvrďte znovu správnost hodnot pro aktuální objekt.")
+        st.rerun()
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError, AttributeError) as exc:
+        st.error(f"Projektový soubor nelze načíst: {exc}")
+
 values = st.session_state.eso_questionnaire_values
 
 st.warning(
@@ -162,6 +183,10 @@ try:
                 st.write(f"- {warning}")
 except (ValueError, KeyError) as exc:
     st.error(f"Projekt nelze převést do výpočetního modelu: {exc}")
+
+st.subheader("Stav připravenosti technologií")
+st.caption("Přehled rozlišuje existující samostatný model od skutečného napojení do projektového výpočtu.")
+st.dataframe(technology_readiness_records(), use_container_width=True, hide_index=True)
 
 st.subheader("Přehled zadaných hodnot")
 st.json(values)

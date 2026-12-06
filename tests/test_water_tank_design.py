@@ -7,6 +7,7 @@ from eso.water_tank_design import (
     WaterTankInsulationDesign,
     calculate_water_tank_insulation_loss,
     estimate_water_tank_cooldown,
+    create_stratified_water_tank_spec_from_insulation,
 )
 
 
@@ -83,3 +84,31 @@ def test_end_cap_losses_use_outer_insulated_footprint():
     expected_loss = 40.0 / resistance
     assert result.top_heat_loss_w == pytest.approx(expected_loss)
     assert result.bottom_heat_loss_w == pytest.approx(expected_loss)
+
+
+def test_insulation_geometry_maps_into_stratified_node_ua_and_energy_loss():
+    design = _design(0.1)
+    steady = calculate_water_tank_insulation_loss(design)
+    spec = create_stratified_water_tank_spec_from_insulation(
+        design,
+        node_count=4,
+        initial_node_temperatures_c=(60, 60, 60, 60),
+        minimum_temperature_c=20,
+        maximum_temperature_c=80,
+        inter_node_conductance_w_k=0,
+    )
+    assert sum(spec.node_ambient_ua_w_k) == pytest.approx(
+        steady.standing_loss_coefficient_w_k
+    )
+    from eso.water_tank_stratified import simulate_stratified_water_tank
+    result = simulate_stratified_water_tank(
+        charge_power_kw_th=((0, 0, 0, 0),),
+        discharge_power_kw_th=((0, 0, 0, 0),),
+        spec=spec,
+        ambient_temperature_c=20,
+        timestep_hours=1,
+    )
+    assert result.total_losses_kwh_th == pytest.approx(
+        steady.total_heat_loss_w / 1000.0, rel=1e-8
+    )
+    assert result.max_abs_balance_residual_kwh_th < 1e-10

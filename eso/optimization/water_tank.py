@@ -329,6 +329,12 @@ def replay_water_tank_dispatch(
         raise RuntimeError("Water tank optimizer returned invalid per-node flow dimensions")
     if not np.isfinite(charge).all() or not np.isfinite(discharge).all():
         raise RuntimeError("Water tank optimizer returned non-finite per-node flows")
+    if np.min(charge) < -1e-8 or np.min(discharge) < -1e-8:
+        raise RuntimeError("Water tank optimizer returned materially negative thermal flow")
+    # Remove only solver feasibility noise before physical replay. The LP
+    # variables are non-negative; HiGHS can report tiny negative residuals.
+    charge = np.maximum(charge, 0.0)
+    discharge = np.maximum(discharge, 0.0)
     if heater_heat_kw_th is not None:
         heater_heat = np.asarray(heater_heat_kw_th, dtype=float)
         if heater_heat.shape != (n, count) or not np.isfinite(heater_heat).all():

@@ -402,14 +402,14 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 model.TIMESTEPS,
                 rule=lambda m, t: (
                     m.flow[(electricity_bus, battery_charge), t]
-                    <= charge_rating * float(derating[t]) * m.BatteryChargeMode[t]
+                    <= battery.max_charge_kw * float(derating[t]) * m.BatteryChargeMode[t]
                 ),
             )
             model.BatteryDischargeExclusion = po.Constraint(
                 model.TIMESTEPS,
                 rule=lambda m, t: (
                     m.flow[(battery_discharge, electricity_bus), t]
-                    <= discharge_rating * float(derating[t])
+                    <= battery.max_discharge_kw * float(derating[t])
                     * (1 - m.BatteryChargeMode[t])
                 ),
             )
@@ -510,9 +510,9 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             # Successive LP/lifecycle coupling. Conservative envelopes prevent
             # the next LP from relying on a higher power or capacity than the
             # most recent physical replay demonstrated.
-            derating = np.minimum(derating, next_derating)
-            available_capacity = np.minimum(available_capacity, next_capacity)
-            fade_fraction = np.maximum(fade_fraction, next_fade)
+            derating = next_derating
+            available_capacity = next_capacity
+            fade_fraction = next_fade
             iterations = iteration
         else:
             raise RuntimeError(

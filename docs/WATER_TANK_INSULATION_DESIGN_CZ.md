@@ -4,7 +4,8 @@
 
 - `eso/advanced_storage.py`: objemové dimenzování, jednouzlový model teploty, nabíjení, odběr a základní ztráty.
 - `eso/thermal_insulation.py`: vícevrstvá radiální tepelná vodivost válcových vrstev.
-- `eso/water_tank_design.py`: první geometrický výpočet stojatých ztrát válcové nádrže přes boční plášť, horní víko a spodní dno.
+- `eso/water_tank_design.py`: geometrický výpočet stojatých ztrát válcové nádrže přes boční plášť, horní víko a spodní dno; převod vypočteného UA do víceuzlového modelu stratifikace.
+- `eso/water_tank_stratified.py`: dynamický víceuzlový model teplotního profilu.
 
 ## Výpočet
 
@@ -23,6 +24,10 @@ Výstup obsahuje:
 ## Omezení první verze
 
 Jde o ustálený screening při jedné teplotě vody. Nezahrnuje plášť a jeho tepelnou kapacitu, tepelné mosty, podpěry, potrubí, příruby, vnitřní přestup, radiaci, stratifikaci ani přechodové ochlazování. U teplotně závislých vlastností víka se používá zjednodušené vyhodnocení při střední teplotě vrstvy. Výsledky nejsou náhradou štítkových ztrát ani certifikace nádrže.
+
+## Propojení s víceuzlovým modelem
+
+Funkce `create_stratified_water_tank_spec_from_insulation()` převede boční, horní a spodní ztrátu na uzlové UA: boční ztráta se rozdělí mezi stejně velké uzly, víko se přiřadí hornímu uzlu a dno spodnímu. Test ověřuje, že při jednotné počáteční teplotě odpovídá součet dynamických ztrát za první krok ustálenému geometrickému výpočtu. Jde o první propojení geometrie s dynamikou; UA zůstává ustáleným screeningovým odhadem.
 
 ## Další vývoj
 

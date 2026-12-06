@@ -4,6 +4,20 @@
 
 **Pravidlo dokončení:** každá technologie musí mít popsané rovnice a jednotky, dohledatelný původ dat, validaci vstupů, limity, energetickou bilanci, analytické/regresní testy a jasně uvedená omezení. CI musí projít na přesném aktuálním commitu. Syntetické testovací křivky nejsou důkazem vlastností skutečného materiálu.
 
+
+## Společné uživatelské zadávání a automatické dimenzování všech technologií
+
+**Závazný požadavek na výsledné GUI:** stejný princip jednoduchého dotazníku jako u automatického návrháře pískové baterie se použije pro všechny technologie a hlavní položky programu. Uživatel zadá srozumitelné potřeby, dostupné zdroje, prostor a omezení. Program dopočítá technické parametry, které lze spolehlivě odvodit. Dotazník bude specifický pro danou technologii, nikoli jeden univerzální formulář se zbytečnými poli.
+
+- [x] Definován společný metadata-driven katalog českých vstupních sekcí pro nemovitost, spotřeby, síť/tarif, FVE, vítr, tepelné čerpadlo, další zdroje tepla, akumulace, elektromobil, automatizaci a cíle.
+- [x] Přidán samostatný český projektový průvodce s rozšířeným nastavením skrytým v nepovinných sekcích.
+- [x] Přidány testy jedinečnosti ID polí, platnosti výchozích hodnot a pokrytí technologických oblastí.
+- [ ] Napojit všechny vstupy na verzovaný projektový datový model a jejich původ (měření, uživatel, technický list, dataset, literatura, odhad).
+- [ ] U každé technologie doplnit automatický návrh nejméně tří variant: ekonomická, energeticky výhodná a kompromisní.
+- [ ] Napojit vstupy na odpovídající fyzikální modely; dokud model není validovaný, zobrazit stav „předběžný odhad / chybí model“ a nevydávat falešný výsledek.
+- [ ] Přidat import faktur, měřených profilů, technických listů a potvrzení polohy/weather resource dat.
+- [ ] Sjednotit ukládání projektu, export/import a report všech předpokladů, nejistot a chybějících dat.
+
 ## Pořadí 13 hlavních vývojových bodů
 
 | # | Oblast | Výstup před GUI |

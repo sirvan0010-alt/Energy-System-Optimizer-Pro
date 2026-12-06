@@ -12,9 +12,11 @@
 - [x] Definován společný metadata-driven katalog českých vstupních sekcí pro nemovitost, spotřeby, síť/tarif, FVE, vítr, tepelné čerpadlo, další zdroje tepla, akumulace, elektromobil, automatizaci a cíle.
 - [x] Přidán samostatný český projektový průvodce s rozšířeným nastavením skrytým v nepovinných sekcích.
 - [x] Přidány testy jedinečnosti ID polí, platnosti výchozích hodnot a pokrytí technologických oblastí.
-- [ ] Napojit všechny vstupy na verzovaný projektový datový model a jejich původ (měření, uživatel, technický list, dataset, literatura, odhad).
-- [ ] U každé technologie doplnit automatický návrh nejméně tří variant: ekonomická, energeticky výhodná a kompromisní.
-- [ ] Napojit vstupy na odpovídající fyzikální modely; dokud model není validovaný, zobrazit stav „předběžný odhad / chybí model“ a nevydávat falešný výsledek.
+- [x] Napojit první společnou vrstvu vstupů na verzovaný projektový datový model `ProjectEnvelope`; zachovat všechny odpovědi a původ každého pole (`illustrative_default`, `user_input_unconfirmed`, `user_confirmed`).
+- [ ] Doplnit úplnou persistenci a načítání projektů napříč relacemi; nyní je k dispozici relace Streamlit + JSON export.
+- [ ] U každé technologie doplnit automatický návrh nejméně tří srovnatelných variant: ekonomická, energeticky výhodná a kompromisní.
+- [x] Napojit podporovanou část průvodce na stávající `ProjectConfig` a roční screening `analyze_project`; UI výsledek výslovně označuje jako zjednodušenou roční bilanci.
+- [ ] Napojit jednotlivé technologie na jejich fyzikální modely a stavové reporty; dosud není společný orchestrátor všech modelů.
 - [ ] Přidat import faktur, měřených profilů, technických listů a potvrzení polohy/weather resource dat.
 - [ ] Sjednotit ukládání projektu, export/import a report všech předpokladů, nejistot a chybějících dat.
 
@@ -182,6 +184,19 @@
 - [ ] Implementovat identifikovatelný fitting fyzikálních parametrů a validaci na skutečných měřených bězích.
 - [ ] Vést kalibrační data odděleně od validačních dat.
 - [ ] Zveřejnit protokol nejistoty a seznam neověřených předpokladů.
+
+
+### Stav integrace dotazníku (6. 12. 2026)
+
+- [x] Opraven chybný výchozí select `demand_data_quality`; výchozí hodnota nyní odpovídá povolené volbě „Odhad uživatele“.
+- [x] Přidán `eso/questionnaire_adapter.py` s validací typů, rozsahů, povinných a neznámých klíčů.
+- [x] Přidán verzovaný `ProjectEnvelope`, který zachovává odpovědi, původ vstupů, technologické priority a stav již instalovaných technologií.
+- [x] Průvodce převádí odpovědi do `ProjectConfig`; starší tříhodnotový výběr technologií nepřepisuje ztrátově pět uživatelských režimů, protože priorita a instalovaný stav jsou uloženy samostatně.
+- [x] Přidán explicitní souhlas s potvrzením výchozích údajů; bez něj zůstávají výchozí hodnoty označeny jako ilustrativní.
+- [x] Přidán export celého projektového modelu do JSON.
+- [x] Přidán volitelný roční screening nad podporovanou částí konfigurace; UI výslovně uvádí, že nejde o hodinovou simulaci.
+- [x] Přidány testy adaptéru a provenance.
+- [ ] Trvalá persistence/načtení projektu, import faktur a technických listů, automatické třívariantní návrhy a úplná orchestraci fyzikálních modelů zůstávají otevřené.
 
 ## 1.11 Kritéria dokončení bodu 1
 

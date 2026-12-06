@@ -56,12 +56,10 @@ class SandAutoDesignResult:
     assumptions: tuple[str, ...]
 
 
-# Backward-compatible aliases for the original questionnaire keys. New projects
-# should use the supplier-sourced catalog keys directly.
 _LEGACY_MATERIAL_KEYS = {
     "pool_filter_0_4_0_8": "evers_quartz_0_4_0_8",
-    "coarse_silica_0_8_2": "evers_quartz_1_0_1_6",
-    "silica_grit_2_5": "evers_quartz_2_0_3_15",
+    "coarse_silica_0_8_2": "legacy_coarse_silica_0_8_2",
+    "silica_grit_2_5": "legacy_silica_grit_2_5",
 }
 _SCREENING_CP_KJ_KG_K = 0.84
 _USABLE_FRACTION = 0.80
@@ -92,8 +90,6 @@ def _variant(name, days, daily_heat, charge_power, ambient, material_key):
         raise ValueError(
             f"Material {material.key} has no supplier bulk-density range for screening"
         )
-    # Midpoint is a transparent screening convention, not a measured packing
-    # density for the actual vessel or filling procedure.
     bulk_density = (
         material.bulk_density_min_kg_m3 + material.bulk_density_max_kg_m3
     ) / 2.0
@@ -116,7 +112,7 @@ def _variant(name, days, daily_heat, charge_power, ambient, material_key):
     )
     warnings = (
         "cp=0,84 kJ/(kg K) je screeningový předpoklad; katalog pro tuto frakci neobsahuje cp(T).",
-        "Sypná hustota je uprostřed dodavatelského rozsahu 1400–1600 kg/m3; skutečná hodnota závisí na šarži a plnění.",
+        "Sypná hustota je střed dodavatelského rozsahu 1400–1600 kg/m3 pouze pro EVERS; u starých presetů jde o původní screeningový předpoklad.",
         "Dodavatelská data nejsou certifikátem konkrétní šarže; materiál nemá laboratorní tepelné křivky.",
         "Teplotní rozsah 80–450 °C je předpoklad; skutečné limity určuje konstrukce a bezpečnostní posouzení.",
         "Ztráty předpokládají konstantní U=0,20 W/(m2 K); neobsahují tepelné mosty ani prostupy.",
@@ -203,7 +199,7 @@ def design_sand_battery(inputs: SandAutoDesignInput) -> SandAutoDesignResult:
         "Autonomie znamená průměrné dny tepelné potřeby, nikoli záruku dodávky při mrazu.",
         "Využitelný podíl 80 % je předpoklad; později jej nahradí detailní simulace a omezení výměníku.",
         "Energeticky výhodná varianta používá větší objem; nižší relativní ztráty na kWh kapacity nejsou totéž co vyšší účinnost cyklu.",
-        "cp=0,84 kJ/(kg K), střed sypné hustoty z dodavatelského rozsahu a U=0,20 W/(m2 K) jsou screeningové hodnoty.",
+        "cp=0,84 kJ/(kg K), sypná hustota z katalogu nebo legacy předpokladu a U=0,20 W/(m2 K) jsou screeningové hodnoty.",
         "Dodavatelský katalog zatím neobsahuje cp(T), lambda částic ani lambda_eff(T) pro konkrétní šarži.",
         "Výsledek není stavební, tlakový ani požárně-bezpečnostní projekt.",
     )

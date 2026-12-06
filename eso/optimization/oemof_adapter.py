@@ -14,7 +14,6 @@ from typing import Sequence
 
 import numpy as np
 import pandas as pd
-from oemof import solph
 
 
 def _series(name: str, values: Sequence[float], n: int, *, nonnegative: bool = True) -> np.ndarray:
@@ -66,7 +65,7 @@ class DispatchInput:
         cop = None
         if self.heat_demand_kw is not None:
             heat = _series("heat_demand_kw", self.heat_demand_kw, n)
-            cop = _series("heat_pump_cop", self.heat_pump_cop or (), n)
+            cop = _series("heat_pump_cop", self.heat_pump_cop if self.heat_pump_cop is not None else (), n)
             if np.any(cop <= 1.0):
                 raise ValueError("heat_pump_cop must be > 1 for this heat-pump model")
         return {
@@ -109,7 +108,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     cop = data["cop"]
     n = len(timestamps)
 
-    electricity_bus = solph.Bus(label="electricity")
+    # Keep the optional solver dependency out of the normal application import path.\n    from oemof import solph\n\n    electricity_bus = solph.Bus(label="electricity")
     nodes = [electricity_bus]
     pv = solph.components.Source(
         label="pv",
@@ -155,7 +154,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     flows = solph.processing.results(model)
 
     def flow(source: str, target: str) -> np.ndarray:
-        values = flows[(source, target)]["sequences"].iloc[:, 0].to_numpy(dtype=float)
+        values = flows[(source, target)].to_numpy(dtype=float)
         if values.shape != (n,) or not np.isfinite(values).all():
             raise RuntimeError(f"Invalid optimized flow {source} -> {target}")
         return values
@@ -181,7 +180,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     if np.max(grid_import) > float(data["grid_limit"]) + 1e-7:
         raise RuntimeError("Optimized dispatch violates the grid import limit")
 
-    objective = float(model.objective)
+    objective = float(results.solver.objective)
     if not isfinite(objective):
         raise RuntimeError("Solver returned a non-finite objective")
     return DispatchResult(

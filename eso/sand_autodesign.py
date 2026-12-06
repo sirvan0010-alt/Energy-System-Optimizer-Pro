@@ -15,6 +15,7 @@ class SandAutoDesignInput:
     autonomy_days: float
     material_key: str = "automatic"
     sizing_preference: str = "balanced"
+    heat_delivery: str = "house"
     ambient_temperature_c: float = 20.0
 
 
@@ -97,6 +98,8 @@ def design_sand_battery(inputs: SandAutoDesignInput) -> SandAutoDesignResult:
         raise ValueError("unsupported charging_source")
     if inputs.sizing_preference not in {"economical", "balanced", "autonomy"}:
         raise ValueError("invalid sizing_preference")
+    if inputs.heat_delivery not in {"house", "buffer", "compare"}:
+        raise ValueError("heat_delivery must be house, buffer or compare")
     _validate_nonnegative("annual_heat_demand_kwh", inputs.annual_heat_demand_kwh)
     _validate_nonnegative("annual_dhw_demand_kwh", inputs.annual_dhw_demand_kwh)
     _validate_nonnegative("available_charge_power_kw", inputs.available_charge_power_kw)

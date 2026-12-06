@@ -90,14 +90,12 @@ def validate_questionnaire_values(values: dict[str, Any]) -> None:
                 raise ValueError(f"{key} must be a number")
             if not isfinite(float(value)) or float(value) < 0:
                 raise ValueError(f"{key} must be finite and >= 0")
-        elif field.kind == "boolean":
-            if not isinstance(value, bool):
-                raise ValueError(f"{key} must be boolean")
+        elif field.kind == "boolean" and not isinstance(value, bool):
+            raise ValueError(f"{key} must be boolean")
         elif field.kind == "select" and value not in field.options:
             raise ValueError(f"{key} must be one of the configured options")
-        elif field.kind == "text":
-            if not isinstance(value, str):
-                raise ValueError(f"{key} must be text")
+        elif field.kind == "text" and not isinstance(value, str):
+            raise ValueError(f"{key} must be text")
 
     for key in ("target_self_sufficiency_pct", "ev_departure_soc_pct"):
         if key in values and not 0 <= float(values[key]) <= 100:

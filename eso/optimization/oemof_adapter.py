@@ -205,9 +205,15 @@ class DispatchInput:
             _series("wind_available_kw", self.wind_available_kw, n)
             if self.wind_available_kw is not None else np.zeros(n, dtype=float)
         )
-        price = _series("grid_import_price_per_kwh", self.grid_import_price_per_kwh, n)
+        price = _series(
+            "grid_import_price_per_kwh", self.grid_import_price_per_kwh, n,
+            nonnegative=False,
+        )
         export_price = (
-            _series("grid_export_price_per_kwh", self.grid_export_price_per_kwh, n)
+            _series(
+                "grid_export_price_per_kwh", self.grid_export_price_per_kwh, n,
+                nonnegative=False,
+            )
             if self.grid_export_price_per_kwh is not None else None
         )
         if self.heat_demand_kw is None and self.heat_pump_cop is not None:

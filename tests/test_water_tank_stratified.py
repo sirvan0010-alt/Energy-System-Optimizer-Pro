@@ -7,7 +7,7 @@ from eso.water_tank_stratified import (
 
 
 def _spec(**overrides):
-    values = dict(
+    values = {
         volume_litres=600,
         node_count=3,
         minimum_temperature_c=20,
@@ -15,7 +15,7 @@ def _spec(**overrides):
         initial_node_temperatures_c=(35, 50, 65),
         node_ambient_ua_w_k=(1.0, 1.0, 1.5),
         inter_node_conductance_w_k=5.0,
-    )
+    }
     values.update(overrides)
     return StratifiedWaterTankSpec(**values)
 

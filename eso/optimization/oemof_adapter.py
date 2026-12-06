@@ -623,12 +623,22 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             model.EVStoredEnergy = po.Var(
                 model.TIMESTEPS, domain=po.NonNegativeReals
             )
-            model.EnergyVehicleBalance = po.Constraint(
-                model.TIMESTEPS,
-                rule=lambda m, t: m.EVStoredEnergy[t] == (
+            def ev_energy_balance_rule(
+                m, t, ev_spec=ev_spec, electricity_bus=electricity_bus,
+                ev_charge=ev_charge,
+            ):
+                previous = (
                     ev_spec.capacity_kwh * ev_spec.initial_soc
                     if t == 0 else m.EVStoredEnergy[t - 1]
-                ) + m.flow[(electricity_bus, ev_charge), t] * ev_spec.charge_efficiency,
+                )
+                return m.EVStoredEnergy[t] == (
+                    previous
+                    + m.flow[(electricity_bus, ev_charge), t]
+                    * ev_spec.charge_efficiency
+                )
+
+            model.EnergyVehicleBalance = po.Constraint(
+                model.TIMESTEPS, rule=ev_energy_balance_rule
             )
             model.EVMinimumEnergy = po.Constraint(
                 model.TIMESTEPS,
@@ -649,15 +659,28 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
 
         if grid_export is not None:
             model.GridImportMode = po.Var(model.TIMESTEPS, domain=po.Binary)
+            def grid_import_exclusive_rule(
+                m, t, grid=grid, electricity_bus=electricity_bus,
+                grid_limit=float(data["grid_limit"]),
+            ):
+                return m.flow[(grid, electricity_bus), t] <= (
+                    grid_limit * m.GridImportMode[t]
+                )
+
+            def grid_export_exclusive_rule(
+                m, t, electricity_bus=electricity_bus,
+                grid_export=grid_export,
+                export_limit=float(data["grid_export_limit"]),
+            ):
+                return m.flow[(electricity_bus, grid_export), t] <= (
+                    export_limit * (1 - m.GridImportMode[t])
+                )
+
             model.GridImportExclusive = po.Constraint(
-                model.TIMESTEPS,
-                rule=lambda m, t: m.flow[(grid, electricity_bus), t]
-                <= float(data["grid_limit"]) * m.GridImportMode[t],
+                model.TIMESTEPS, rule=grid_import_exclusive_rule
             )
             model.GridExportExclusive = po.Constraint(
-                model.TIMESTEPS,
-                rule=lambda m, t: m.flow[(electricity_bus, grid_export), t]
-                <= float(data["grid_export_limit"]) * (1 - m.GridImportMode[t]),
+                model.TIMESTEPS, rule=grid_export_exclusive_rule
             )
 
         if battery_spec is not None:

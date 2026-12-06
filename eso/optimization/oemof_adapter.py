@@ -99,6 +99,64 @@ class BatteryOptimizationSpec:
 
 
 @dataclass(frozen=True)
+class EVDepartureRequirement:
+    """Minimum EV state of charge required after a selected hourly interval."""
+
+    interval_index: int
+    minimum_soc: float
+
+
+@dataclass(frozen=True)
+class EVOptimizationSpec:
+    """One-way EV charging model with explicit connection and departure targets."""
+
+    capacity_kwh: float
+    initial_soc: float
+    minimum_soc: float
+    maximum_soc: float
+    max_charge_kw: float
+    charge_efficiency: float
+    availability_fraction: Sequence[float]
+    departure_requirements: Sequence[EVDepartureRequirement] = ()
+
+    def validate(self, n: int) -> dict[str, object]:
+        scalars = (
+            self.capacity_kwh, self.initial_soc, self.minimum_soc,
+            self.maximum_soc, self.max_charge_kw, self.charge_efficiency,
+        )
+        if any(not isfinite(value) for value in scalars):
+            raise ValueError("EV specification values must be finite")
+        if self.capacity_kwh <= 0 or self.max_charge_kw <= 0:
+            raise ValueError("EV capacity_kwh and max_charge_kw must be > 0")
+        if not 0 <= self.minimum_soc <= self.initial_soc <= self.maximum_soc <= 1:
+            raise ValueError("EV SOC values must satisfy 0 <= minimum <= initial <= maximum <= 1")
+        if not 0 < self.charge_efficiency <= 1:
+            raise ValueError("EV charge_efficiency must be in (0, 1]")
+        availability = _series(
+            "EV availability_fraction", self.availability_fraction, n
+        )
+        if np.any(availability > 1):
+            raise ValueError("EV availability_fraction must be <= 1")
+        for requirement in self.departure_requirements:
+            if (
+                not isinstance(requirement.interval_index, int)
+                or isinstance(requirement.interval_index, bool)
+                or not 0 <= requirement.interval_index < n
+            ):
+                raise ValueError("EV departure interval_index must be in [0, n)")
+            if (
+                not isfinite(requirement.minimum_soc)
+                or not self.minimum_soc <= requirement.minimum_soc <= self.maximum_soc
+            ):
+                raise ValueError("EV departure minimum_soc is outside configured SOC bounds")
+        if len({r.interval_index for r in self.departure_requirements}) != len(
+            self.departure_requirements
+        ):
+            raise ValueError("EV departure requirements must have unique interval_index values")
+        return {"availability_fraction": availability}
+
+
+@dataclass(frozen=True)
 class DispatchInput:
     """Validated hourly dispatch boundary; no implicit unit conversions."""
 
@@ -116,6 +174,7 @@ class DispatchInput:
     water_tank: WaterTankOptimizationSpec | None = None
     pv_dc_available_kw: Sequence[float] | None = None
     electric_heaters: Sequence[ElectricHeaterSpec] = ()
+    ev: EVOptimizationSpec | None = None
 
     def normalized(self) -> dict[str, object]:
         timestamps = pd.DatetimeIndex(self.timestamps)
@@ -164,6 +223,7 @@ class DispatchInput:
             if cop is not None and np.any(cop <= 1.0):
                 raise ValueError("heat_pump_cop must be > 1 for this heat-pump model")
         battery = self.battery.validate(n) if self.battery is not None else None
+        ev = self.ev.validate(n) if self.ev is not None else None
         water_tank = (
             self.water_tank.validate(n) if self.water_tank is not None else None
         )
@@ -190,6 +250,7 @@ class DispatchInput:
             "grid_export_limit": float(self.grid_export_limit_kw),
             "grid_export_price": export_price,
             "battery": battery,
+            "ev": ev,
             "water_tank": water_tank,
             "pv_dc": dc_pv,
             "heaters": heater_data,
@@ -236,6 +297,9 @@ class DispatchResult:
     electric_heater_heat_kw_th: np.ndarray | None = None
     electric_heater_names: tuple[str, ...] = ()
     dc_pv_used_kw: np.ndarray | None = None
+    ev_charge_kw: np.ndarray | None = None
+    ev_stored_energy_kwh: np.ndarray | None = None
+    ev_soc: np.ndarray | None = None
 
 
 def _lifecycle_replay(
@@ -299,6 +363,8 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     n = len(timestamps)
     battery_spec = inputs.battery
     battery_data = data["battery"]
+    ev_spec = inputs.ev
+    ev_data = data["ev"]
     water_tank_spec = inputs.water_tank
     water_tank_data = data["water_tank"]
     heater_specs = tuple(inputs.electric_heaters)
@@ -388,6 +454,16 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             )},
         )
         nodes.extend((pv, wind_source, grid, electric_load))
+        ev_charge = None
+        if ev_spec is not None and ev_data is not None:
+            ev_charge = solph.components.Sink(
+                label="ev_charge",
+                inputs={electricity_bus: solph.Flow(
+                    nominal_capacity=ev_spec.max_charge_kw,
+                    maximum=ev_data["availability_fraction"],
+                )},
+            )
+            nodes.append(ev_charge)
         if grid_export is not None:
             nodes.append(grid_export)
         heat_bus = None
@@ -497,6 +573,34 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 heater_inputs_by_node=heater_inputs_by_node,
             )
 
+        if ev_spec is not None and ev_charge is not None:
+            model.EVStoredEnergy = po.Var(
+                model.TIMESTEPS, domain=po.NonNegativeReals
+            )
+            model.EnergyVehicleBalance = po.Constraint(
+                model.TIMESTEPS,
+                rule=lambda m, t: m.EVStoredEnergy[t] == (
+                    ev_spec.capacity_kwh * ev_spec.initial_soc
+                    if t == 0 else m.EVStoredEnergy[t - 1]
+                ) + m.flow[(electricity_bus, ev_charge), t] * ev_spec.charge_efficiency,
+            )
+            model.EVMinimumEnergy = po.Constraint(
+                model.TIMESTEPS,
+                rule=lambda m, t: m.EVStoredEnergy[t]
+                >= ev_spec.capacity_kwh * ev_spec.minimum_soc,
+            )
+            model.EVMaximumEnergy = po.Constraint(
+                model.TIMESTEPS,
+                rule=lambda m, t: m.EVStoredEnergy[t]
+                <= ev_spec.capacity_kwh * ev_spec.maximum_soc,
+            )
+            model.EVDepartureRequirements = po.ConstraintList()
+            for requirement in ev_spec.departure_requirements:
+                model.EVDepartureRequirements.add(
+                    model.EVStoredEnergy[requirement.interval_index]
+                    >= ev_spec.capacity_kwh * requirement.minimum_soc
+                )
+
         if grid_export is not None:
             model.GridImportMode = po.Var(model.TIMESTEPS, domain=po.Binary)
             model.GridImportExclusive = po.Constraint(
@@ -596,6 +700,11 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         grid_import = flow("grid", "electricity")
         grid_export_kw = (
             flow("electricity", "grid_export") if grid_export is not None else np.zeros(n)
+        )
+        ev_charge_kw = flow("electricity", "ev_charge") if ev_charge is not None else None
+        ev_stored_energy_kwh = (
+            np.asarray([po.value(model.EVStoredEnergy[t]) for t in model.TIMESTEPS], dtype=float)
+            if ev_charge is not None else None
         )
         electric_load_result = flow("electricity", "electric_load")
         hp_electric = np.zeros(n, dtype=float)
@@ -726,6 +835,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         + (battery_discharge_kw if battery_discharge_kw is not None else 0.0)
         - electric_load_result - hp_electric
         - (battery_charge_kw if battery_charge_kw is not None else 0.0)
+        - (ev_charge_kw if ev_charge_kw is not None else 0.0)
         - grid_export_kw
         - sum(heater_power[:, i] for i, heater in enumerate(heater_specs) if heater.supply_type == "AC_GRID")
     )
@@ -830,4 +940,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         electric_heater_heat_kw_th=heater_heat if heater_components else None,
         electric_heater_names=tuple(h.name for h in heater_specs),
         dc_pv_used_kw=dc_pv_used if dc_pv_source is not None else None,
+        ev_charge_kw=ev_charge_kw,
+        ev_stored_energy_kwh=ev_stored_energy_kwh,
+        ev_soc=(ev_stored_energy_kwh / ev_spec.capacity_kwh if ev_stored_energy_kwh is not None else None),
     )

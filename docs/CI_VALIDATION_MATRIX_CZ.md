@@ -10,7 +10,7 @@ o sobě není důkazem shody fyzického zařízení s modelem.
 |---|---|---|---|
 | `CI` | Každý pull request, push do `main`, ruční spuštění | Testy na Pythonu 3.11–3.13, Windows smoke, kompilaci modulů, lint, sestavení balíčku, spuštění samostatného `.exe` bez `PYTHONPATH` a vynucenou minimální 80% coverage pro `eso` a `app` | Neověřuje samostatně všechny fyzikální parametry konkrétního výrobku |
 | `Scientific and physics validation` | Jakákoli změna v `eso/**`, `integrations/**`, `tests/**`, `scripts/**`, `main`, každý týden | Celou regresní sadu, nezávislé referenční vlastnosti CoolProp, fyzikální invarianty, konvergenci vodní nádrže a pískového modelu | Nenahrazuje laboratorní měření písku, průtoků, tlakových ztrát ani teplot |
-| `Optional optimization engine validation` | Změny v `eso/**`, `integrations/oemof/**`, `tests/**`, `main`, každý týden, ručně | oemof.solph + HiGHS, 8760 hodin, vazbu elektřiny a tepla, bateriový MILP dispatch s fyzikálním replay stárnutí a víceuzlový vodní zásobník na tepelné sběrnici; stratifikace, teplotní limity, zákaz souběžného nabíjení/vybíjení, UA ztráty, vedení mezi uzly a hodinový fyzikální replay; analytické optimum a bilanční rezidua | Není to ještě kompletní optimalizátor domácnosti; profily a bateriové parametry v akceptačním testu jsou syntetické, nikoli produktově validované |
+| `Optional optimization engine validation` | Změny v `eso/**`, `integrations/oemof/**`, `tests/**`, `main`, každý týden, ručně | oemof.solph + HiGHS, 8760 hodin, vazbu elektřiny a tepla, bateriový MILP dispatch s fyzikálním replay stárnutí, víceuzlový vodní zásobník a libovolný počet AC/DC topných těles v jednotlivých uzlech; stratifikace, teplotní limity, společný nabíjecí limit, zákaz souběžného nabíjení/vybíjení, UA ztráty, hodinové tarify, oddělené AC a DC-PV sběrnice a fyzikální replay; analytické optimum a bilanční rezidua | Není to ještě kompletní optimalizátor domácnosti; profily a bateriové parametry v akceptačním testu jsou syntetické, nikoli produktově validované |
 | `Optional SAM PySAM reference engine` | Změny v `eso/pv*.py`, `eso/battery*.py`, integračních a odpovídajících testovacích souborech, měsíčně, ručně | Nezávislé srovnání PVWatts/pvlib a bateriových trajektorií pomocí SAM/PySAM | Nepředstavuje automatickou validaci každého panelu nebo baterie |
 | `Optional BREOS smoke test` | Změny BREOS integračních souborů, ručně | Zda lze volitelnou knihovnu nainstalovat a spustit její offline smoke test | Není součástí produkčního výpočtu |
 | `Windows packaging spike` | Ručně a při změnách vybraných packaging souborů na vývojové větvi | Experimentální PySide6/PyInstaller balení | Není náhradou za kompletní instalační a aktualizační test finální aplikace |
@@ -134,3 +134,22 @@ pro commit `d27d85178fce6841c702acc623707e4a567d32a3`:
 Testy ověřují implementaci na syntetickém scénáři. Neověřují konkrétní LFP/NMC
 produkt, skutečnou BMS strategii, výrobní teplotní křivku ani garantovanou
 životnost.
+
+
+## Elektrické topné spirály AC/DC ve vodní nádrži
+
+Volitelný optimalizační workflow navíc spouští 8760hodinové testy
+`tests/test_electric_heaters_dispatch.py` na Pythonu 3.11 a 3.13:
+
+- samostatná DC-PV sběrnice s výkonovým profilem pro DC topné těleso;
+- AC topné těleso na společné AC sběrnici a hodinový tarifní posun;
+- více těles s vlastním výkonem, účinností a výškovým uzlem;
+- společný tepelný nabíjecí limit a zákaz současného nabíjení/vybíjení;
+- fyzikální replay s přímým tepelným vstupem do zvoleného uzlu;
+- kontrola AC a DC bilančního uzavření a validace profilů.
+
+AC a DC dostupné FV profily musí být předány jako nepřekrývající se části
+výroby. Testy ověřují software a syntetické scénáře, nikoli konkrétní MPPT
+regulátor, stringy, topnou spirálu nebo elektroinstalaci. Aktuální LP zachovává
+stabilní stratifikaci; detailní konvektivní směšování po lokálním ohřevu spodní
+spirálou zůstává otevřeným rozšířením fyzikálního modelu.

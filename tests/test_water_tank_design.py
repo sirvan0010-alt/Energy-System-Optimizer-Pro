@@ -1,3 +1,5 @@
+from math import pi, sqrt
+
 import pytest
 
 from eso.thermal_insulation import CylindricalInsulationLayer
@@ -69,3 +71,15 @@ def test_thicker_insulation_increases_estimated_cooldown_time():
     )
     assert thick.hours_to_minimum_temperature > thin.hours_to_minimum_temperature
     assert thick.thermal_time_constant_hours > thin.thermal_time_constant_hours
+
+
+def test_end_cap_losses_use_outer_insulated_footprint():
+    design = _design(0.1)
+    result = calculate_water_tank_insulation_loss(design)
+    inner_radius = sqrt(1.0 / (pi * 2.0))
+    outer_radius = inner_radius + 0.1
+    end_area = pi * outer_radius**2
+    resistance = 0.1 / (0.04 * end_area) + 1.0 / (8.0 * end_area)
+    expected_loss = 40.0 / resistance
+    assert result.top_heat_loss_w == pytest.approx(expected_loss)
+    assert result.bottom_heat_loss_w == pytest.approx(expected_loss)

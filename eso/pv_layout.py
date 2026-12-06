@@ -36,6 +36,8 @@ class PVModuleGeometry:
             value = getattr(self, name)
             if not isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be finite and > 0")
+        if self.stc_efficiency_fraction > 1.0:
+            raise ValueError("PV module STC efficiency cannot exceed 100%")
         if self.data_quality not in {
             "MANUFACTURER_DATASHEET", "USER_OR_MANUFACTURER_INPUT",
             "ASSUMED_SCREENING",

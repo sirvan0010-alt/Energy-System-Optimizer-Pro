@@ -6,46 +6,20 @@ on:
     - cron: "23 4 * * 1"
   pull_request:
     paths:
-      - "eso/air_properties.py"
-      - "eso/battery_*.py"
-      - "eso/contracts.py"
-      - "eso/energy_balance.py"
-      - "eso/fan_performance.py"
-      - "eso/heat_exchanger*.py"
-      - "eso/packed_bed_transport.py"
-      - "eso/pv*.py"
-      - "eso/sand_*.py"
-      - "eso/storage.py"
-      - "eso/system.py"
-      - "eso/thermal*.py"
-      - "eso/thermal_plant.py"
-      - "eso/water_tank_*.py"
-      - "eso/wind.py"
+      - "eso/**"
+      - "integrations/**"
       - "tests/**"
-      - "scripts/sand_convergence_*.py"
+      - "scripts/**"
       - "pyproject.toml"
       - ".github/workflows/physics-validation.yml"
   push:
     branches:
       - main
     paths:
-      - "eso/air_properties.py"
-      - "eso/battery_*.py"
-      - "eso/contracts.py"
-      - "eso/energy_balance.py"
-      - "eso/fan_performance.py"
-      - "eso/heat_exchanger*.py"
-      - "eso/packed_bed_transport.py"
-      - "eso/pv*.py"
-      - "eso/sand_*.py"
-      - "eso/storage.py"
-      - "eso/system.py"
-      - "eso/thermal*.py"
-      - "eso/thermal_plant.py"
-      - "eso/water_tank_*.py"
-      - "eso/wind.py"
+      - "eso/**"
+      - "integrations/**"
       - "tests/**"
-      - "scripts/sand_convergence_*.py"
+      - "scripts/**"
       - "pyproject.toml"
       - ".github/workflows/physics-validation.yml"
 
@@ -74,7 +48,7 @@ jobs:
           python -m pip check
       - name: Independent CoolProp property-reference checks
         run: python -m pytest -q tests/test_coolprop_reference.py
-      - name: Full regression suite with validation dependencies installed
+      - name: Full regression and physical-invariant suite
         run: python -m pytest -q
       - name: Sand spatial convergence study
         run: python scripts/sand_convergence_study.py

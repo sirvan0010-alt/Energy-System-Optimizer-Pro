@@ -145,8 +145,14 @@ def add_water_tank_constraints(
     ambient_temperature_c: np.ndarray,
     *,
     timestep_hours: float = 1.0,
+    heater_inputs_by_node=None,
 ) -> None:
-    """Add node temperatures, stratification, losses and charge/discharge modes."""
+    """Add node temperatures, stratification, losses and charge/discharge modes.
+
+    ``heater_inputs_by_node`` contains (electricity_bus, heater_sink, efficiency)
+    tuples. Their electrical input is converted directly into node heat, without
+    routing DC power through the AC/thermal buses.
+    """
     tank = spec.tank
     count = tank.node_count
     capacity = tank.node_heat_capacity_kwh_k
@@ -248,6 +254,11 @@ def add_water_tank_constraints(
 
     def state_rule(m, t, node):
         charge = m.flow[(heat_bus, charges[node]), t]
+        if heater_inputs_by_node is not None:
+            charge += sum(
+                m.flow[(bus, sink), t] * efficiency
+                for bus, sink, efficiency in heater_inputs_by_node[node]
+            )
         discharge = m.flow[(discharges[node], heat_bus), t]
         return m.WaterTankTemperature[t, node] == (
             conductive_state(m, t, node)
@@ -288,6 +299,7 @@ def replay_water_tank_dispatch(
     ambient_temperature_c: np.ndarray,
     *,
     timestep_hours: float = 1.0,
+    heater_heat_kw_th: np.ndarray | None = None,
 ) -> WaterTankDispatchReplay:
     """Replay the optimized per-node schedule and reject non-physical plans."""
     from pyomo.environ import value as pyomo_value
@@ -305,6 +317,13 @@ def replay_water_tank_dispatch(
         raise RuntimeError("Water tank optimizer returned invalid per-node flow dimensions")
     if not np.isfinite(charge).all() or not np.isfinite(discharge).all():
         raise RuntimeError("Water tank optimizer returned non-finite per-node flows")
+    if heater_heat_kw_th is not None:
+        heater_heat = np.asarray(heater_heat_kw_th, dtype=float)
+        if heater_heat.shape != (n, count) or not np.isfinite(heater_heat).all():
+            raise RuntimeError("Electric-heater thermal injection has invalid dimensions or values")
+        if np.any(heater_heat < -1e-10):
+            raise RuntimeError("Electric-heater thermal injection cannot be negative")
+        charge = charge + heater_heat
 
     predicted = np.asarray(
         [

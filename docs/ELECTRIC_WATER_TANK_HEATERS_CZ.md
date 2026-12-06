@@ -40,7 +40,7 @@ V aktuálním kontraktu je pv_dc_available_kw výkon dostupný na vstupu modelov
 
 Elektrický příkon tělesa se násobí jeho explicitně zadanou účinností a vzniklý tepelný výkon se přičte do zvoleného uzlu. Optimalizační stavová rovnice používá tento výkon ve stejném uzlovém modelu jako vedení mezi vrstvami a UA ztráty. Po výpočtu se celý plán přehraje fyzikální funkcí simulate_stratified_water_tank. Výsledek se odmítne při nesouladu teplot, odmítnutém nabíjení, neuspokojeném odběru nebo bilanční chybě.
 
-Nádrž lze provozovat i bez tepelného čerpadla: hodinový heat_demand_kw může být kryt vybíjením nádrže a její nabíjení může zajišťovat AC/DC topné těleso. Pokud je současně zadáno heat_pump_cop, zůstává k dispozici i tepelné čerpadlo.
+Aktuální lineární optimalizační omezení zachovává stabilní pořadí vrstev v každém kroku. Spirála v dolní vrstvě proto může mít omezený výkon, pokud by lokální ohřev obrátil teplotní pořadí. Fyzikální simulátor sice umí sousední inverzní vrstvy promíchat, ale optimalizační LP zatím nemá ekvivalentní konvektivní směšovací formulaci. Pro spolehlivou optimalizaci dolního tělesa bude potřeba doplnit tuto nelineární/piecewise vazbu; do té doby je nutné výsledek ověřit fyzikálním replayem a nepovažovat každý zadaný výkon spirály za automaticky využitelný.\n\nNádrž lze provozovat i bez tepelného čerpadla: hodinový heat_demand_kw může být kryt vybíjením nádrže a její nabíjení může zajišťovat AC/DC topné těleso. Pokud je současně zadáno heat_pump_cop, zůstává k dispozici i tepelné čerpadlo.
 
 ## Příklad konfigurace
 

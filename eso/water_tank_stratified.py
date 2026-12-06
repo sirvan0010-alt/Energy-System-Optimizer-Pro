@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from math import isfinite
+from math import ceil, isfinite
 
 from .contracts import energy_balance_residual_kwh
 
@@ -178,15 +178,31 @@ def simulate_stratified_water_tank(
 
         # Inter-node conduction: positive heat flow from hotter node to colder.
         if spec.inter_node_conductance_w_k > 0:
-            transfers = []
-            for lower in range(spec.node_count - 1):
-                delta = temperatures[lower] - temperatures[lower + 1]
-                transfers.append(
-                    delta * spec.inter_node_conductance_w_k * timestep_hours / 1000.0
+            # Explicit 1-D diffusion is stable for Fo <= 0.5. Substep rather
+            # than silently allowing a large timestep to invert/overshoot nodes.
+            fourier = (
+                spec.inter_node_conductance_w_k * timestep_hours
+                / (1000.0 * node_capacity)
+            )
+            substeps = max(1, ceil(2.0 * fourier))
+            if substeps > 10000:
+                raise ValueError(
+                    "Inter-node conductance/timestep requires over 10000 "
+                    "stability substeps; reduce timestep or conductance"
                 )
-            for lower, transfer in enumerate(transfers):
-                temperatures[lower] -= transfer / node_capacity
-                temperatures[lower + 1] += transfer / node_capacity
+            substep_hours = timestep_hours / substeps
+            for _ in range(substeps):
+                transfers = [
+                    (temperatures[lower] - temperatures[lower + 1])
+                    * spec.inter_node_conductance_w_k * substep_hours / 1000.0
+                    for lower in range(spec.node_count - 1)
+                ]
+                changes = [0.0] * spec.node_count
+                for lower, transfer in enumerate(transfers):
+                    changes[lower] -= transfer
+                    changes[lower + 1] += transfer
+                for node, change in enumerate(changes):
+                    temperatures[node] += change / node_capacity
 
         # Standing losses are evaluated at the current node temperatures.
         for node in range(spec.node_count):

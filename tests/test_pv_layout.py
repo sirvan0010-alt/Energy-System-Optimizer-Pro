@@ -1,6 +1,11 @@
 import pytest
 
-from eso.pv_layout import (\n    PVModuleGeometry,\n    PVPlane,\n    compare_pv_module_layouts,\n    layout_pv_modules,\n)
+from eso.pv_layout import (
+    PVModuleGeometry,
+    PVPlane,
+    compare_pv_module_layouts,
+    layout_pv_modules,
+)
 
 
 def test_layout_selects_orientation_with_more_installed_dc_power():

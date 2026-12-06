@@ -43,4 +43,4 @@ Every parameter should include:
 
 ## Current prototype limitations
 
-The current engine is annual and deliberately simple. It does not yet perform chronological dispatch, sizing optimization, equipment selection, tariff optimization or electrical design.
+The current prototype contains chronological hourly simulation modules and a first oemof/HiGHS dispatch adapter for PV, grid, electrical load, heat pump and an optional temperature-/ageing-aware battery. It is not yet a complete household orchestrator: joint sizing, equipment selection, export/tariff optimization, dynamic building coupling, EV, water/sand storage integration, multi-year replacement economics and electrical design remain incomplete.

@@ -14,7 +14,8 @@
 - [x] Přidány testy jedinečnosti ID polí, platnosti výchozích hodnot a pokrytí technologických oblastí.
 - [x] Napojit první společnou vrstvu vstupů na verzovaný projektový datový model `ProjectEnvelope`; zachovat všechny odpovědi a původ každého pole (`illustrative_default`, `user_input_unconfirmed`, `user_confirmed`).
 - [ ] Doplnit úplnou persistenci a načítání projektů napříč relacemi; nyní je k dispozici relace Streamlit + JSON export.
-- [ ] U každé technologie doplnit automatický návrh nejméně tří srovnatelných variant: ekonomická, energeticky výhodná a kompromisní.
+- [x] Písková baterie vrací tři varianty: ekonomickou, kompromisní a energeticky výhodnou (větší kapacita s nižšími relativními ztrátami na kWh kapacity v tomto screeningovém modelu).
+- [ ] U každé další technologie doplnit automatický návrh nejméně tří srovnatelných variant: ekonomická, energeticky výhodná a kompromisní.
 - [x] Napojit podporovanou část průvodce na stávající `ProjectConfig` a roční screening `analyze_project`; UI výsledek výslovně označuje jako zjednodušenou roční bilanci.
 - [ ] Napojit jednotlivé technologie na jejich fyzikální modely a stavové reporty; dosud není společný orchestrátor všech modelů.
 - [ ] Přidat import faktur, měřených profilů, technických listů a potvrzení polohy/weather resource dat.
@@ -191,6 +192,7 @@
 - [x] Opraven chybný výchozí select `demand_data_quality`; výchozí hodnota nyní odpovídá povolené volbě „Odhad uživatele“.
 - [x] Přidán `eso/questionnaire_adapter.py` s validací typů, rozsahů, povinných a neznámých klíčů.
 - [x] Přidán verzovaný `ProjectEnvelope`, který zachovává odpovědi, původ vstupů, technologické priority a stav již instalovaných technologií.
+- [x] Písková baterie je napojena na společný dotazník včetně účelu, nabíjecího zdroje/výkonu, materiálové předvolby, autonomie a způsobu předávání tepla.
 - [x] Průvodce převádí odpovědi do `ProjectConfig`; starší tříhodnotový výběr technologií nepřepisuje ztrátově pět uživatelských režimů, protože priorita a instalovaný stav jsou uloženy samostatně.
 - [x] Přidán explicitní souhlas s potvrzením výchozích údajů; bez něj zůstávají výchozí hodnoty označeny jako ilustrativní.
 - [x] Přidán export celého projektového modelu do JSON.

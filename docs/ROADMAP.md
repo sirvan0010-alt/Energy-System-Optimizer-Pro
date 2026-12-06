@@ -4,6 +4,10 @@
 
 **Current maturity:** experimental Python library and Streamlit prototype. Several component and integrated dispatch models, archived PVGIS weather fixtures and a first fixed-plane pvlib PVWatts simulator now exist. Independent PV validation, full location/weather ingestion, validated multi-year simulation, optimization, final GUI and Windows installer remain incomplete. No result should be presented as a certified design.
 
+
+
+**Český vývojový plán před GUI (13 hlavních bodů):** [docs/PLAN_VYVOJE_PRED_GUI_CZ.md](PLAN_VYVOJE_PRED_GUI_CZ.md). Tento dokument je průběžně aktualizovaný stavový plán; bod 1 je dokončení fyzikálního modelu pískové baterie. Rešerše modelů pískového lože: [docs/SAND_BED_MODEL_REFERENCES_CZ.md](SAND_BED_MODEL_REFERENCES_CZ.md). Předběžná analýza rizik: [docs/SAND_BATTERY_FMEA_CZ.md](SAND_BATTERY_FMEA_CZ.md). Kalibrační metodika: [docs/SAND_BATTERY_CALIBRATION_CZ.md](SAND_BATTERY_CALIBRATION_CZ.md). Materiálové důkazy a mezery pro filtrační písek: [docs/SAND_BATTERY_MATERIAL_DATA_CZ.md](SAND_BATTERY_MATERIAL_DATA_CZ.md). Stav technického dokončení a otevřené validační brány: [docs/SAND_BATTERY_COMPLETION_STATUS_CZ.md](SAND_BATTERY_COMPLETION_STATUS_CZ.md).
+
 ## Non-negotiable scope decisions
 
 - Included technology families: PV, small wind, micro-hydro where a measured resource exists, grid import/export, electrical batteries, thermal water/sand/building/PCM storage, heat pumps, direct electric heating, natural-gas/LPG/biomass boilers, district heat, EV flexibility and automation.
@@ -112,11 +116,14 @@ Future processing stages: safe file intake and inventory; text/table/drawing ext
 
 ### Electrical storage and mobility
 
-- [x] Chronological battery charge/discharge with SOC, efficiency and power limits
-- [x] Battery storage balance residuals
+- [x] Chronological AC-side battery charge/discharge with SOC, efficiency, power limits and storage residuals
+- [x] Parameterized battery thermal state, temperature-based power derating and separate thermal/energy balance diagnostics (`eso/battery_lifecycle.py`)
+- [x] Parameterized cycle/calendar capacity fade, EFC accounting, Arrhenius calendar-temperature factor and end-of-life dispatch stop; coefficients are required user inputs, not invented chemistry defaults
+- [ ] Integrate temperature/SOH-aware battery state into `simulate_hybrid` while preserving the existing simplified API
 - [ ] Product-specific chemistry, inverter and operating-window records with provenance
-- [ ] Temperature/C-rate/DoD/calendar ageing model validated against independent data
-- [ ] Battery replacement, usable-capacity fade and lifecycle cost
+- [ ] Validate temperature/C-rate/DoD/calendar ageing parameters against primary manufacturer data and independent measurements
+- [ ] Add independent SAM/BREOS comparison cases across multiple C-rates, SOC windows, temperatures and dispatch profiles; keep cross-engine comparisons classified as diagnostics unless measured truth is available
+- [ ] Battery replacement scheduling, residual capacity, lifecycle cash flow and LCOS/NPV after energy-model validation
 - [ ] EV charging windows and smart charging
 - [ ] V2H/V2G only where exact vehicle, charger and local rules support it
 
@@ -257,7 +264,10 @@ Future processing stages: safe file intake and inventory; text/table/drawing ext
 The current branch contains:
 
 - `eso/contracts.py`: shared balance residual helper, contract version 1.0.0.
-- `eso/storage.py`: battery and lumped sand-store models with storage residuals.
+- `eso/storage.py`: baseline AC-side battery and lumped sand-store models with per-step storage residuals.
+- `eso/battery_lifecycle.py`: parameterized battery thermal state, temperature-based power derating, cycle/calendar capacity fade, EFC accounting and end-of-life lockout; all product-dependent coefficients are explicit inputs.
+- `docs/ELECTRICAL_BATTERY_MODEL_CZ.md`: Czech equations, unit boundaries, assumptions, validation gates and known limitations for the electrical battery model.
+- `tests/test_battery_lifecycle.py`: analytical and boundary tests for AC/DC energy balance, thermal balance, derating, Arrhenius ageing and end-of-life behavior.
 - `eso/advanced_storage.py`: single-node water-tank model with storage residuals and loss cap.
 - `eso/thermal.py`: heat-pump COP map, electric boiler and LPG boiler screening models.
 - `eso/wind.py`: wind turbine power-curve screening simulator.

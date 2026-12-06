@@ -10,6 +10,18 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil, exp, isfinite, pi
 
+from .air_properties import (
+    AirProperties,
+    air_properties_at_temperature,
+    air_specific_enthalpy_j_kg,
+    air_temperature_from_specific_enthalpy_k,
+)
+from .packed_bed_transport import (
+    calculate_axial_transport_conductivity,
+    calculate_wakao_kagei_axial_transport,
+)
+from .sand_properties import SandHeatCapacityCurve
+
 
 @dataclass(frozen=True)
 class SandMaterialPreset:
@@ -69,6 +81,7 @@ class SandBedSpec:
     particle_sphericity: float = 1.0
     particle_density_kg_m3: float = 2650.0
     specific_heat_kj_kg_k: float = 0.84
+    heat_capacity_curve: SandHeatCapacityCurve | None = None
     void_fraction: float = 0.40
     node_count: int = 20
     # None selects the Wakao-style packed-bed Nusselt correlation.
@@ -84,6 +97,14 @@ class SandBedSpec:
     air_dynamic_viscosity_pa_s: float = 1.81e-5
     fan_efficiency: float = 0.60
     maximum_pressure_drop_pa: float | None = 5000.0
+    use_temperature_dependent_air_properties: bool = False
+    air_pressure_pa: float = 101325.0
+    axial_effective_conductivity_w_m_k: float = 0.0
+    axial_transport_model: str = "constant"
+    solid_axial_conductivity_w_m_k: float = 0.0
+    rosseland_extinction_coefficient_m_inv: float | None = None
+    optically_thick_radiation: bool = False
+    wall_loss_area_m2: float | None = None
 
     def validate(self) -> None:
         positive = (
@@ -110,8 +131,10 @@ class SandBedSpec:
             raise ValueError("void_fraction must be in (0, 1)")
         if self.particle_sphericity > 1:
             raise ValueError("particle_sphericity must be in (0, 1]")
-        if not isinstance(self.node_count, int) or not 1 <= self.node_count <= 500:
-            raise ValueError("node_count must be an integer in [1, 500]")
+        if not isinstance(self.node_count, int):
+            raise TypeError("node_count must be an integer")
+        if not 1 <= self.node_count <= 2000:
+            raise ValueError("node_count must be in [1, 2000]")
         if not isfinite(self.wall_u_value_w_m2_k) or self.wall_u_value_w_m2_k < 0:
             raise ValueError("wall_u_value_w_m2_k must be finite and >= 0")
         for name in (
@@ -134,6 +157,50 @@ class SandBedSpec:
             )
         if not 0 < self.fan_efficiency <= 1:
             raise ValueError("fan_efficiency must be in (0, 1]")
+        if not isinstance(self.use_temperature_dependent_air_properties, bool):
+            raise TypeError("use_temperature_dependent_air_properties must be bool")
+        if not isfinite(self.air_pressure_pa) or self.air_pressure_pa <= 0:
+            raise ValueError("air_pressure_pa must be finite and > 0")
+        if (
+            not isfinite(self.axial_effective_conductivity_w_m_k)
+            or self.axial_effective_conductivity_w_m_k < 0
+        ):
+            raise ValueError("axial_effective_conductivity_w_m_k must be finite and >= 0")
+        if self.axial_transport_model not in {
+            "constant", "wakao_kagei", "piecewise_fluid_phase"
+        }:
+            raise ValueError(
+                "axial_transport_model must be constant, wakao_kagei or piecewise_fluid_phase"
+            )
+        if (
+            not isfinite(self.solid_axial_conductivity_w_m_k)
+            or self.solid_axial_conductivity_w_m_k < 0
+        ):
+            raise ValueError("solid_axial_conductivity_w_m_k must be finite and >= 0")
+        if self.axial_transport_model != "constant" and (
+            self.axial_effective_conductivity_w_m_k != 0
+        ):
+            raise ValueError(
+                "Set axial_effective_conductivity_w_m_k=0 when using a dynamic axial model"
+            )
+        if self.rosseland_extinction_coefficient_m_inv is not None and (
+            not isfinite(self.rosseland_extinction_coefficient_m_inv)
+            or self.rosseland_extinction_coefficient_m_inv <= 0
+        ):
+            raise ValueError("Rosseland extinction coefficient must be finite and > 0")
+        if self.optically_thick_radiation != (
+            self.rosseland_extinction_coefficient_m_inv is not None
+        ):
+            raise ValueError(
+                "Optically thick radiation requires both its explicit flag and "
+                "a Rosseland extinction coefficient"
+            )
+        if self.optically_thick_radiation and self.axial_transport_model == "constant":
+            raise ValueError("Rosseland radiation requires a dynamic axial transport model")
+        if self.wall_loss_area_m2 is not None and (
+            not isfinite(self.wall_loss_area_m2) or self.wall_loss_area_m2 <= 0
+        ):
+            raise ValueError("wall_loss_area_m2 must be finite and > 0 or None")
         if self.maximum_pressure_drop_pa is not None and (
             not isfinite(self.maximum_pressure_drop_pa)
             or self.maximum_pressure_drop_pa <= 0
@@ -141,6 +208,14 @@ class SandBedSpec:
             raise ValueError("maximum_pressure_drop_pa must be finite and > 0 or None")
         if self.initial_temperature_c > self.maximum_solid_temperature_c:
             raise ValueError("initial temperature exceeds configured maximum")
+        if self.heat_capacity_curve is not None:
+            curve = self.heat_capacity_curve
+            if not curve.minimum_temperature_c <= self.ambient_temperature_c:
+                raise ValueError("cp(T) curve must cover the ambient reference temperature")
+            if not curve.minimum_temperature_c <= self.initial_temperature_c <= curve.maximum_temperature_c:
+                raise ValueError("cp(T) curve must cover the initial solid temperature")
+            if self.maximum_solid_temperature_c > curve.maximum_temperature_c:
+                raise ValueError("cp(T) curve must cover maximum_solid_temperature_c")
 
     @property
     def bulk_density_kg_m3(self) -> float:
@@ -165,6 +240,20 @@ class SandBedSpec:
 
     @property
     def ideal_sensible_capacity_kwh_th(self) -> float:
+        """Ideal sensible capacity from ambient to maximum solid temperature.
+
+        When a bounded cp(T) dataset is configured, integrate its specific
+        enthalpy rather than multiplying by the legacy constant-cp value.
+        This is an ideal material capacity; it excludes gradients, losses,
+        residual energy and heat-exchanger limitations.
+        """
+        if self.heat_capacity_curve is not None:
+            curve = self.heat_capacity_curve
+            delta_h_kj_kg = (
+                curve.specific_enthalpy_kj_kg(self.maximum_solid_temperature_c)
+                - curve.specific_enthalpy_kj_kg(self.ambient_temperature_c)
+            )
+            return self.sand_mass_kg * delta_h_kj_kg / 3600.0
         delta = self.maximum_solid_temperature_c - self.ambient_temperature_c
         return self.sand_mass_kg * self.specific_heat_kj_kg_k * delta / 3600.0
 
@@ -213,31 +302,47 @@ class SandBedSimulation:
     out_of_model_range_step_indices: tuple[int, ...]
 
 
-def particle_reynolds_number(mass_flow_kg_s: float, spec: SandBedSpec) -> float:
+def _air_properties_for_spec(
+    spec: SandBedSpec, temperature_c: float | None = None
+) -> AirProperties | None:
+    """Return sourced variable air properties when that mode is enabled."""
+    if not spec.use_temperature_dependent_air_properties:
+        return None
+    evaluation_c = spec.ambient_temperature_c if temperature_c is None else temperature_c
+    temperature_k = evaluation_c + 273.15
+    if temperature_k > 1200.0:
+        raise ValueError("Air property source ends at 1200 K; extrapolation is not allowed.")
+    return air_properties_at_temperature(
+        temperature_k, pressure_pa=spec.air_pressure_pa, allow_temperature_clamp=True
+    )
+
+
+def particle_reynolds_number(
+    mass_flow_kg_s: float, spec: SandBedSpec, *, air_temperature_c: float | None = None
+) -> float:
     """Return particle Reynolds number based on superficial bed velocity."""
     spec.validate()
     if not isfinite(mass_flow_kg_s) or mass_flow_kg_s < 0:
         raise ValueError("mass_flow_kg_s must be finite and >= 0")
-    superficial_velocity = mass_flow_kg_s / (
-        spec.air_density_kg_m3 * spec.cross_section_area_m2
-    )
-    return (
-        spec.air_density_kg_m3
-        * superficial_velocity
-        * spec.particle_diameter_m
-        / spec.air_dynamic_viscosity_pa_s
-    )
+    properties = _air_properties_for_spec(spec, air_temperature_c)
+    density = properties.density_kg_m3 if properties else spec.air_density_kg_m3
+    viscosity = properties.dynamic_viscosity_pa_s if properties else spec.air_dynamic_viscosity_pa_s
+    superficial_velocity = mass_flow_kg_s / (density * spec.cross_section_area_m2)
+    return density * superficial_velocity * spec.particle_diameter_m / viscosity
 
 
 def air_solid_heat_transfer_coefficient_w_m2_k(
     mass_flow_kg_s: float,
     spec: SandBedSpec,
+    *,
+    air_temperature_c: float | None = None,
 ) -> float:
     """Estimate particle convection using Nu = 2 + 1.1 Re^0.6 Pr^(1/3).
 
-    Uses superficial velocity and constant air properties. The correlation is
-    an engineering estimate; it does not account for particle shape, radiation,
-    channeling or temperature-dependent gas properties.
+    Uses superficial velocity. If enabled on SandBedSpec, gas properties are
+    evaluated at the supplied mean film temperature; otherwise legacy
+    constant properties are retained. The correlation remains an engineering
+    estimate and does not account for particle shape, radiation or channeling.
     """
     spec.validate()
     if not isfinite(mass_flow_kg_s) or mass_flow_kg_s < 0:
@@ -246,7 +351,10 @@ def air_solid_heat_transfer_coefficient_w_m2_k(
         return spec.air_solid_heat_transfer_w_m2_k
     if mass_flow_kg_s == 0:
         return 0.0
-    reynolds = particle_reynolds_number(mass_flow_kg_s, spec)
+    properties = _air_properties_for_spec(spec, air_temperature_c)
+    reynolds = particle_reynolds_number(
+        mass_flow_kg_s, spec, air_temperature_c=air_temperature_c
+    )
     if reynolds < 15 or reynolds > 8500:
         raise ValueError(
             f"Wakao-style correlation is outside its stated particle-Re range "
@@ -254,35 +362,37 @@ def air_solid_heat_transfer_coefficient_w_m2_k(
             "Supply an independently justified air_solid_heat_transfer_w_m2_k "
             "or change the operating point."
         )
-    prandtl = (
-        spec.air_specific_heat_j_kg_k
-        * spec.air_dynamic_viscosity_pa_s
-        / spec.air_thermal_conductivity_w_m_k
-    )
+    cp = properties.specific_heat_j_kg_k if properties else spec.air_specific_heat_j_kg_k
+    viscosity = properties.dynamic_viscosity_pa_s if properties else spec.air_dynamic_viscosity_pa_s
+    conductivity = properties.thermal_conductivity_w_m_k if properties else spec.air_thermal_conductivity_w_m_k
+    prandtl = cp * viscosity / conductivity
     nusselt = 2.0 + 1.1 * reynolds**0.6 * prandtl ** (1.0 / 3.0)
-    return nusselt * spec.air_thermal_conductivity_w_m_k / spec.particle_diameter_m
+    return nusselt * conductivity / spec.particle_diameter_m
 
 
-def ergun_pressure_drop_pa(mass_flow_kg_s: float, spec: SandBedSpec) -> float:
+def ergun_pressure_drop_pa(
+    mass_flow_kg_s: float, spec: SandBedSpec, *, air_temperature_c: float | None = None
+) -> float:
     """Estimate packed-bed pressure drop using the Ergun equation."""
     spec.validate()
     if not isfinite(mass_flow_kg_s) or mass_flow_kg_s < 0:
         raise ValueError("mass_flow_kg_s must be finite and >= 0")
     if mass_flow_kg_s == 0:
         return 0.0
-    velocity = mass_flow_kg_s / (
-        spec.air_density_kg_m3 * spec.cross_section_area_m2
-    )
+    properties = _air_properties_for_spec(spec, air_temperature_c)
+    density = properties.density_kg_m3 if properties else spec.air_density_kg_m3
+    viscosity = properties.dynamic_viscosity_pa_s if properties else spec.air_dynamic_viscosity_pa_s
+    velocity = mass_flow_kg_s / (density * spec.cross_section_area_m2)
     epsilon = spec.void_fraction
     diameter = spec.particle_diameter_m
     viscous = (
-        150.0 * spec.air_dynamic_viscosity_pa_s * (1.0 - epsilon) ** 2
+        150.0 * viscosity * (1.0 - epsilon) ** 2
         / (
             epsilon**3 * diameter**2 * spec.particle_sphericity**2
         ) * velocity
     )
     inertial = (
-        1.75 * spec.air_density_kg_m3 * (1.0 - epsilon)
+        1.75 * density * (1.0 - epsilon)
         / (epsilon**3 * diameter * spec.particle_sphericity) * velocity**2
     )
     return (viscous + inertial) * spec.bed_height_m
@@ -296,6 +406,7 @@ def simulate_sand_bed(
     timestep_hours: float = 1.0,
     ambient_temperature_c: Sequence[float] | None = None,
     flow_direction: Sequence[int] | None = None,
+    initial_solid_temperatures_c: Sequence[float] | None = None,
 ) -> SandBedSimulation:
     """Simulate charging/discharging through a packed bed.
 
@@ -313,24 +424,71 @@ def simulate_sand_bed(
         ambient_temperature_c = [spec.ambient_temperature_c] * n
     if len(ambient_temperature_c) != n:
         raise ValueError("ambient_temperature_c must match the input series")
+    if spec.heat_capacity_curve is not None:
+        curve = spec.heat_capacity_curve
+        for index, value in enumerate(ambient_temperature_c):
+            if not curve.minimum_temperature_c <= float(value) <= curve.maximum_temperature_c:
+                raise ValueError(
+                    f"ambient_temperature_c[{index}] is outside the cp(T) dataset range"
+                )
+        # The cp(T) dataset describes the solid storage material only.
+        # Air inlet temperatures may legitimately lie outside that dataset;
+        # only solid-node temperatures are converted through h_sand(T).
     if flow_direction is None:
         flow_direction = [1] * n
     if len(flow_direction) != n or any(direction not in (-1, 1) for direction in flow_direction):
         raise ValueError("flow_direction must contain one +1 or -1 value per step")
 
     node_mass = spec.sand_mass_kg / spec.node_count
-    node_capacity_kwh_per_k = (
-        node_mass * spec.specific_heat_kj_kg_k / 3600.0
-    )
+
+    def node_enthalpy_kj_kg(temperature_c: float) -> float:
+        if spec.heat_capacity_curve is not None:
+            return spec.heat_capacity_curve.specific_enthalpy_kj_kg(temperature_c)
+        return spec.specific_heat_kj_kg_k * temperature_c
+
+    def node_cp_kj_kg_k(temperature_c: float) -> float:
+        if spec.heat_capacity_curve is not None:
+            return spec.heat_capacity_curve.specific_heat_kj_kg_k(temperature_c)
+        return spec.specific_heat_kj_kg_k
+
+    def node_temperature_from_enthalpy(enthalpy_kj_kg: float) -> float:
+        if spec.heat_capacity_curve is not None:
+            return spec.heat_capacity_curve.temperature_from_specific_enthalpy_kj_kg(enthalpy_kj_kg)
+        return enthalpy_kj_kg / spec.specific_heat_kj_kg_k
+
+    ambient_enthalpy_kj_kg = node_enthalpy_kj_kg(spec.ambient_temperature_c)
+
+    def node_stored_energy_kwh(temperature_c: float) -> float:
+        return node_mass * (node_enthalpy_kj_kg(temperature_c) - ambient_enthalpy_kj_kg) / 3600.0
+
     solid_volume_per_node_m3 = node_mass / spec.particle_density_kg_m3
     particle_area_per_node_m2 = (
         6.0 * solid_volume_per_node_m3
         / (spec.particle_diameter_m * spec.particle_sphericity)
     )
-    wall_area_per_node_m2 = spec.external_area_m2 / spec.node_count
+    wall_loss_area = (spec.external_area_m2 if spec.wall_loss_area_m2 is None else spec.wall_loss_area_m2)
+    wall_area_per_node_m2 = wall_loss_area / spec.node_count
     ua_wall_w_k = spec.wall_u_value_w_m2_k * wall_area_per_node_m2
     dt_seconds = timestep_hours * 3600.0
-    solid = [spec.initial_temperature_c] * spec.node_count
+    if initial_solid_temperatures_c is None:
+        solid = [spec.initial_temperature_c] * spec.node_count
+    else:
+        if len(initial_solid_temperatures_c) != spec.node_count:
+            raise ValueError("initial_solid_temperatures_c must match node_count")
+        solid = [float(value) for value in initial_solid_temperatures_c]
+        if any(
+            not isfinite(value)
+            or value > spec.maximum_solid_temperature_c
+            for value in solid
+        ):
+            raise ValueError("Initial solid profile contains invalid or over-limit temperatures")
+        if spec.heat_capacity_curve is not None and any(
+            not spec.heat_capacity_curve.minimum_temperature_c
+            <= value
+            <= spec.heat_capacity_curve.maximum_temperature_c
+            for value in solid
+        ):
+            raise ValueError("Initial solid profile is outside the cp(T) dataset range")
     rows: list[SandBedStep] = []
     simulation_warnings = list(spec.warnings)
 
@@ -345,16 +503,73 @@ def simulate_sand_bed(
         if not isfinite(flow) or flow < 0:
             raise ValueError(f"air_mass_flow_kg_s[{index}] must be finite and >= 0")
 
-        stored_before = sum(
-            (temperature - spec.ambient_temperature_c) * node_capacity_kwh_per_k
-            for temperature in solid
-        )
+        stored_before = sum(node_stored_energy_kwh(temperature) for temperature in solid)
         air_temperature = inlet
         wall_loss_kwh = 0.0
         next_solid = solid.copy()
         exchange_flow = flow
         out_of_model_range = False
-        reynolds = particle_reynolds_number(flow, spec) if flow > 0 else 0.0
+        mean_solid_temperature_c = sum(solid) / len(solid)
+        film_temperature_c = 0.5 * (inlet + mean_solid_temperature_c)
+        air_properties = _air_properties_for_spec(spec, film_temperature_c)
+        air_cp_j_kg_k = air_properties.specific_heat_j_kg_k if air_properties else spec.air_specific_heat_j_kg_k
+        reynolds = particle_reynolds_number(
+            flow, spec, air_temperature_c=film_temperature_c
+        ) if flow > 0 else 0.0
+        if air_properties and air_properties.source_temperature_clamped:
+            warning = "AIR_PROPERTY_TABLE_CLAMPED: below 300 K, 300 K properties were used."
+            if warning not in simulation_warnings:
+                simulation_warnings.append(warning)
+        axial_effective_conductivity_w_m_k = spec.axial_effective_conductivity_w_m_k
+        if spec.axial_transport_model != "constant":
+            gas_conductivity = (
+                air_properties.thermal_conductivity_w_m_k
+                if air_properties else spec.air_thermal_conductivity_w_m_k
+            )
+            gas_viscosity = (
+                air_properties.dynamic_viscosity_pa_s
+                if air_properties else spec.air_dynamic_viscosity_pa_s
+            )
+            prandtl = air_cp_j_kg_k * gas_viscosity / gas_conductivity
+            transport_kwargs = {
+                "mean_temperature_k": film_temperature_c + 273.15,
+                "particle_reynolds_number": reynolds,
+                "prandtl_number": prandtl,
+                "gas_thermal_conductivity_w_m_k": gas_conductivity,
+                "void_fraction": spec.void_fraction,
+                "solid_axial_conductivity_w_m_k": (
+                    spec.solid_axial_conductivity_w_m_k
+                ),
+                "rosseland_extinction_coefficient_m_inv": (
+                    spec.rosseland_extinction_coefficient_m_inv
+                ),
+                "optically_thick_assumption_confirmed": (
+                    spec.optically_thick_radiation
+                ),
+            }
+            if spec.axial_transport_model == "wakao_kagei":
+                transport = calculate_wakao_kagei_axial_transport(
+                    gas_thermal_conductivity_w_m_k=gas_conductivity,
+                    particle_reynolds_number=reynolds,
+                    prandtl_number=prandtl,
+                    solid_axial_conductivity_w_m_k=(
+                        spec.solid_axial_conductivity_w_m_k
+                    ),
+                    mean_temperature_k=film_temperature_c + 273.15,
+                    rosseland_extinction_coefficient_m_inv=(
+                        spec.rosseland_extinction_coefficient_m_inv
+                    ),
+                    optically_thick_assumption_confirmed=(
+                        spec.optically_thick_radiation
+                    ),
+                )
+            else:
+                transport = calculate_axial_transport_conductivity(
+                    **transport_kwargs
+                )
+            axial_effective_conductivity_w_m_k = (
+                transport.total_axial_w_m_k
+            )
         if (
             flow > 0
             and spec.air_solid_heat_transfer_w_m2_k is None
@@ -372,14 +587,17 @@ def simulate_sand_bed(
                 "air/solid heat exchange was not simulated for this interval."
             )
         if exchange_flow > 0:
-            air_capacity_rate_w_k = exchange_flow * spec.air_specific_heat_j_kg_k
-            h = air_solid_heat_transfer_coefficient_w_m2_k(exchange_flow, spec)
+            air_capacity_rate_w_k = exchange_flow * air_cp_j_kg_k
+            h = air_solid_heat_transfer_coefficient_w_m2_k(
+                exchange_flow, spec, air_temperature_c=film_temperature_c
+            )
             ua_air_w_k = h * particle_area_per_node_m2
             effectiveness = 1.0 - exp(-ua_air_w_k / air_capacity_rate_w_k)
             node_indices = range(spec.node_count) if direction == 1 else range(
                 spec.node_count - 1, -1, -1
             )
-            node_capacity_j_k = node_capacity_kwh_per_k * 3_600_000.0
+            minimum_node_cp = min(node_cp_kj_kg_k(t) for t in solid)
+            node_capacity_j_k = node_mass * minimum_node_cp * 1000.0
             exchange_fraction = (
                 air_capacity_rate_w_k * effectiveness * dt_seconds
                 / node_capacity_j_k
@@ -399,6 +617,33 @@ def simulate_sand_bed(
             node_indices = range(spec.node_count)
             substep_count = 1
 
+        # Explicit axial diffusion needs its own stability limit, independent
+        # of the air/solid exchange substepping above.
+        if axial_effective_conductivity_w_m_k > 0 and spec.node_count > 1:
+            axial_conductance_w_k = (
+                axial_effective_conductivity_w_m_k
+                * spec.cross_section_area_m2
+                / (spec.bed_height_m / spec.node_count)
+            )
+            minimum_solid_cp_kj_kg_k = min(
+                node_cp_kj_kg_k(value) for value in solid
+            )
+            node_capacity_j_k = (
+                node_mass * minimum_solid_cp_kj_kg_k * 1000.0
+            )
+            axial_stability_fraction = (
+                2.0 * axial_conductance_w_k * dt_seconds
+                / node_capacity_j_k
+            )
+            substep_count = max(
+                substep_count, ceil(axial_stability_fraction / 0.4)
+            )
+        if substep_count > 10000:
+            raise ValueError(
+                "Requested timestep/transport requires more than 10000 "
+                "stability substeps; reduce timestep_hours or transport coefficients."
+            )
+
         substep_seconds = dt_seconds / substep_count
         air_heat_from_inlet_kwh = 0.0
         wall_loss_kwh = 0.0
@@ -414,49 +659,126 @@ def simulate_sand_bed(
                         * (air_temperature_substep - temperature)
                         * effectiveness
                     )
-                    air_temperature_substep -= heat_w / air_capacity_rate_w_k
+                    if spec.use_temperature_dependent_air_properties:
+                        current_air_enthalpy = air_specific_enthalpy_j_kg(
+                            air_temperature_substep + 273.15,
+                            allow_low_temperature_extension=True,
+                        )
+                        target_air_enthalpy = (
+                            current_air_enthalpy - heat_w / exchange_flow
+                        )
+                        air_temperature_substep = (
+                            air_temperature_from_specific_enthalpy_k(
+                                target_air_enthalpy,
+                                allow_low_temperature_extension=True,
+                            ) - 273.15
+                        )
+                    else:
+                        air_temperature_substep -= (
+                            heat_w / air_capacity_rate_w_k
+                        )
                     heat_kwh = heat_w * substep_seconds / 3_600_000.0
                 else:
                     heat_kwh = 0.0
-                temperature_after_air = (
-                    temperature + heat_kwh / node_capacity_kwh_per_k
+                # Axial solid-phase conduction/dispersion is evaluated from
+                # the previous substep profile with zero-flux end boundaries.
+                # It is conservative: internal node fluxes cancel pairwise.
+                axial_heat_kwh = 0.0
+                axial_k = axial_effective_conductivity_w_m_k
+                if axial_k > 0 and spec.node_count > 1:
+                    conductance_w_k = (
+                        axial_k * spec.cross_section_area_m2
+                        / (spec.bed_height_m / spec.node_count)
+                    )
+                    axial_power_w = 0.0
+                    if node_index > 0:
+                        axial_power_w += conductance_w_k * (
+                            solid[node_index - 1] - temperature
+                        )
+                    if node_index < spec.node_count - 1:
+                        axial_power_w += conductance_w_k * (
+                            solid[node_index + 1] - temperature
+                        )
+                    axial_heat_kwh = (
+                        axial_power_w * substep_seconds / 3_600_000.0
+                    )
+                enthalpy_after_air = (
+                    node_enthalpy_kj_kg(temperature)
+                    + (heat_kwh + axial_heat_kwh) * 3600.0 / node_mass
+                )
+                temperature_after_air = node_temperature_from_enthalpy(enthalpy_after_air)
+                cp_at_midpoint = node_cp_kj_kg_k(
+                    0.5 * (temperature_after_air + ambient)
                 )
                 wall_exponent = (
                     ua_wall_w_k * substep_seconds
-                    / (node_capacity_kwh_per_k * 3_600_000.0)
+                    / (node_mass * cp_at_midpoint * 1000.0)
                 )
                 temperature_after_wall = ambient + (
                     temperature_after_air - ambient
                 ) * exp(-wall_exponent)
                 wall_kwh = (
-                    (temperature_after_air - temperature_after_wall)
-                    * node_capacity_kwh_per_k
+                    node_mass
+                    * (node_enthalpy_kj_kg(temperature_after_air)
+                       - node_enthalpy_kj_kg(temperature_after_wall))
+                    / 3600.0
                 )
                 next_solid[node_index] = temperature_after_wall
                 wall_loss_kwh += wall_kwh
             solid = next_solid
             if exchange_flow > 0:
-                air_heat_from_inlet_kwh += (
-                    exchange_flow * spec.air_specific_heat_j_kg_k
-                    * (inlet - air_temperature_substep)
-                    * substep_seconds / 3_600_000.0
-                )
+                if spec.use_temperature_dependent_air_properties:
+                    inlet_enthalpy = air_specific_enthalpy_j_kg(
+                        inlet + 273.15,
+                        allow_low_temperature_extension=True,
+                    )
+                    outlet_enthalpy = air_specific_enthalpy_j_kg(
+                        air_temperature_substep + 273.15,
+                        allow_low_temperature_extension=True,
+                    )
+                    air_heat_from_inlet_kwh += (
+                        exchange_flow * (inlet_enthalpy - outlet_enthalpy)
+                        * substep_seconds / 3_600_000.0
+                    )
+                else:
+                    air_heat_from_inlet_kwh += (
+                        exchange_flow * air_cp_j_kg_k
+                        * (inlet - air_temperature_substep)
+                        * substep_seconds / 3_600_000.0
+                    )
                 air_temperature = air_temperature_substep
 
         # Report the interval-average outlet temperature, not merely the
         # final internal substep's outlet temperature.
         if exchange_flow > 0:
-            air_temperature = inlet - (
-                air_heat_from_inlet_kwh * 3_600_000.0
-                / (exchange_flow * spec.air_specific_heat_j_kg_k * dt_seconds)
-            )
-        stored_after = sum(
-            (temperature - spec.ambient_temperature_c) * node_capacity_kwh_per_k
-            for temperature in solid
-        )
+            if spec.use_temperature_dependent_air_properties:
+                mean_outlet_enthalpy = (
+                    air_specific_enthalpy_j_kg(
+                        inlet + 273.15,
+                        allow_low_temperature_extension=True,
+                    )
+                    - air_heat_from_inlet_kwh * 3_600_000.0
+                    / (exchange_flow * dt_seconds)
+                )
+                air_temperature = (
+                    air_temperature_from_specific_enthalpy_k(
+                        mean_outlet_enthalpy,
+                        allow_low_temperature_extension=True,
+                    ) - 273.15
+                )
+            else:
+                air_temperature = inlet - (
+                    air_heat_from_inlet_kwh * 3_600_000.0
+                    / (exchange_flow * air_cp_j_kg_k * dt_seconds)
+                )
+        stored_after = sum(node_stored_energy_kwh(temperature) for temperature in solid)
         storage_change = stored_after - stored_before
         residual = air_heat_from_inlet_kwh - wall_loss_kwh - storage_change
-        pressure_drop = ergun_pressure_drop_pa(flow, spec)
+        mean_air_temperature_c = 0.5 * (inlet + air_temperature)
+        pressure_properties = _air_properties_for_spec(spec, mean_air_temperature_c)
+        pressure_drop = ergun_pressure_drop_pa(
+            flow, spec, air_temperature_c=mean_air_temperature_c
+        )
         if (
             spec.maximum_pressure_drop_pa is not None
             and pressure_drop > spec.maximum_pressure_drop_pa
@@ -466,7 +788,8 @@ def simulate_sand_bed(
                 f"{pressure_drop:.0f} Pa exceeds configured limit "
                 f"{spec.maximum_pressure_drop_pa:.0f} Pa."
             )
-        volumetric_flow_m3_s = flow / spec.air_density_kg_m3
+        fan_density = pressure_properties.density_kg_m3 if pressure_properties else spec.air_density_kg_m3
+        volumetric_flow_m3_s = flow / fan_density
         fan_power_kw = (
             pressure_drop * volumetric_flow_m3_s / spec.fan_efficiency / 1000.0
         )

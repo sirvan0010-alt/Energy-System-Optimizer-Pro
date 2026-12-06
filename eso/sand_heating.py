@@ -9,7 +9,51 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil, exp, isfinite, pi, sqrt
 
+from .air_properties import (
+    air_properties_at_temperature,
+    air_specific_enthalpy_j_kg,
+    air_temperature_from_specific_enthalpy_k,
+)
 from .sand_battery import SandBedSimulation, SandBedSpec, simulate_sand_bed
+
+
+def _node_energy_kwh(bed: SandBedSpec, temperature_c: float) -> float:
+    """Sensible energy of one equal-mass node relative to ambient (kWh_th)."""
+    mass = bed.sand_mass_kg / bed.node_count
+    curve = bed.heat_capacity_curve
+    if curve is not None:
+        delta_h = curve.specific_enthalpy_kj_kg(temperature_c) - curve.specific_enthalpy_kj_kg(bed.ambient_temperature_c)
+    else:
+        delta_h = bed.specific_heat_kj_kg_k * (temperature_c - bed.ambient_temperature_c)
+    return mass * delta_h / 3600.0
+
+def _node_temperature_after_energy(bed: SandBedSpec, temperature_c: float, energy_kwh: float) -> float:
+    """Invert node enthalpy after adding signed thermal energy (kWh_th)."""
+    mass = bed.sand_mass_kg / bed.node_count
+    curve = bed.heat_capacity_curve
+    if curve is None:
+        return temperature_c + energy_kwh * 3600.0 / (mass * bed.specific_heat_kj_kg_k)
+    target_h = curve.specific_enthalpy_kj_kg(temperature_c) + energy_kwh * 3600.0 / mass
+    return curve.temperature_from_specific_enthalpy_kj_kg(target_h)
+
+def _node_wall_cooling(bed: SandBedSpec, temperature_c: float, ua_w_k: float, duration_s: float) -> tuple[float, float]:
+    """Integrate wall cooling with local cp(T); report loss from enthalpy."""
+    if ua_w_k <= 0 or duration_s <= 0 or temperature_c == bed.ambient_temperature_c:
+        return temperature_c, 0.0
+    mass = bed.sand_mass_kg / bed.node_count
+    curve = bed.heat_capacity_curve
+    initial_energy = _node_energy_kwh(bed, temperature_c)
+    current = temperature_c
+    sub_dt = duration_s / 32.0
+    for _ in range(32):
+        midpoint = 0.5 * (current + bed.ambient_temperature_c)
+        cp = curve.specific_heat_kj_kg_k(midpoint) if curve is not None else bed.specific_heat_kj_kg_k
+        current = bed.ambient_temperature_c + (current - bed.ambient_temperature_c) * exp(-ua_w_k * sub_dt / (mass * cp * 1000.0))
+    loss = initial_energy - _node_energy_kwh(bed, current)
+    return current, max(0.0, loss)
+
+def _bed_energy_kwh(bed: SandBedSpec, temperatures: Sequence[float]) -> float:
+    return sum(_node_energy_kwh(bed, value) for value in temperatures)
 
 
 @dataclass(frozen=True)
@@ -219,6 +263,8 @@ def heat_air_electrically(
     *,
     air_specific_heat_j_kg_k: float = 1005.0,
     air_density_kg_m3: float = 1.20,
+    use_temperature_dependent_air_properties: bool = False,
+    air_pressure_pa: float = 101325.0,
 ) -> ElectricAirHeaterStep:
     """Calculate air temperature rise from an electric resistance air heater."""
     spec.validate()
@@ -254,17 +300,71 @@ def heat_air_electrically(
         min(requested_electrical_power_kw, spec.rated_electrical_power_kw)
         * spec.efficiency
     )
-    max_heat_kw = (
-        air_mass_flow_kg_s
-        * air_specific_heat_j_kg_k
-        * max(0.0, spec.maximum_outlet_air_temperature_c - inlet_air_temperature_c)
-        / 1000.0
-    )
-    delivered = min(available_heat_kw, max_heat_kw)
-    outlet = inlet_air_temperature_c + (
-        delivered * 1000.0 / (air_mass_flow_kg_s * air_specific_heat_j_kg_k)
-    )
-    volume_flow = air_mass_flow_kg_s / air_density_kg_m3
+    property_clamped = False
+    if use_temperature_dependent_air_properties:
+        if not isfinite(air_pressure_pa) or air_pressure_pa <= 0:
+            raise ValueError("air_pressure_pa must be finite and > 0")
+        inlet_temperature_k = inlet_air_temperature_c + 273.15
+        maximum_outlet_temperature_k = (
+            spec.maximum_outlet_air_temperature_c + 273.15
+        )
+        if maximum_outlet_temperature_k > 1200.0:
+            raise ValueError(
+                "Air property source ends at 1200 K; heater outlet limit is too high."
+            )
+        inlet_enthalpy = air_specific_enthalpy_j_kg(
+            inlet_temperature_k,
+            allow_low_temperature_extension=True,
+        )
+        maximum_outlet_enthalpy = air_specific_enthalpy_j_kg(
+            maximum_outlet_temperature_k,
+            allow_low_temperature_extension=True,
+        )
+        max_heat_kw = max(
+            0.0,
+            air_mass_flow_kg_s
+            * (maximum_outlet_enthalpy - inlet_enthalpy)
+            / 1000.0,
+        )
+        delivered = min(available_heat_kw, max_heat_kw)
+        outlet_enthalpy = (
+            inlet_enthalpy + delivered * 1000.0 / air_mass_flow_kg_s
+        )
+        outlet = (
+            air_temperature_from_specific_enthalpy_k(
+                outlet_enthalpy,
+                allow_low_temperature_extension=True,
+            ) - 273.15
+        )
+        mean_temperature_c = 0.5 * (inlet_air_temperature_c + outlet)
+        mean_properties = air_properties_at_temperature(
+            mean_temperature_c + 273.15,
+            pressure_pa=air_pressure_pa,
+            allow_temperature_clamp=True,
+        )
+        inlet_properties = air_properties_at_temperature(
+            inlet_temperature_k,
+            pressure_pa=air_pressure_pa,
+            allow_temperature_clamp=True,
+        )
+        property_clamped = (
+            mean_properties.source_temperature_clamped
+            or inlet_properties.source_temperature_clamped
+        )
+        air_density_used = mean_properties.density_kg_m3
+    else:
+        max_heat_kw = (
+            air_mass_flow_kg_s
+            * air_specific_heat_j_kg_k
+            * max(0.0, spec.maximum_outlet_air_temperature_c - inlet_air_temperature_c)
+            / 1000.0
+        )
+        delivered = min(available_heat_kw, max_heat_kw)
+        outlet = inlet_air_temperature_c + (
+            delivered * 1000.0 / (air_mass_flow_kg_s * air_specific_heat_j_kg_k)
+        )
+        air_density_used = air_density_kg_m3
+    volume_flow = air_mass_flow_kg_s / air_density_used
     fan_kw = spec.total_pressure_drop_pa * volume_flow / spec.fan_efficiency / 1000.0
     return ElectricAirHeaterStep(
         inlet_air_temperature_c=inlet_air_temperature_c,
@@ -275,6 +375,7 @@ def heat_air_electrically(
         unmet_heat_kw_th=max(0.0, requested_heat_kw - delivered),
         pressure_drop_pa=spec.total_pressure_drop_pa,
         fan_electric_power_kw=fan_kw,
+        status="AIR_PROPERTY_TABLE_CLAMPED" if property_clamped else "OK",
     )
 
 
@@ -285,6 +386,7 @@ class HeatedAirSandSimulation:
     total_heater_electricity_kwh: float
     total_auxiliary_fan_electricity_kwh: float
     total_fan_pressure_drop_pa: tuple[float, ...]
+    air_mass_flow_kg_s: tuple[float, ...]
 
 
 def simulate_electric_air_heated_sand_bed(
@@ -302,8 +404,15 @@ def simulate_electric_air_heated_sand_bed(
     if len(lengths) != 1:
         raise ValueError("Air temperature, mass flow and heater power series must match")
     heater_steps = tuple(
-        heat_air_electrically(t, m, p, heater, air_specific_heat_j_kg_k=bed.air_specific_heat_j_kg_k,
-                              air_density_kg_m3=bed.air_density_kg_m3)
+        heat_air_electrically(
+            t, m, p, heater,
+            air_specific_heat_j_kg_k=bed.air_specific_heat_j_kg_k,
+            air_density_kg_m3=bed.air_density_kg_m3,
+            use_temperature_dependent_air_properties=(
+                bed.use_temperature_dependent_air_properties
+            ),
+            air_pressure_pa=bed.air_pressure_pa,
+        )
         for t, m, p in zip(inlet_air_temperature_c, air_mass_flow_kg_s, heater_power_kw)
     )
     bed_result = simulate_sand_bed(
@@ -326,13 +435,33 @@ def simulate_electric_air_heated_sand_bed(
         total_auxiliary_fan_electricity_kwh=sum(
             (
                 pressure
-                * (flow / bed.air_density_kg_m3)
+                * (
+                    flow
+                    / (
+                        air_properties_at_temperature(
+                            (
+                                0.5 * (
+                                    float(inlet_air_temperature_c[index])
+                                    + bed_result.steps[index].air_outlet_temperature_c
+                                )
+                                + 273.15
+                            ),
+                            pressure_pa=bed.air_pressure_pa,
+                            allow_temperature_clamp=True,
+                        ).density_kg_m3
+                        if bed.use_temperature_dependent_air_properties
+                        else bed.air_density_kg_m3
+                    )
+                )
                 / heater.fan_efficiency
                 / 1000.0
             ) * timestep_hours
-            for pressure, flow in zip(total_pressure, air_mass_flow_kg_s)
+            for index, (pressure, flow) in enumerate(
+                zip(total_pressure, air_mass_flow_kg_s)
+            )
         ),
         total_fan_pressure_drop_pa=total_pressure,
+        air_mass_flow_kg_s=tuple(float(value) for value in air_mass_flow_kg_s),
     )
 
 
@@ -407,9 +536,6 @@ def simulate_protected_direct_heater_sand_bed(
     if not isfinite(timestep_hours) or timestep_hours <= 0:
         raise ValueError("timestep_hours must be finite and > 0")
 
-    node_capacity_kwh_k = (
-        bed.sand_mass_kg * bed.specific_heat_kj_kg_k / 3600.0 / bed.node_count
-    )
     wall_ua_per_node = bed.wall_u_value_w_m2_k * bed.external_area_m2 / bed.node_count
     dt_seconds = timestep_hours * 3600.0
     ua_heater = (
@@ -421,29 +547,39 @@ def simulate_protected_direct_heater_sand_bed(
     for index, requested_power in enumerate(requested_electrical_power_kw):
         if not isfinite(requested_power) or requested_power < 0:
             raise ValueError(f"requested_electrical_power_kw[{index}] must be finite and >= 0")
-        before = sum(
-            (temperature - bed.ambient_temperature_c) * node_capacity_kwh_k
-            for temperature in sand
-        )
+        before = _bed_energy_kwh(bed, sand)
         maximum_sand_temperature = max(sand)
         requested_heat_kw = requested_power * heater.efficiency
         available_heat_kw = (
             min(requested_power, heater.rated_electrical_power_kw) * heater.efficiency
         )
-        total_bed_capacity_j_k = (
-            bed.sand_mass_kg * bed.specific_heat_kj_kg_k * 1000.0
+        cp_for_transfer = (
+            bed.heat_capacity_curve.specific_heat_kj_kg_k(maximum_sand_temperature)
+            if bed.heat_capacity_curve is not None
+            else bed.specific_heat_kj_kg_k
+        )
+        total_bed_capacity_j_k = bed.sand_mass_kg * cp_for_transfer * 1000.0
+        maximum_allowed_temperature_c = min(
+            heater.maximum_sheath_temperature_c, bed.maximum_solid_temperature_c
         )
         sheath_temperature_headroom_k = max(
-            0.0, heater.maximum_sheath_temperature_c - maximum_sand_temperature
+            0.0, maximum_allowed_temperature_c - maximum_sand_temperature
         )
-        # Exact first-order transfer bound for a fixed maximum sheath
-        # temperature. Using the hottest node prevents the uniform-node
-        # approximation from driving any node above the sheath limit.
-        maximum_transfer_energy_kwh = (
+        # Local-capacitance transfer screening bound. The enthalpy headroom
+        # clamp below independently prevents any node exceeding its limit.
+        transfer_bound_kwh = (
             total_bed_capacity_j_k
             * sheath_temperature_headroom_k
             * (1.0 - exp(-ua_heater * dt_seconds / total_bed_capacity_j_k))
             / 3_600_000.0
+        )
+        enthalpy_headroom_kwh = sum(
+            _node_energy_kwh(bed, maximum_allowed_temperature_c)
+            - _node_energy_kwh(bed, temperature)
+            for temperature in sand
+        )
+        maximum_transfer_energy_kwh = min(
+            transfer_bound_kwh, max(0.0, enthalpy_headroom_kwh)
         )
         transfer_limit_kw = maximum_transfer_energy_kwh / timestep_hours
         delivered_heat_kw = min(available_heat_kw, transfer_limit_kw)
@@ -451,21 +587,13 @@ def simulate_protected_direct_heater_sand_bed(
         heat_per_node_kwh = delivered_heat_kw * timestep_hours / bed.node_count
         wall_loss_kwh = 0.0
         updated = []
-        wall_exponent = wall_ua_per_node * dt_seconds / (
-            node_capacity_kwh_k * 3_600_000.0
-        )
         for temperature in sand:
-            after_heating = temperature + heat_per_node_kwh / node_capacity_kwh_k
-            after_wall = bed.ambient_temperature_c + (
-                after_heating - bed.ambient_temperature_c
-            ) * exp(-wall_exponent)
-            wall_loss_kwh += (after_heating - after_wall) * node_capacity_kwh_k
+            after_heating = _node_temperature_after_energy(bed, temperature, heat_per_node_kwh)
+            after_wall, node_wall_loss = _node_wall_cooling(bed, after_heating, wall_ua_per_node, dt_seconds)
+            wall_loss_kwh += node_wall_loss
             updated.append(after_wall)
         sand = updated
-        stored_after = sum(
-            (temperature - bed.ambient_temperature_c) * node_capacity_kwh_k
-            for temperature in sand
-        )
+        stored_after = _bed_energy_kwh(bed, sand)
         residual = (
             delivered_heat_kw * timestep_hours
             - wall_loss_kwh
@@ -620,9 +748,6 @@ def simulate_embedded_tube_sand_bed(
     if len(flow_direction) != n or any(d not in (-1, 1) for d in flow_direction):
         raise ValueError("flow_direction must contain one +1 or -1 value per step")
 
-    node_capacity_kwh_k = (
-        bed.sand_mass_kg * bed.specific_heat_kj_kg_k / 3600.0 / bed.node_count
-    )
     tube_area_per_node = pi * tube.tube_outer_diameter_m * tube.total_tube_length_m / bed.node_count
     ua_per_node = tube.overall_heat_transfer_w_m2_k * tube_area_per_node
     dt_seconds = timestep_hours * 3600.0
@@ -638,14 +763,17 @@ def simulate_embedded_tube_sand_bed(
         fluid_out = float(inlet)
         heat_from_fluid_kwh = 0.0
         wall_loss_kwh = 0.0
-        before = sum(
-            (temp - bed.ambient_temperature_c) * node_capacity_kwh_k for temp in sand
-        )
+        before = _bed_energy_kwh(bed, sand)
         indices = range(bed.node_count) if direction == 1 else range(bed.node_count - 1, -1, -1)
         if flow > 0:
             capacity_rate = flow * tube.fluid_specific_heat_j_kg_k
             effectiveness = 1.0 - exp(-ua_per_node / capacity_rate)
-            node_capacity_j_k = node_capacity_kwh_k * 3_600_000.0
+            cp_for_stability = (
+                bed.heat_capacity_curve.specific_heat_kj_kg_k(max(sand))
+                if bed.heat_capacity_curve is not None
+                else bed.specific_heat_kj_kg_k
+            )
+            node_capacity_j_k = bed.sand_mass_kg / bed.node_count * cp_for_stability * 1000.0
             exchange_fraction = (
                 capacity_rate * effectiveness * dt_seconds / node_capacity_j_k
             )
@@ -670,18 +798,20 @@ def simulate_embedded_tube_sand_bed(
             for j in indices:
                 if flow > 0:
                     heat_w = capacity_rate * (fluid_out_substep - sand[j]) * effectiveness
-                    fluid_out_substep -= heat_w / capacity_rate
                     heat_kwh = heat_w * substep_seconds / 3_600_000.0
+                    if heat_kwh > 0:
+                        node_headroom_kwh = (
+                            _node_energy_kwh(bed, bed.maximum_solid_temperature_c)
+                            - _node_energy_kwh(bed, sand[j])
+                        )
+                        heat_kwh = min(heat_kwh, max(0.0, node_headroom_kwh))
+                        heat_w = heat_kwh * 3_600_000.0 / substep_seconds
+                    fluid_out_substep -= heat_w / capacity_rate
                 else:
                     heat_kwh = 0.0
-                after_exchange = sand[j] + heat_kwh / node_capacity_kwh_k
-                wall_exponent = wall_ua_per_node * substep_seconds / (
-                    node_capacity_kwh_k * 3_600_000.0
-                )
-                after_wall = bed.ambient_temperature_c + (
-                    after_exchange - bed.ambient_temperature_c
-                ) * exp(-wall_exponent)
-                wall_loss_kwh += (after_exchange - after_wall) * node_capacity_kwh_k
+                after_exchange = _node_temperature_after_energy(bed, sand[j], heat_kwh)
+                after_wall, node_wall_loss = _node_wall_cooling(bed, after_exchange, wall_ua_per_node, substep_seconds)
+                wall_loss_kwh += node_wall_loss
                 updated[j] = after_wall
             sand = updated
             if flow > 0:
@@ -697,9 +827,7 @@ def simulate_embedded_tube_sand_bed(
                 heat_from_fluid_kwh * 3_600_000.0
                 / (flow * tube.fluid_specific_heat_j_kg_k * dt_seconds)
             )
-        after = sum(
-            (temp - bed.ambient_temperature_c) * node_capacity_kwh_k for temp in sand
-        )
+        after = _bed_energy_kwh(bed, sand)
         residual = heat_from_fluid_kwh - wall_loss_kwh - (after - before)
         pressure, auxiliary = _tube_pressure_drop_pa(flow, tube)
         rows.append(TubeExchangeStep(

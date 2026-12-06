@@ -105,6 +105,7 @@ class DispatchInput:
     timestamps: Sequence[datetime]
     electric_demand_kw: Sequence[float]
     pv_available_kw: Sequence[float]
+    wind_available_kw: Sequence[float] | None = None
     grid_import_limit_kw: float
     grid_import_price_per_kwh: Sequence[float]
     heat_demand_kw: Sequence[float] | None = None
@@ -131,6 +132,10 @@ class DispatchInput:
 
         electric = _series("electric_demand_kw", self.electric_demand_kw, n)
         pv = _series("pv_available_kw", self.pv_available_kw, n)
+        wind = (
+            _series("wind_available_kw", self.wind_available_kw, n)
+            if self.wind_available_kw is not None else np.zeros(n, dtype=float)
+        )
         price = _series("grid_import_price_per_kwh", self.grid_import_price_per_kwh, n)
         if self.heat_demand_kw is None and self.heat_pump_cop is not None:
             raise ValueError("heat_pump_cop cannot be supplied without heat_demand_kw")
@@ -165,6 +170,7 @@ class DispatchInput:
             "timestamps": timestamps,
             "electric": electric,
             "pv": pv,
+            "wind": wind,
             "price": price,
             "heat": heat,
             "cop": cop,
@@ -180,6 +186,7 @@ class DispatchInput:
 class DispatchResult:
     timestamps: pd.DatetimeIndex
     pv_used_kw: np.ndarray
+    wind_used_kw: np.ndarray
     grid_import_kw: np.ndarray
     electric_demand_kw: np.ndarray
     heat_pump_electric_kw: np.ndarray
@@ -268,6 +275,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     timestamps = data["timestamps"]
     electric = data["electric"]
     pv_available = data["pv"]
+    wind_available = data["wind"]
     price = data["price"]
     heat = data["heat"]
     cop = data["cop"]
@@ -343,7 +351,17 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 nominal_capacity=electric_capacity_kw, fix=electric_profile
             )},
         )
-        nodes.extend((pv, grid, electric_load))
+        wind_capacity_kw = max(float(np.max(wind_available)), 1e-12)
+        wind_profile = wind_available / wind_capacity_kw
+        wind_source = solph.components.Source(
+            label="wind",
+            outputs={electricity_bus: solph.Flow(
+                nominal_capacity=wind_capacity_kw,
+                maximum=wind_profile,
+                variable_costs=0.0,
+            )},
+        )
+        nodes.extend((pv, wind_source, grid, electric_load))
         heat_bus = None
         hp = None
         heat_load = None
@@ -533,6 +551,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             return np.maximum(values, 0.0)
 
         pv_used = flow("pv", "electricity")
+        wind_used = flow("wind", "electricity")
         grid_import = flow("grid", "electricity")
         electric_load_result = flow("electricity", "electric_load")
         hp_electric = np.zeros(n, dtype=float)
@@ -659,7 +678,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         heater_power, heater_heat, dc_pv_used,
     ) = final
     electric_residual = (
-        pv_used + grid_import
+        pv_used + wind_used + grid_import
         + (battery_discharge_kw if battery_discharge_kw is not None else 0.0)
         - electric_load_result - hp_electric
         - (battery_charge_kw if battery_charge_kw is not None else 0.0)
@@ -745,6 +764,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     return DispatchResult(
         timestamps=timestamps,
         pv_used_kw=pv_used,
+        wind_used_kw=wind_used,
         grid_import_kw=grid_import,
         electric_demand_kw=electric_load_result,
         heat_pump_electric_kw=hp_electric,

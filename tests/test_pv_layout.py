@@ -1,9 +1,11 @@
 import pytest
 
 from eso.pv_layout import (
+    PVArrayLayoutResult,
     PVModuleGeometry,
     PVPlane,
     compare_pv_module_layouts,
+    layout_pv_array,
     layout_pv_modules,
 )
 
@@ -72,4 +74,44 @@ def test_layout_rejects_impossible_module_stc_efficiency():
         layout_pv_modules(
             PVModuleGeometry("Impossible", 1.0, 1.0, 1100, "test fixture"),
             PVPlane(10, 6),
+        )
+
+
+def test_layout_combines_multiple_roof_planes_with_distinct_orientation():
+    module = PVModuleGeometry(
+        "450 W module", 1.1, 1.8, 450, "datasheet fixture"
+    )
+    planes = (
+        PVPlane(
+            10, 4, edge_setback_m=0.2, plane_id="south",
+            surface_tilt_deg=30, surface_azimuth_deg=180,
+        ),
+        PVPlane(
+            8, 3, edge_setback_m=0.2, plane_id="east",
+            surface_tilt_deg=25, surface_azimuth_deg=90,
+        ),
+    )
+    result = layout_pv_array(module, planes)
+    assert isinstance(result, PVArrayLayoutResult)
+    assert result.total_module_count == sum(
+        item.module_count for item in result.plane_layouts
+    )
+    assert result.total_installed_dc_kwp == pytest.approx(
+        result.total_module_count * 0.45
+    )
+    assert {item.plane_id for item in result.plane_layouts} == {"south", "east"}
+    assert {item.surface_azimuth_deg for item in result.plane_layouts} == {90, 180}
+
+
+def test_multi_plane_layout_rejects_duplicate_ids_and_invalid_roof_orientation():
+    module = PVModuleGeometry("450 W module", 1.1, 1.8, 450, "datasheet")
+    with pytest.raises(ValueError, match="unique"):
+        layout_pv_array(
+            module,
+            (PVPlane(5, 5), PVPlane(6, 6)),
+        )
+    with pytest.raises(ValueError, match="tilt"):
+        layout_pv_array(
+            module,
+            (PVPlane(5, 5, plane_id="roof", surface_tilt_deg=95),),
         )

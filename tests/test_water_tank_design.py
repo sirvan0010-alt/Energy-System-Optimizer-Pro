@@ -4,6 +4,7 @@ from eso.thermal_insulation import CylindricalInsulationLayer
 from eso.water_tank_design import (
     WaterTankInsulationDesign,
     calculate_water_tank_insulation_loss,
+    estimate_water_tank_cooldown,
 )
 
 
@@ -57,3 +58,14 @@ def test_tank_insulation_rejects_missing_layers_and_invalid_temperature():
                 (CylindricalInsulationLayer("wool", 0.1, 0.04),),
             )
         )
+
+
+def test_thicker_insulation_increases_estimated_cooldown_time():
+    thin = estimate_water_tank_cooldown(
+        _design(0.05), initial_temperature_c=75, minimum_temperature_c=45
+    )
+    thick = estimate_water_tank_cooldown(
+        _design(0.15), initial_temperature_c=75, minimum_temperature_c=45
+    )
+    assert thick.hours_to_minimum_temperature > thin.hours_to_minimum_temperature
+    assert thick.thermal_time_constant_hours > thin.thermal_time_constant_hours

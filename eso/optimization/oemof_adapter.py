@@ -1,9 +1,9 @@
-"""Production-facing oemof dispatch adapter (first electrical/heat-pump slice).
+"""Production-facing oemof dispatch adapter.
 
-The adapter deliberately optimizes only the explicitly represented carriers.
-Thermal stores, batteries, export, building dynamics and sand-bed physics are
-not silently approximated here; they will be added through explicit contracts.
-All power inputs are kW, prices are currency/kWh, and intervals are hourly.
+The adapter optimizes only explicitly represented carriers. Electrical battery
+dispatch is coupled iteratively to ESO's temperature-aware empirical lifecycle
+model; ESO remains the physical replay authority. All power inputs are kW,
+interval energies are kWh, prices are currency/kWh, and intervals are hourly.
 """
 from __future__ import annotations
 
@@ -14,6 +14,15 @@ from math import isfinite
 
 import numpy as np
 import pandas as pd
+
+from eso.battery_lifecycle import (
+    BatteryAgeingSpec,
+    BatteryLifecycleSimulation,
+    BatteryPowerDeratingCurve,
+    BatteryThermalSpec,
+    simulate_battery_lifecycle,
+)
+from eso.storage import BatterySpec
 
 
 def _series(
@@ -30,6 +39,59 @@ def _series(
 
 
 @dataclass(frozen=True)
+class BatteryOptimizationSpec:
+    """Explicit product/model inputs required to optimize an electrical battery.
+
+    No chemistry-wide defaults are inferred. Thermal, ageing and power-curve
+    coefficients must be supplied from a product source, measurement, literature
+    or clearly labelled screening assumptions.
+    """
+
+    battery: BatterySpec
+    thermal: BatteryThermalSpec
+    ageing: BatteryAgeingSpec
+    power_derating_curve: BatteryPowerDeratingCurve
+    ambient_temperature_c: Sequence[float]
+    initial_temperature_c: float
+    wear_cost_per_kwh_dc: float
+    max_iterations: int = 12
+    convergence_tolerance_kwh: float = 1e-5
+
+    def validate(self, n: int) -> dict[str, object]:
+        self.battery.validate()
+        self.thermal.validate()
+        self.ageing.validate()
+        self.power_derating_curve.validate()
+        ambient = _series(
+            "battery ambient_temperature_c", self.ambient_temperature_c, n,
+            nonnegative=False,
+        )
+        if np.any(ambient <= -273.15):
+            raise ValueError("battery ambient_temperature_c must be above absolute zero")
+        if not isfinite(self.initial_temperature_c) or self.initial_temperature_c <= -273.15:
+            raise ValueError("battery initial_temperature_c must be above absolute zero")
+        if not isfinite(self.wear_cost_per_kwh_dc) or self.wear_cost_per_kwh_dc < 0:
+            raise ValueError("wear_cost_per_kwh_dc must be finite and >= 0")
+        if self.battery.max_charge_kw == 0 and self.battery.max_discharge_kw == 0:
+            raise ValueError("Battery must have non-zero charge or discharge power")
+        if (
+            not isinstance(self.max_iterations, int)
+            or isinstance(self.max_iterations, bool)
+            or not 1 <= self.max_iterations <= 50
+        ):
+            raise ValueError("max_iterations must be an integer in [1, 50]")
+        if (
+            not isfinite(self.convergence_tolerance_kwh)
+            or self.convergence_tolerance_kwh <= 0
+        ):
+            raise ValueError("convergence_tolerance_kwh must be finite and > 0")
+        return {
+            "ambient": ambient,
+            "initial_temperature": float(self.initial_temperature_c),
+        }
+
+
+@dataclass(frozen=True)
 class DispatchInput:
     """Validated hourly dispatch boundary; no implicit unit conversions."""
 
@@ -40,6 +102,7 @@ class DispatchInput:
     grid_import_price_per_kwh: Sequence[float]
     heat_demand_kw: Sequence[float] | None = None
     heat_pump_cop: Sequence[float] | None = None
+    battery: BatteryOptimizationSpec | None = None
 
     def normalized(self) -> dict[str, object]:
         timestamps = pd.DatetimeIndex(self.timestamps)
@@ -67,9 +130,14 @@ class DispatchInput:
         cop = None
         if self.heat_demand_kw is not None:
             heat = _series("heat_demand_kw", self.heat_demand_kw, n)
-            cop = _series("heat_pump_cop", self.heat_pump_cop if self.heat_pump_cop is not None else (), n)
+            cop = _series(
+                "heat_pump_cop",
+                self.heat_pump_cop if self.heat_pump_cop is not None else (),
+                n,
+            )
             if np.any(cop <= 1.0):
                 raise ValueError("heat_pump_cop must be > 1 for this heat-pump model")
+        battery = self.battery.validate(n) if self.battery is not None else None
         return {
             "timestamps": timestamps,
             "electric": electric,
@@ -78,6 +146,7 @@ class DispatchInput:
             "heat": heat,
             "cop": cop,
             "grid_limit": float(self.grid_import_limit_kw),
+            "battery": battery,
         }
 
 
@@ -92,14 +161,71 @@ class DispatchResult:
     objective_cost: float
     max_electric_balance_residual_kw: float
     max_heat_balance_residual_kw: float
+    battery_charge_kw: np.ndarray | None = None
+    battery_discharge_kw: np.ndarray | None = None
+    battery_soc: np.ndarray | None = None
+    battery_stored_energy_kwh: np.ndarray | None = None
+    battery_available_capacity_kwh: np.ndarray | None = None
+    battery_state_of_health: np.ndarray | None = None
+    battery_temperature_c: np.ndarray | None = None
+    battery_power_derating_fraction: np.ndarray | None = None
+    battery_capacity_fade_kwh: np.ndarray | None = None
+    battery_conversion_loss_kwh: np.ndarray | None = None
+    battery_efc_increment: np.ndarray | None = None
+    battery_max_abs_energy_balance_residual_kwh: float = 0.0
+    battery_max_abs_thermal_balance_residual_kwh: float = 0.0
+    battery_optimization_iterations: int = 0
+
+
+def _lifecycle_replay(
+    charge_kw: np.ndarray,
+    discharge_kw: np.ndarray,
+    battery_spec: BatteryOptimizationSpec,
+    ambient: np.ndarray,
+    initial_temperature: float,
+) -> BatteryLifecycleSimulation:
+    return simulate_battery_lifecycle(
+        charge_kw,
+        discharge_kw,
+        ambient,
+        battery_spec.battery,
+        battery_spec.thermal,
+        battery_spec.ageing,
+        battery_spec.power_derating_curve,
+        initial_temperature_c=initial_temperature,
+        timestep_hours=1.0,
+    )
+
+
+def _conservative_derating(
+    replay: BatteryLifecycleSimulation,
+    battery_spec: BatteryOptimizationSpec,
+) -> np.ndarray:
+    values = []
+    for step in replay.steps:
+        next_fraction = battery_spec.power_derating_curve.fraction_at(step.temperature_c)
+        if (
+            step.temperature_c < battery_spec.thermal.minimum_operating_temperature_c
+            or step.temperature_c > battery_spec.thermal.maximum_operating_temperature_c
+            or next_fraction is None
+        ):
+            values.append(0.0)
+        else:
+            # Use the lower of the start- and end-of-interval limits. This
+            # prevents an interval from heating past a limit before the next
+            # hourly controller update.
+            values.append(min(step.power_derating_fraction, next_fraction))
+    return np.asarray(values, dtype=float)
 
 
 def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") -> DispatchResult:
-    """Solve least-cost PV/grid dispatch with optional variable-COP heat pump.
+    """Solve annual least-cost dispatch and physically replay an optional battery.
 
-    PV is treated as must-take up to its available power. Grid export and
-    curtailment penalties are not represented in this first adapter version.
-    A later extension must add them explicitly rather than infer them.
+    The battery LP uses a custom energy-state equation so capacity fade is
+    applied after interval charge/discharge, matching ESO's lifecycle model.
+    Temperature derating and cycle/calendar fade are updated by successive
+    physical replays. A result is returned only after the final schedule is
+    feasible in the lifecycle model and the coupled iteration has converged.
     """
     data = inputs.normalized()
     timestamps = data["timestamps"]
@@ -109,86 +235,305 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     heat = data["heat"]
     cop = data["cop"]
     n = len(timestamps)
+    battery_spec = inputs.battery
+    battery_data = data["battery"]
 
     # Keep the optional solver dependency out of the normal application import path.
     from oemof import solph
+    import pyomo.environ as po
 
-    electricity_bus = solph.Bus(label="electricity")
-    nodes = [electricity_bus]
-    pv_capacity_kw = max(float(np.max(pv_available)), 1e-12)
-    pv_profile = pv_available / pv_capacity_kw
-    pv = solph.components.Source(
-        label="pv",
-        outputs={electricity_bus: solph.Flow(
-            nominal_capacity=pv_capacity_kw,
-            maximum=pv_profile,
-            variable_costs=0.0,
-        )},
+    derating = None
+    available_capacity = None
+    fade_fraction = None
+    if battery_spec is not None and battery_data is not None:
+        ambient = battery_data["ambient"]
+        initial_temperature = battery_data["initial_temperature"]
+        baseline = _lifecycle_replay(
+            np.zeros(n), np.zeros(n), battery_spec, ambient, initial_temperature
+        )
+        derating = _conservative_derating(baseline, battery_spec)
+        available_capacity = np.asarray(
+            [step.available_capacity_kwh for step in baseline.steps], dtype=float
+        )
+        fade_fraction = np.asarray(
+            [
+                step.capacity_fade_kwh
+                / (step.available_capacity_kwh + step.capacity_fade_kwh)
+                if step.capacity_fade_kwh > 0 else 0.0
+                for step in baseline.steps
+            ],
+            dtype=float,
+        )
+
+    final = None
+    final_replay = None
+    iterations = 0
+    max_iterations = battery_spec.max_iterations if battery_spec is not None else 1
+    tolerance = (
+        battery_spec.convergence_tolerance_kwh if battery_spec is not None else 1e-7
     )
-    grid = solph.components.Source(
-        label="grid",
-        outputs={electricity_bus: solph.Flow(
-            nominal_capacity=float(data["grid_limit"]),
-            variable_costs=price,
-        )},
-    )
-    electric_capacity_kw = max(float(np.max(electric)), 1e-12)
-    electric_profile = electric / electric_capacity_kw
-    electric_load = solph.components.Sink(
-        label="electric_load",
-        inputs={
-            electricity_bus: solph.Flow(
+
+    for iteration in range(1, max_iterations + 1):
+        electricity_bus = solph.Bus(label="electricity")
+        nodes = [electricity_bus]
+        pv_capacity_kw = max(float(np.max(pv_available)), 1e-12)
+        pv_profile = pv_available / pv_capacity_kw
+        pv = solph.components.Source(
+            label="pv",
+            outputs={electricity_bus: solph.Flow(
+                nominal_capacity=pv_capacity_kw,
+                maximum=pv_profile,
+                variable_costs=0.0,
+            )},
+        )
+        grid = solph.components.Source(
+            label="grid",
+            outputs={electricity_bus: solph.Flow(
+                nominal_capacity=float(data["grid_limit"]),
+                variable_costs=price,
+            )},
+        )
+        electric_capacity_kw = max(float(np.max(electric)), 1e-12)
+        electric_profile = electric / electric_capacity_kw
+        electric_load = solph.components.Sink(
+            label="electric_load",
+            inputs={electricity_bus: solph.Flow(
                 nominal_capacity=electric_capacity_kw, fix=electric_profile
+            )},
+        )
+        nodes.extend((pv, grid, electric_load))
+        heat_bus = None
+        hp = None
+        heat_load = None
+        if heat is not None and cop is not None:
+            heat_bus = solph.Bus(label="heat")
+            hp = solph.components.Converter(
+                label="heat_pump",
+                inputs={electricity_bus: solph.Flow()},
+                outputs={heat_bus: solph.Flow()},
+                conversion_factors={heat_bus: cop},
             )
-        },
+            heat_capacity_kw = max(float(np.max(heat)), 1e-12)
+            heat_profile = heat / heat_capacity_kw
+            heat_load = solph.components.Sink(
+                label="heat_load",
+                inputs={heat_bus: solph.Flow(
+                    nominal_capacity=heat_capacity_kw, fix=heat_profile
+                )},
+            )
+            nodes.extend((heat_bus, hp, heat_load))
+
+        battery_charge = None
+        battery_discharge = None
+        if battery_spec is not None:
+            charge_rating = max(battery_spec.battery.max_charge_kw, 1e-12)
+            discharge_rating = max(battery_spec.battery.max_discharge_kw, 1e-12)
+            charge_cost = (
+                battery_spec.wear_cost_per_kwh_dc
+                * battery_spec.battery.charge_efficiency
+            )
+            discharge_cost = (
+                battery_spec.wear_cost_per_kwh_dc
+                / battery_spec.battery.discharge_efficiency
+            )
+            battery_charge = solph.components.Sink(
+                label="battery_charge",
+                inputs={electricity_bus: solph.Flow(
+                    nominal_capacity=charge_rating,
+                    maximum=derating,
+                    variable_costs=charge_cost,
+                )},
+            )
+            battery_discharge = solph.components.Source(
+                label="battery_discharge",
+                outputs={electricity_bus: solph.Flow(
+                    nominal_capacity=discharge_rating,
+                    maximum=derating,
+                    variable_costs=discharge_cost,
+                )},
+            )
+            nodes.extend((battery_charge, battery_discharge))
+
+        energy_system = solph.EnergySystem(
+            timeindex=timestamps, infer_last_interval=False
+        )
+        energy_system.add(*nodes)
+        model = solph.Model(energy_system)
+
+        if battery_spec is not None:
+            battery = battery_spec.battery
+            model.BatteryStoredEnergy = po.Var(
+                model.TIMESTEPS, domain=po.NonNegativeReals
+            )
+            model.BatteryChargeMode = po.Var(
+                model.TIMESTEPS, domain=po.Binary
+            )
+
+            def storage_balance_rule(m, t):
+                previous = (
+                    battery.capacity_kwh * battery.initial_soc
+                    if t == 0 else m.BatteryStoredEnergy[t - 1]
+                )
+                charge_flow = m.flow[(electricity_bus, battery_charge), t]
+                discharge_flow = m.flow[(battery_discharge, electricity_bus), t]
+                post_dispatch = (
+                    previous
+                    + charge_flow * battery.charge_efficiency
+                    - discharge_flow / battery.discharge_efficiency
+                )
+                return m.BatteryStoredEnergy[t] == (
+                    post_dispatch * (1.0 - float(fade_fraction[t]))
+                )
+
+            model.BatteryStoredEnergyBalance = po.Constraint(
+                model.TIMESTEPS, rule=storage_balance_rule
+            )
+            model.BatteryMinimumEnergy = po.Constraint(
+                model.TIMESTEPS,
+                rule=lambda m, t: m.BatteryStoredEnergy[t]
+                >= battery.min_soc * float(available_capacity[t]),
+            )
+            model.BatteryMaximumEnergy = po.Constraint(
+                model.TIMESTEPS,
+                rule=lambda m, t: m.BatteryStoredEnergy[t]
+                <= battery.max_soc * float(available_capacity[t]),
+            )
+            model.BatteryChargeDischargeExclusion = po.Constraint(
+                model.TIMESTEPS,
+                rule=lambda m, t: (
+                    m.flow[(electricity_bus, battery_charge), t]
+                    <= charge_rating * float(derating[t]) * m.BatteryChargeMode[t]
+                ),
+            )
+            model.BatteryDischargeExclusion = po.Constraint(
+                model.TIMESTEPS,
+                rule=lambda m, t: (
+                    m.flow[(battery_discharge, electricity_bus), t]
+                    <= discharge_rating * float(derating[t])
+                    * (1 - m.BatteryChargeMode[t])
+                ),
+            )
+
+        results = model.solve(solver=solver)
+        flows = results["flow"]
+
+        def flow(source, target) -> np.ndarray:
+            values = flows[(source, target)].to_numpy(dtype=float)
+            if values.shape != (n,) or not np.isfinite(values).all():
+                raise RuntimeError(f"Invalid optimized flow {source} -> {target}")
+            return values
+
+        pv_used = flow("pv", "electricity")
+        grid_import = flow("grid", "electricity")
+        electric_load_result = flow("electricity", "electric_load")
+        hp_electric = np.zeros(n, dtype=float)
+        heat_delivered = np.zeros(n, dtype=float)
+        if hp is not None and heat_load is not None:
+            hp_electric = flow("electricity", "heat_pump")
+            heat_delivered = flow("heat_pump", "heat")
+            heat_load_result = flow("heat", "heat_load")
+            heat_residual = heat_delivered - heat_load_result
+            max_heat_residual = float(np.max(np.abs(heat_residual)))
+        else:
+            max_heat_residual = 0.0
+
+        battery_charge_kw = None
+        battery_discharge_kw = None
+        battery_soc = None
+        battery_stored = None
+        replay = None
+        battery_energy_residual = 0.0
+        battery_thermal_residual = 0.0
+        if battery_spec is not None:
+            battery_charge_kw = flow("electricity", "battery_charge")
+            battery_discharge_kw = flow("battery_discharge", "electricity")
+            battery_soc = np.asarray(
+                [po.value(model.BatteryStoredEnergy[t]) for t in model.TIMESTEPS],
+                dtype=float,
+            )
+            replay = _lifecycle_replay(
+                battery_charge_kw,
+                battery_discharge_kw,
+                battery_spec,
+                battery_data["ambient"],
+                battery_data["initial_temperature"],
+            )
+            accepted_charge = np.asarray(
+                [step.charge_ac_kwh for step in replay.steps], dtype=float
+            )
+            accepted_discharge = np.asarray(
+                [step.discharge_ac_kwh for step in replay.steps], dtype=float
+            )
+            requested_error = max(
+                float(np.max(np.abs(battery_charge_kw - accepted_charge))),
+                float(np.max(np.abs(battery_discharge_kw - accepted_discharge))),
+            )
+            replay_stored = np.asarray(
+                [step.stored_energy_kwh for step in replay.steps], dtype=float
+            )
+            state_error = float(np.max(np.abs(battery_soc - replay_stored)))
+            next_derating = _conservative_derating(replay, battery_spec)
+            next_capacity = np.asarray(
+                [step.available_capacity_kwh for step in replay.steps], dtype=float
+            )
+            next_fade = np.asarray(
+                [
+                    step.capacity_fade_kwh
+                    / (step.available_capacity_kwh + step.capacity_fade_kwh)
+                    if step.capacity_fade_kwh > 0 else 0.0
+                    for step in replay.steps
+                ],
+                dtype=float,
+            )
+            profile_error = max(
+                float(np.max(np.abs(next_derating - derating))),
+                float(np.max(np.abs(next_capacity - available_capacity))),
+                float(np.max(np.abs(next_fade - fade_fraction)))
+                * battery.capacity_kwh,
+            )
+            battery_energy_residual = replay.max_abs_energy_balance_residual_kwh
+            battery_thermal_residual = replay.max_abs_thermal_balance_residual_kwh
+            if (
+                requested_error <= tolerance
+                and state_error <= tolerance
+                and profile_error <= tolerance
+            ):
+                final = (
+                    pv_used, grid_import, electric_load_result, hp_electric,
+                    heat_delivered, max_heat_residual, battery_charge_kw,
+                    battery_discharge_kw, battery_soc,
+                )
+                final_replay = replay
+                iterations = iteration
+                break
+
+            # Successive LP/lifecycle coupling. Conservative envelopes prevent
+            # the next LP from relying on a higher power or capacity than the
+            # most recent physical replay demonstrated.
+            derating = np.minimum(derating, next_derating)
+            available_capacity = np.minimum(available_capacity, next_capacity)
+            fade_fraction = np.maximum(fade_fraction, next_fade)
+            iterations = iteration
+        else:
+            raise RuntimeError(
+                "Battery dispatch did not converge with the physical lifecycle "
+                f"model after {max_iterations} iterations"
+            )
+
+    if final is None:
+        raise RuntimeError("Dispatch optimization did not produce a feasible solution")
+
+    (
+        pv_used, grid_import, electric_load_result, hp_electric,
+        heat_delivered, max_heat_residual, battery_charge_kw,
+        battery_discharge_kw, battery_soc,
+    ) = final
+    electric_residual = (
+        pv_used + grid_import
+        + (battery_discharge_kw if battery_discharge_kw is not None else 0.0)
+        - electric_load_result - hp_electric
+        - (battery_charge_kw if battery_charge_kw is not None else 0.0)
     )
-    nodes.extend((pv, grid, electric_load))
-    heat_bus = None
-    hp = None
-    heat_load = None
-    if heat is not None and cop is not None:
-        heat_bus = solph.Bus(label="heat")
-        hp = solph.components.Converter(
-            label="heat_pump",
-            inputs={electricity_bus: solph.Flow()},
-            outputs={heat_bus: solph.Flow()},
-            conversion_factors={heat_bus: cop},
-        )
-        heat_capacity_kw = max(float(np.max(heat)), 1e-12)
-        heat_profile = heat / heat_capacity_kw
-        heat_load = solph.components.Sink(
-            label="heat_load",
-            inputs={heat_bus: solph.Flow(nominal_capacity=heat_capacity_kw, fix=heat_profile)},
-        )
-        nodes.extend((heat_bus, hp, heat_load))
-
-    energy_system = solph.EnergySystem(timeindex=timestamps, infer_last_interval=False)
-    energy_system.add(*nodes)
-    model = solph.Model(energy_system)
-    results = model.solve(solver=solver)
-    flows = results["flow"]
-
-    def flow(source: str, target: str) -> np.ndarray:
-        values = flows[(source, target)].to_numpy(dtype=float)
-        if values.shape != (n,) or not np.isfinite(values).all():
-            raise RuntimeError(f"Invalid optimized flow {source} -> {target}")
-        return values
-
-    pv_used = flow("pv", "electricity")
-    grid_import = flow("grid", "electricity")
-    electric_load_result = flow("electricity", "electric_load")
-    hp_electric = np.zeros(n, dtype=float)
-    heat_delivered = np.zeros(n, dtype=float)
-    if hp is not None and heat_load is not None:
-        hp_electric = flow("electricity", "heat_pump")
-        heat_delivered = flow("heat_pump", "heat")
-        heat_load_result = flow("heat", "heat_load")
-        heat_residual = heat_delivered - heat_load_result
-        max_heat_residual = float(np.max(np.abs(heat_residual)))
-    else:
-        max_heat_residual = 0.0
-
-    electric_residual = pv_used + grid_import - electric_load_result - hp_electric
     max_electric_residual = float(np.max(np.abs(electric_residual)))
     if max_electric_residual > 1e-7 or max_heat_residual > 1e-7:
         raise RuntimeError("Optimized dispatch violates an energy-bus balance")
@@ -198,6 +543,56 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     objective = float(results.solver.objective)
     if not isfinite(objective):
         raise RuntimeError("Solver returned a non-finite objective")
+
+    if final_replay is None:
+        battery_result = {}
+    else:
+        battery_result = {
+            "battery_charge_kw": np.asarray(
+                [step.charge_ac_kwh for step in final_replay.steps], dtype=float
+            ),
+            "battery_discharge_kw": np.asarray(
+                [step.discharge_ac_kwh for step in final_replay.steps], dtype=float
+            ),
+            "battery_soc": np.asarray(
+                [step.soc for step in final_replay.steps], dtype=float
+            ),
+            "battery_stored_energy_kwh": np.asarray(
+                [step.stored_energy_kwh for step in final_replay.steps], dtype=float
+            ),
+            "battery_available_capacity_kwh": np.asarray(
+                [step.available_capacity_kwh for step in final_replay.steps], dtype=float
+            ),
+            "battery_state_of_health": np.asarray(
+                [
+                    step.available_capacity_kwh / battery_spec.battery.capacity_kwh
+                    for step in final_replay.steps
+                ],
+                dtype=float,
+            ),
+            "battery_temperature_c": np.asarray(
+                [step.temperature_c for step in final_replay.steps], dtype=float
+            ),
+            "battery_power_derating_fraction": np.asarray(
+                [step.power_derating_fraction for step in final_replay.steps],
+                dtype=float,
+            ),
+            "battery_capacity_fade_kwh": np.asarray(
+                [step.capacity_fade_kwh for step in final_replay.steps], dtype=float
+            ),
+            "battery_conversion_loss_kwh": np.asarray(
+                [step.conversion_loss_kwh for step in final_replay.steps], dtype=float
+            ),
+            "battery_efc_increment": np.asarray(
+                [step.equivalent_full_cycles_increment for step in final_replay.steps],
+                dtype=float,
+            ),
+            "battery_max_abs_energy_balance_residual_kwh":
+                final_replay.max_abs_energy_balance_residual_kwh,
+            "battery_max_abs_thermal_balance_residual_kwh":
+                final_replay.max_abs_thermal_balance_residual_kwh,
+            "battery_optimization_iterations": iterations,
+        }
     return DispatchResult(
         timestamps=timestamps,
         pv_used_kw=pv_used,
@@ -208,4 +603,5 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         objective_cost=objective,
         max_electric_balance_residual_kw=max_electric_residual,
         max_heat_balance_residual_kw=max_heat_residual,
+        **battery_result,
     )

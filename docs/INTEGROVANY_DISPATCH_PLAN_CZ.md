@@ -1,6 +1,6 @@
 # Integrovaný dispatch domácnosti – realizační plán
 
-**Stav k 6. 12. 2026:** bod 1 hlavního plánu není dokončen. Existuje oemof/HiGHS adaptér pro elektrickou spotřebu, FVE AC, síťový import, volitelné TČ s explicitní hodinovou COP, elektrickou baterii s fyzikálním lifecycle replay, víceuzlovou vodní nádrž s fyzikálním replay a AC/DC topná tělesa. V této etapě byla doplněna samostatná větrná výrobní větev. Písková akumulace, EV, export, model budovy a úplný tarifní model zatím nejsou součástí optimalizovaného dispatch.
+**Stav k 6. 12. 2026:** bod 1 hlavního plánu stále není dokončen, ale elektrická sběrnice je rozšířena. Adaptér nyní zahrnuje FVE AC, větrný zdroj, import/export s výhradním směrem toku v každém intervalu, curtailment, volitelnou elektrickou baterii s fyzikálním replay, jednosměrné nabíjení jednoho EV s dostupností a požadavky SOC při odjezdu, sdílenou FVE DC sběrnici pro DC spirálu a volitelný DC/AC střídač, víceuzlovou vodní nádrž a AC/DC topná tělesa. Stále chybí optimalizační integrace pískové baterie, plné mapy TČ, dynamický model budovy, úplný tarifní engine a energeticky konzervativní PAVA v LP/MILP. CI pro poslední změny musí být znovu ověřeno.
 
 ## 1. Cíl
 
@@ -11,7 +11,7 @@ Elektrická a tepelná energie se nikdy nesčítají přímo. Převod je možný
 ## 2. Cílová topologie
 
 ### AC elektrická sběrnice
-Zdroje: výstup střídače FVE, větrná elektrárna, import ze sítě, vybíjení baterie.
+Zdroje: FVE AC nebo výstup DC/AC střídače ze sdílené FVE DC sběrnice, větrná elektrárna, import ze sítě, vybíjení baterie.
 Odběry: základní spotřeba domu, TČ, AC spirály, nabíjení baterie, EV a pomocná zařízení.
 Export je samostatný tok ze sběrnice do sítě s vlastním limitem a cenou.
 
@@ -102,18 +102,19 @@ Každá AI pracuje v samostatné větvi/PR. Nesmí měnit hlavní oemof adapter,
 - Dodat českou dokumentaci, analytické testy a 8760h acceptance scénář.
 - Nepředstírat, že testovací materiálové hodnoty jsou měřením konkrétního písku; neupravovat hlavní adapter.
 
-### AI-2 – EV a flexibilní spotřeba
-- Navrhnout EVOptimizationSpec: kapacita, počáteční SOC, cílový SOC při odjezdu, příjezd/odjezd, výkon EVSE, účinnost a dostupnost.
-- Oddělit pevnou domácí spotřebu od EV nabíjení.
-- V2H/V2G povolit jen jako explicitní režim s doloženými limity vozidla a EVSE; výchozí režim je jednosměrný.
-- Testovat přes půlnoc, opakovaná připojení, nedosažitelný cíl a 8760h kontinuitu.
+### AI-2 – EV: rozšíření již integrovaného modelu
+- Zkontrolovat `EVOptimizationSpec` a jeho hodinový SOC replay v `eso/optimization/oemof_adapter.py`.
+- Rozšířit z jednoho agregovaného profilu dostupnosti na více jízdních relací / odjezdových požadavků a otestovat překročení půlnoci a UTC/DST.
+- Přidat samostatný kontrakt EVSE, pokud je potřeba oddělit limit palubní nabíječky, wallboxu a vozidla; výkon musí být minimum těchto limitů.
+- V2H/V2G nepřidávat bez samostatných explicitních parametrů, směrových účinností a fyzikálních limitů vozidla.
 - Pracovat v samostatném modulu a vlastních testech; bez změn hlavního adaptéru.
 
-### AI-3 – Export a tarifní model
-- Navrhnout import/export, limity jističe a exportního bodu, ceny nákupu/výkupu, NT/VT kalendář, distribuční a fixní složky.
-- Zabránit současnému importu a exportu; otestovat záporné/dynamické ceny bez arbitrážních smyček.
-- Definovat měnu, daňové zacházení jako explicitní vstup a časovou platnost tarifu.
-- Nedávat neověřené české tarifní sazby jako default; připravit samostatný kontrakt a testy.
+### AI-3 – tarifní engine nad hotovým import/export rozhraním
+- Zachovat stávající limity a binární zákaz souběhu importu a exportu.
+- Připravit časový tarifní kalendář NT/VT, dynamické ceny, distribuční a systémové složky, fixní platby, rezervovaný příkon a výkupní podmínky.
+- Ošetřit záporné ceny a zabránit umělé arbitráži mezi importem a exportem; fixní platby modelovat mimo hodinové marginální ceny.
+- Definovat měnu, DPH/daňové zacházení a časovou platnost tarifu jako explicitní vstupy.
+- Nepoužívat neověřené české sazby jako výchozí hodnoty; dodat kontrakt, testy a českou dokumentaci.
 
 ### AI-4 – TČ a dynamika budovy
 - Převést produktové mapy TČ na bezpečnou interpolaci uvnitř datové oblasti; výkon a COP jsou oddělené výstupy.
@@ -122,8 +123,8 @@ Každá AI pracuje v samostatné větvi/PR. Nesmí měnit hlavní oemof adapter,
 - Dodat replay a nezávislou referenci; nevydávat univerzální COP ani parametry domu za fakta.
 
 ### AI-5 – Nezávislý auditor bilancí
-- Nezávisle zkontrolovat adapter, baterii, vodní nádrž a novou větrnou větev.
-- Prověřit, že PV AC a PV DC nejsou započteny dvakrát, pomocné příkony nejsou skryté a ztráty mají správnou hranici.
+- Nezávisle zkontrolovat adapter, baterii, vodní nádrž, vítr, EV, export a sdílenou FVE DC sběrnici.
+- Prověřit, že PV AC a PV DC nejsou započteny dvakrát, import a export nemohou běžet současně, EV nabíjí pouze při připojení a pomocné příkony nejsou skryté.
 - Prověřit SOC indexaci, koncové stavy, UTC/DST a souběh nabíjení/vybíjení.
 - Dodat reprodukovatelné protipříklady a testy, nikoli pouze stylistický review.
 - Neměnit kód bez samostatného návrhu.

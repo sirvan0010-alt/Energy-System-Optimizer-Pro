@@ -151,6 +151,7 @@ Import projektové dokumentace (PDF, IFC, DXF, DWG a podobné) je zatím pouze b
 - První geometrické rozmístění FV panelů portrait/landscape.
 - Větrná výroba z doložené výkonové křivky.
 - Elektrická baterie a LFP/NMC/Li-polymer screening.
+- Nový samostatný model cyklické a kalendářní degradace baterie s povinnými zdrojovými koeficienty a teplotním násobitelem; zatím není napojen na hodinový dispatch.
 - Tepelná čerpadla, elektrický kotel, LPG a integrovaný dispatch.
 - Písková baterie, materiálové podklady, entalpický uzlový model, proudění vzduchu, tlaková síť, výměník, bezpečnostní a konvergenční testy.
 - Jednouzlová vodní nádrž, vícevrstvá válcová izolace, geometrické ztráty bok/víko/dno a první odhad doby ochlazování.
@@ -163,7 +164,7 @@ Import projektové dokumentace (PDF, IFC, DXF, DWG a podobné) je zatím pouze b
 - PV polygonový layout, překážky, více střešních rovin, stínění, stringy a střídače.
 - Stratifikace s hydraulickými vstupy/výstupy, výměníkem, průtoky a potrubními ztrátami.
 - Písková materiálová kalibrace konkrétní šarže a úplná nezávislá energetická bilance.
-- Degradace baterií, teplotní model a produktové mapy.
+- Integrace degradace baterií do hodinového dispatch a ekonomiky výměny; teplotní model a produktové mapy.
 - Detailní výkonové mapy TČ, biomasy a palivových zdrojů.
 - Model budovy, EV flexibilita, tarify a časově přesná orchestrace.
 - Optimalizace tří variant, ekonomika životního cyklu a automatizace.

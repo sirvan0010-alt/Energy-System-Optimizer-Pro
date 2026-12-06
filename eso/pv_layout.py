@@ -20,6 +20,15 @@ class PVModuleGeometry:
     source_reference: str
     data_quality: str = "USER_OR_MANUFACTURER_INPUT"
 
+    @property
+    def area_m2(self) -> float:
+        return self.width_m * self.height_m
+
+    @property
+    def stc_efficiency_fraction(self) -> float:
+        """Nameplate efficiency inferred at 1000 W/m² STC irradiance."""
+        return self.rated_power_w / (self.area_m2 * 1000.0)
+
     def validate(self) -> None:
         if not self.model.strip() or not self.source_reference.strip():
             raise ValueError("Module model and source reference are required")
@@ -124,3 +133,23 @@ def layout_pv_modules(module: PVModuleGeometry, plane: PVPlane) -> PVLayoutResul
             "Výsledek maximalizuje počet stejných modulů, ne roční výrobu ani ekonomickou návratnost.",
         ),
     )
+
+
+
+def compare_pv_module_layouts(
+    modules: tuple[PVModuleGeometry, ...],
+    plane: PVPlane,
+) -> tuple[PVLayoutResult, ...]:
+    """Rank supplied module products by achievable DC nameplate on one plane."""
+    if not modules:
+        raise ValueError("At least one PV module is required")
+    results = tuple(layout_pv_modules(module, plane) for module in modules)
+    return tuple(sorted(
+        results,
+        key=lambda result: (
+            result.installed_dc_kwp,
+            result.module_count,
+            result.plane_utilization_fraction,
+        ),
+        reverse=True,
+    ))

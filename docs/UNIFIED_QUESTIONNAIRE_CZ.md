@@ -39,3 +39,20 @@ Program podle kontextu zobrazí relevantní otázky. Pokročilé fyzikální par
 eso/questionnaire.py obsahuje české sekce pro nemovitost, spotřebu, síť/tarif, FVE, vítr, tepelné čerpadlo, další zdroje tepla, akumulaci, elektromobil, automatizaci a cíle. app/pages/3_Projektovy_pruvodce.py vykresluje tyto sekce jako jednotný průvodce. Testy kontrolují úplnost a konzistenci schématu.
 
 Tato etapa zavádí společný uživatelský vstupní systém; sama o sobě netvrdí, že všechny fyzikální modely jsou již hotové. Průvodce bude postupně napojen na ověřené dimenzovací a simulační moduly. U dosud nepodporované technologie zobrazí stav a požadovaná data, nikoli vymyšlený výsledek.
+
+
+## Napojení na společný projektový model
+
+Modul `eso/questionnaire_adapter.py` převádí ověřené odpovědi do `ProjectConfig` a současně vytváří verzovaný `ProjectEnvelope`. Obálka zachovává:
+- všechny původní odpovědi, včetně údajů, které zatím nemají odpovídající pole ve výpočetním jádru;
+- původ každého vstupu (`illustrative_default`, `user_input_unconfirmed`, `user_confirmed`);
+- záměr technologie (`auto`, `enabled`, `disabled`) a zvlášť seznam upřednostněných a již instalovaných technologií;
+- verzi schématu a exportovatelnou podobu JSON.
+
+Starší `ProjectConfig` rozlišuje pouze automatické posouzení, povolení a vyloučení. Proto se stav „již instalováno“ a priorita ukládají vedle konfigurace a neztrácejí se při převodu. Rozpočet v Kč se zatím nepřevádí do staršího pole v EUR bez explicitního kurzu.
+
+Průvodce nyní umí vytvořit projektový model, uložit jej do aktuální relace a exportovat kompletní JSON. Uživatel musí výslovně potvrdit, že předvyplněné hodnoty odpovídají objektu; jinak zůstávají označené jako ilustrativní nebo neověřené. Aktuální screening se spouští pouze po potvrzení a nadále je jasně označen jako zjednodušená roční bilance.
+
+### Omezení persistence
+
+Uložení do relace Streamlit není trvalé mezi různými relacemi ani zařízeními. JSON export je přenosný projektový soubor. Trvalé ukládání a opětovné načítání projektů do databáze/souborového úložiště je samostatná další etapa.

@@ -350,6 +350,10 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
         heat_bus = None
         hp = None
         heat_load = None
+        dc_bus = None
+        dc_pv_source = None
+        heater_components = []
+        heater_inputs_by_node = ([[] for _ in range(water_tank_spec.tank.node_count)] if water_tank_spec is not None and heater_specs else None)
         if heat is not None and cop is not None:
             heat_bus = solph.Bus(label="heat")
             hp = solph.components.Converter(
@@ -367,6 +371,30 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 )},
             )
             nodes.extend((heat_bus, hp, heat_load))
+
+        if any(heater.supply_type == "DC_PV" for heater in heater_specs):
+            dc_bus = solph.Bus(label="pv_dc")
+            dc_capacity_kw = max(float(np.max(dc_pv_available)), 1e-12)
+            dc_profile = dc_pv_available / dc_capacity_kw
+            dc_pv_source = solph.components.Source(
+                label="pv_dc_source", outputs={dc_bus: solph.Flow(
+                    nominal_capacity=dc_capacity_kw, maximum=dc_profile, variable_costs=0.0,
+                )},
+            )
+            nodes.extend((dc_bus, dc_pv_source))
+
+        for index, heater in enumerate(heater_specs):
+            supply_bus = electricity_bus if heater.supply_type == "AC_GRID" else dc_bus
+            availability = heater_data[index]["availability_fraction"]
+            maximum = availability if availability is not None else np.ones(n)
+            sink = solph.components.Sink(
+                label=f"electric_heater_{index}", inputs={supply_bus: solph.Flow(
+                    nominal_capacity=heater.rated_power_kw, maximum=maximum,
+                )},
+            )
+            nodes.append(sink)
+            heater_components.append((heater, supply_bus, sink))
+            heater_inputs_by_node[heater.node_index].append((supply_bus, sink, heater.efficiency))
 
         water_tank_components = None
         if water_tank_spec is not None and heat_bus is not None:
@@ -422,6 +450,7 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             add_water_tank_constraints(
                 model, po, heat_bus, water_tank_components, water_tank_spec,
                 water_tank_data["ambient_temperature_c"],
+                heater_inputs_by_node=heater_inputs_by_node,
             )
 
         if battery_spec is not None:

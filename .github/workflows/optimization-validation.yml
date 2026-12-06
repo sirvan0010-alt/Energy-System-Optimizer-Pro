@@ -1,0 +1,63 @@
+name: Optional optimization engine validation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+  pull_request:
+    paths:
+      - "pyproject.toml"
+      - "eso/system.py"
+      - "eso/storage.py"
+      - "eso/thermal.py"
+      - "eso/contracts.py"
+      - "eso/energy_balance.py"
+      - "integrations/oemof/**"
+      - ".github/workflows/optimization-validation.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "pyproject.toml"
+      - "eso/system.py"
+      - "eso/storage.py"
+      - "eso/thermal.py"
+      - "eso/contracts.py"
+      - "eso/energy_balance.py"
+      - "integrations/oemof/**"
+      - ".github/workflows/optimization-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: optimization-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  oemof-sector-coupling:
+    name: oemof.solph / Python ${{ matrix.python-version }} / 8760-hour LP
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install optional optimization engine
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,optimization]"
+          python -m pip check
+      - name: Verify installed engine versions
+        run: |
+          python -c "import oemof.solph, highspy; print('oemof.solph', oemof.solph.__version__); print('highspy', highspy.Highs().version())"
+      - name: Lint integration smoke test
+        run: ruff check integrations/oemof
+      - name: Solve and independently validate 8760-hour electricity/heat coupling
+        run: python integrations/oemof/annual_sector_coupling_smoke.py

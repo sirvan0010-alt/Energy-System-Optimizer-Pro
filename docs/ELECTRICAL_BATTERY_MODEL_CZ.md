@@ -170,6 +170,7 @@ Výsledek dispatch obsahuje hodinové profily nabíjení, vybíjení, SOC, ulož
 - Degradace je v LP řešena iterovaným lineárním profilem z fyzikálního replay, nikoli plně nelineární elektrochemií.
 - `wear_cost_per_kwh_dc` je ekonomický předpoklad uživatele, nikoli fyzikální konstanta.
 - Aktuální implementace neoptimalizuje kapacitu baterie ani její CAPEX; řeší dispatch již zadaného zařízení.
+- Zatím není vynucen koncový SOC na konci ročního horizontu. Výsledek proto může na konci roku skončit na minimálním SOC; pro ekonomické porovnání je nutné doplnit explicitní koncový stav nebo rolling-horizon strategii.
 - Výstup nesmí řídit skutečný BMS. Bezpečnostní limity a ochrany zařízení mají vždy přednost.
 
-Automatické ověření této vazby je v `tests/test_oemof_battery_dispatch.py` a běží v samostatném optimalizačním CI pro Python 3.11 a 3.13.
+Automatické ověření této vazby je v `tests/test_oemof_battery_dispatch.py` a běží v samostatném optimalizačním CI pro Python 3.11 a 3.13. oemof pracuje s hranicemi intervalů, proto adapter převádí N vstupních hodinových začátků na N+1 časových hranic; uživatelský výstup si zachovává původních N časových značek intervalů.

@@ -86,8 +86,8 @@ class BatteryOptimizationSpec:
         ):
             raise ValueError("convergence_tolerance_kwh must be finite and > 0")
         return {
-            "ambient": ambient,
-            "initial_temperature": float(self.initial_temperature_c),
+            "ambient_temperature_c": ambient,
+            "initial_temperature_c": float(self.initial_temperature_c),
         }
 
 
@@ -246,8 +246,8 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     available_capacity = None
     fade_fraction = None
     if battery_spec is not None and battery_data is not None:
-        ambient = battery_data["ambient"]
-        initial_temperature = battery_data["initial_temperature"]
+        ambient = battery_data["ambient_temperature_c"]
+        initial_temperature = battery_data["initial_temperature_c"]
         baseline = _lifecycle_replay(
             np.zeros(n), np.zeros(n), battery_spec, ambient, initial_temperature
         )

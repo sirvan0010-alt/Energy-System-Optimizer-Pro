@@ -71,3 +71,20 @@ def test_json_export_contains_config_answers_provenance_and_technology_intent():
     assert "questionnaire_answers" in payload
     assert "input_provenance" in payload
     assert "technology_modes" in payload
+
+
+def test_shared_questionnaire_builds_sand_designer_input():
+    from eso.questionnaire_adapter import build_sand_battery_design_input
+    from eso.sand_autodesign import design_sand_battery
+
+    values = default_questionnaire_values()
+    values["sand_application"] = "Vytápění domu"
+    values["sand_charging_source"] = "Fotovoltaika"
+    values["sand_sizing_preference"] = "Energeticky výhodná varianta"
+    inputs = build_sand_battery_design_input(values)
+    result = design_sand_battery(inputs)
+    assert inputs.application == "heating"
+    assert inputs.charging_source == "pv"
+    assert result.selected_variant.name.startswith("Energeticky výhodná")
+    assert len(result.variants) == 3
+    assert result.selected_variant.material_data_quality == "ASSUMED_SCREENING"

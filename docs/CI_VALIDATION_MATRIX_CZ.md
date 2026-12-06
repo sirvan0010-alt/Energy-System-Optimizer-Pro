@@ -10,7 +10,7 @@ o sobě není důkazem shody fyzického zařízení s modelem.
 |---|---|---|---|
 | `CI` | Každý pull request, push do `main`, ruční spuštění | Testy na Pythonu 3.11–3.13, Windows smoke, kompilaci modulů, lint, sestavení balíčku, spuštění samostatného `.exe` bez `PYTHONPATH` a vynucenou minimální 80% coverage pro `eso` a `app` | Neověřuje samostatně všechny fyzikální parametry konkrétního výrobku |
 | `Scientific and physics validation` | Jakákoli změna v `eso/**`, `integrations/**`, `tests/**`, `scripts/**`, `main`, každý týden | Celou regresní sadu, nezávislé referenční vlastnosti CoolProp, fyzikální invarianty, konvergenci vodní nádrže a pískového modelu | Nenahrazuje laboratorní měření písku, průtoků, tlakových ztrát ani teplot |
-| `Optional optimization engine validation` | Změny v `eso/**`, `integrations/oemof/**`, `tests/**`, `main`, každý týden, ručně | oemof.solph + HiGHS, 8760 hodin, vazbu elektrické a tepelné sběrnice přes tepelné čerpadlo, bilance a analytické optimum | Není to ještě produkční ESO orchestrátor; profily jsou syntetické a COP konstantní |
+| `Optional optimization engine validation` | Změny v `eso/**`, `integrations/oemof/**`, `tests/**`, `main`, každý týden, ručně | oemof.solph + HiGHS, 8760 hodin, vazbu elektřiny a tepla, první bateriový MILP dispatch s binárním zákazem současného nabíjení/vybíjení, teplotním deratingem, SOC, účinnostmi a iterovaným replay stárnutí; analytické optimum a bilanční rezidua | Není to ještě kompletní optimalizátor domácnosti; profily a bateriové parametry v akceptačním testu jsou syntetické, nikoli produktově validované |
 | `Optional SAM PySAM reference engine` | Změny v `eso/pv*.py`, `eso/battery*.py`, integračních a odpovídajících testovacích souborech, měsíčně, ručně | Nezávislé srovnání PVWatts/pvlib a bateriových trajektorií pomocí SAM/PySAM | Nepředstavuje automatickou validaci každého panelu nebo baterie |
 | `Optional BREOS smoke test` | Změny BREOS integračních souborů, ručně | Zda lze volitelnou knihovnu nainstalovat a spustit její offline smoke test | Není součástí produkčního výpočtu |
 | `Windows packaging spike` | Ručně a při změnách vybraných packaging souborů na vývojové větvi | Experimentální PySide6/PyInstaller balení | Není náhradou za kompletní instalační a aktualizační test finální aplikace |
@@ -98,3 +98,39 @@ surrogate; detailní fyzika zůstává ve vlastním modelu.
 - [CoolProp 8.1.0 – PyPI](https://pypi.org/project/CoolProp/8.1.0/)
 - [pvlib 0.16.1 – PyPI](https://pypi.org/project/pvlib/0.16.1/)
 - [PyPSA 1.4.0 – PyPI](https://pypi.org/project/pypsa/1.4.0/)
+
+
+## První bateriová integrace do optimalizátoru
+
+Od prosince 2026 specializovaný workflow ověřuje také produkční rozhraní
+`eso.optimization.oemof_adapter` pro elektrickou baterii:
+
+- 8760hodinový MILP dispatch na oemof/HiGHS;
+- explicitní SOC a dostupná kapacita v každém kroku;
+- oddělené nabíjecí/vybíjecí účinnosti a výkonové limity;
+- binární vyloučení současného nabíjení a vybíjení;
+- teplotní derating a provozní teplotní limity podle předané křivky;
+- iterované propojení s `simulate_battery_lifecycle`, které do plánu vrací
+  teplotu, kalendářní/cyklický fade a dostupnou kapacitu;
+- nezávislá kontrola fyzického replay, SOC, výkonu a energetické/tepelné bilance.
+
+Testy jsou v `tests/test_oemof_battery_dispatch.py`. V základním CI se
+integrační test s volitelným oemof přeskočí; ve specializovaném workflow se
+spouští s instalovaným `.[optimization]`.
+
+### Ověřený běh
+
+[Optional optimization engine validation – run 47653644249](https://github.com/sirvan0010-alt/Energy-System-Optimizer-Pro/actions/runs/47653644249)
+pro commit `d27d85178fce6841c702acc623707e4a567d32a3`:
+
+- Python 3.11: PASS, 13 testů včetně ročního bateriového dispatch testu;
+- Python 3.13: PASS, 13 testů včetně ročního bateriového dispatch testu;
+- Ruff: PASS;
+- 8760hodinový sector-coupling smoke: PASS;
+- ESO 8760hodinový analytický acceptance test: PASS;
+- maximální elektrické bilanční reziduum bateriového dispatch testu: pod
+  nastavenou tolerancí (10^{-7}) kWh; tepelné reziduum rovněž pod tolerancí.
+
+Testy ověřují implementaci na syntetickém scénáři. Neověřují konkrétní LFP/NMC
+produkt, skutečnou BMS strategii, výrobní teplotní křivku ani garantovanou
+životnost.

@@ -23,7 +23,7 @@ def _tank_spec(n=8760, **overrides):
             node_ambient_ua_w_k=(0.5, 0.5, 0.5),
             inter_node_conductance_w_k=2.0,
         ),
-        "ambient_temperature_c": np.full(n, 10.0),
+        "ambient_temperature_c": np.full(n, 20.0),
         "max_charge_kw_th": 3.0,
         "max_discharge_kw_th": 3.0,
     }

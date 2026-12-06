@@ -64,10 +64,11 @@ class WaterTankOptimizationSpec:
         node_capacity = self.tank.node_heat_capacity_kwh_k
         ua = self.tank.node_ambient_ua_w_k or (0.0,) * self.tank.node_count
         loss_fractions = np.asarray(ua, dtype=float) / (1000.0 * node_capacity)
-        if np.any(loss_fractions > 1.0):
+        no_clamp = ambient >= self.tank.minimum_temperature_c - 1e-9
+        if np.any(loss_fractions[None, :] > 1.0 + 1e-12 & no_clamp[:, None]):
             raise ValueError(
-                "water tank hourly UA loss would cross the minimum-temperature clamp; "
-                "use a shorter simulation interval or revise the UA model"
+                "water tank UA loss is too large for the unclamped hourly regime; "
+                "reduce the timestep or revise the UA model"
             )
         return {"ambient_temperature_c": ambient}
 
@@ -150,10 +151,16 @@ def add_water_tank_constraints(
     count = tank.node_count
     capacity = tank.node_heat_capacity_kwh_k
     ua = tank.node_ambient_ua_w_k or (0.0,) * count
-    loss_fraction = np.asarray(ua, dtype=float) * timestep_hours / (1000.0 * capacity)
     conduction = _conduction_matrix(tank, timestep_hours)
-    transition = (1.0 - loss_fraction)[:, None] * conduction
     charges, discharges = components
+    clamp_indices = [
+        (t, node)
+        for t, ambient in enumerate(ambient_temperature_c)
+        if ambient < tank.minimum_temperature_c - 1e-9
+        for node in range(count)
+        if ua[node] > 0.0
+    ]
+    clamp_index_set = set(clamp_indices)
 
     model.WaterTankTemperature = po.Var(
         model.TIMESTEPS,
@@ -161,21 +168,91 @@ def add_water_tank_constraints(
         bounds=(tank.minimum_temperature_c, tank.maximum_temperature_c),
     )
     model.WaterTankMode = po.Var(model.TIMESTEPS, domain=po.Binary)
+    model.WaterTankStandingLoss = po.Var(
+        model.TIMESTEPS, range(count), domain=po.NonNegativeReals
+    )
+    model.WaterTankLossClampIndices = po.Set(dimen=2, initialize=clamp_indices)
+    model.WaterTankLossBranch = po.Var(
+        model.WaterTankLossClampIndices, domain=po.Binary
+    )
 
-    def state_rule(m, t, node):
+    def conductive_state(m, t, node):
         previous = [
             tank.initial_node_temperatures_c[index]
             if t == 0 else m.WaterTankTemperature[t - 1, index]
             for index in range(count)
         ]
-        passive_state = (
-            sum(float(transition[node, index]) * previous[index] for index in range(count))
-            + float(loss_fraction[node]) * float(ambient_temperature_c[t])
+        return sum(
+            float(conduction[node, index]) * previous[index]
+            for index in range(count)
         )
+
+    def raw_loss(m, t, node):
+        return (
+            float(ua[node])
+            * (conductive_state(m, t, node) - float(ambient_temperature_c[t]))
+            * timestep_hours
+            / 1000.0
+        )
+
+    def available_loss(m, t, node):
+        return (
+            conductive_state(m, t, node) - tank.minimum_temperature_c
+        ) * capacity
+
+    def loss_upper_raw_rule(m, t, node):
+        return m.WaterTankStandingLoss[t, node] <= raw_loss(m, t, node)
+
+    def loss_upper_available_rule(m, t, node):
+        return m.WaterTankStandingLoss[t, node] <= available_loss(m, t, node)
+
+    def loss_lower_raw_rule(m, t, node):
+        loss = m.WaterTankStandingLoss[t, node]
+        raw = raw_loss(m, t, node)
+        if (t, node) not in clamp_index_set:
+            return loss == raw
+        big_m = max(
+            float(ua[node])
+            * (tank.maximum_temperature_c - float(ambient_temperature_c[t]))
+            * timestep_hours / 1000.0,
+            (tank.maximum_temperature_c - tank.minimum_temperature_c) * capacity,
+        )
+        return loss >= raw - big_m * (1 - m.WaterTankLossBranch[t, node])
+
+    def loss_lower_available_rule(m, t, node):
+        if (t, node) not in clamp_index_set:
+            return po.Constraint.Skip
+        big_m = max(
+            float(ua[node])
+            * (tank.maximum_temperature_c - float(ambient_temperature_c[t]))
+            * timestep_hours / 1000.0,
+            (tank.maximum_temperature_c - tank.minimum_temperature_c) * capacity,
+        )
+        return m.WaterTankStandingLoss[t, node] >= (
+            available_loss(m, t, node)
+            - big_m * m.WaterTankLossBranch[t, node]
+        )
+
+    model.WaterTankLossUpperRaw = po.Constraint(
+        model.TIMESTEPS, range(count), rule=loss_upper_raw_rule
+    )
+    model.WaterTankLossUpperAvailable = po.Constraint(
+        model.TIMESTEPS, range(count), rule=loss_upper_available_rule
+    )
+    model.WaterTankLossLowerRaw = po.Constraint(
+        model.TIMESTEPS, range(count), rule=loss_lower_raw_rule
+    )
+    model.WaterTankLossLowerAvailable = po.Constraint(
+        model.TIMESTEPS, range(count), rule=loss_lower_available_rule
+    )
+
+    def state_rule(m, t, node):
         charge = m.flow[(heat_bus, charges[node]), t]
         discharge = m.flow[(discharges[node], heat_bus), t]
         return m.WaterTankTemperature[t, node] == (
-            passive_state + (charge - discharge) * timestep_hours / capacity
+            conductive_state(m, t, node)
+            - m.WaterTankStandingLoss[t, node] / capacity
+            + (charge - discharge) * timestep_hours / capacity
         )
 
     model.WaterTankStateBalance = po.Constraint(
@@ -201,7 +278,6 @@ def add_water_tank_constraints(
             m.flow[(component, heat_bus), t] for component in discharges
         ) <= spec.max_discharge_kw_th * (1 - m.WaterTankMode[t]),
     )
-
 
 def replay_water_tank_dispatch(
     flows,

@@ -494,6 +494,13 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
                 flows, model, heat_bus, water_tank_components, water_tank_spec,
                 water_tank_data["ambient_temperature_c"],
             )
+            water_heat_residual = (
+                heat_delivered
+                + np.sum(water_tank_replay.discharge_power_kw_th, axis=1)
+                - heat_load_result
+                - np.sum(water_tank_replay.charge_power_kw_th, axis=1)
+            )
+            max_heat_residual = float(np.max(np.abs(water_heat_residual)))
 
         battery_charge_kw = None
         battery_discharge_kw = None

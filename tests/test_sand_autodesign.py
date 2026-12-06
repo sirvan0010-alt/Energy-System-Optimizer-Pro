@@ -5,14 +5,14 @@ from eso.sand_autodesign import SandAutoDesignInput, design_sand_battery
 
 def request(**changes):
     values = {
-        application="both",
-        annual_heat_demand_kwh=12000.0,
-        annual_dhw_demand_kwh=2500.0,
-        charging_source="pv",
-        available_charge_power_kw=8.0,
-        autonomy_days=1.0,
-        material_key="automatic",
-        sizing_preference="balanced",
+        "application": "both",
+        "annual_heat_demand_kwh": 12000.0,
+        "annual_dhw_demand_kwh": 2500.0,
+        "charging_source": "pv",
+        "available_charge_power_kw": 8.0,
+        "autonomy_days": 1.0,
+        "material_key": "automatic",
+        "sizing_preference": "balanced",
     }
     values.update(changes)
     return SandAutoDesignInput(**values)
@@ -29,7 +29,7 @@ def test_questionnaire_returns_three_automatically_sized_variants():
 
 def test_capacity_scales_with_autonomy():
     result = design_sand_battery(request())
-    small, _balanced, large = result.variants
+    small, balanced, large = result.variants
     assert small.nominal_capacity_kwh_th < balanced.nominal_capacity_kwh_th
     assert large.nominal_capacity_kwh_th == pytest.approx(2 * balanced.nominal_capacity_kwh_th)
 
@@ -60,7 +60,7 @@ def test_invalid_inputs_are_rejected(changes):
 
 def test_energy_favorable_variant_is_explicit_and_has_lower_relative_standing_loss():
     result = design_sand_battery(request(sizing_preference="energy_efficiency"))
-    small, balanced, large = result.variants
+    small, _balanced, large = result.variants
     assert result.selected_variant.name.startswith("Energeticky výhodná")
     assert large.estimated_standing_loss_kw / large.nominal_capacity_kwh_th < (
         small.estimated_standing_loss_kw / small.nominal_capacity_kwh_th

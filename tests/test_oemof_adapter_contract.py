@@ -43,7 +43,7 @@ def test_contract_rejects_naive_timestamps():
 
 
 def test_contract_rejects_missing_hour():
-    timestamps = pd.date_range("2025-01-01", periods=8760, freq="h", tz="UTC").delete(100)
+    timestamps = pd.date_range("2025-01-01", periods=8760, freq="h", tz="UTC")\n    timestamps = timestamps.delete(100).insert(100, timestamps[100] + pd.Timedelta(hours=1))
     with pytest.raises(ValueError, match="exactly 8759"):
         make_input(timestamps=timestamps,
                    electric_demand_kw=np.full(8759, 0.8),

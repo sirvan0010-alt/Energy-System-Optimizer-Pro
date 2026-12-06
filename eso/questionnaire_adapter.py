@@ -153,6 +153,19 @@ def build_project_envelope(
             )
 
     modes = {key: str(values[field]) for key, field in _TECH_FIELDS.items()}
+    v2x_mode = str(values["ev_v2x_mode"])
+    modes["v2h"] = {
+        "Automaticky ověřit kompatibilitu": "Automaticky posoudit",
+        "V2H požaduji": "Povinně zahrnout",
+        "V2G požaduji": "Povinně zahrnout",
+        "Nepoužívat": "Vyloučit",
+    }[v2x_mode]
+    boiler_choice = str(values["boiler_mode"])
+    modes["biomass_backup"] = (
+        "Automaticky posoudit" if boiler_choice == "Automaticky vybrat"
+        else "Povinně zahrnout" if boiler_choice in {"Dřevo", "Pelety", "Štěpka"}
+        else "Vyloučit"
+    )
     for key in ("pv",):
         if modes[key] not in _MODE_MAP:
             raise ValueError(f"Unsupported technology mode for {key}: {modes[key]}")

@@ -61,3 +61,13 @@ CI run 47587129389 (kódový head 718ee07670e4a352c73c389da6085d7440555547; nás
 - Ruff lint PASS.
 
 Výsledky konvergence jsou v dokumentu SAND_BATTERY_GRID_CONVERGENCE_CS.md. Stejný CI běh zahrnuje i nový model elektrické baterie; po ověřeném kódovém head následovaly pouze dokumentační aktualizace.
+
+
+
+## Doplnění výpočtů – 6. 12. 2026
+
+- `eso/heat_exchanger_ntu.py` přidává nezávislý ε-NTU výpočet pro souběžné a protiproudé uspořádání. Výsledek respektuje minimální koncové přiblížení a limit výkonu.
+- `tests/test_heat_exchanger_ntu.py` porovnává ε-NTU proti samostatnému LMTD řešiči pro obě uspořádání a kontroluje energetické reziduum. Shoda těchto metod ověřuje numerickou konzistenci při konstantním cp a UA; není to experimentální validace výměníku.
+- `SystemPressureLoss` v `eso/fan_performance.py` reprezentuje jednotlivou tlakovou ztrátu potrubí, filtru, armatury nebo jiné komponenty kvadratickým zákonem Δp = Δp_ref × (V̇/V̇_ref)². `SandAirPlantSpec` umožňuje předat seznam komponent do pracovního bodu ventilátoru.
+- Pro skutečný návrh je stále nutná charakteristika výrobce ventilátoru a změřené nebo doložené tlakové ztráty komponent. Kvadratický model je aproximace pro turbulentní režim; nezachycuje automaticky klapky s proměnnou polohou, zanášení filtru ani změny režimu proudění.
+- Aktuální automatické CI pro head `f614e5e83b7f6b8f8ed27aba500e8d91643d9726` bylo při zápisu této aktualizace spuštěné. Výsledek se musí ověřit na přesně tomto SHA, nikoli převzít ze staršího běhu.

@@ -1,7 +1,7 @@
-import pathlib
+from pathlib import Path
 
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_every_eso_python_module_is_listed_in_the_czech_module_guide():

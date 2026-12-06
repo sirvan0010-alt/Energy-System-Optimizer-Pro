@@ -7,14 +7,14 @@ from eso.heat_exchanger_ntu import calculate_ntu_heat_exchanger
 @pytest.mark.parametrize("arrangement", ["counterflow", "parallel"])
 def test_ntu_matches_independent_lmtd_solution(arrangement):
     args = {
-        hot_inlet_temperature_c=500.0,
-        cold_inlet_temperature_c=100.0,
-        hot_mass_flow_kg_s=1.2,
-        cold_mass_flow_kg_s=0.9,
-        hot_specific_heat_j_kg_k=1010.0,
-        cold_specific_heat_j_kg_k=4180.0,
-        ua_w_k=750.0,
-        flow_arrangement=arrangement,
+        "hot_inlet_temperature_c": 500.0,
+        "cold_inlet_temperature_c": 100.0,
+        "hot_mass_flow_kg_s": 1.2,
+        "cold_mass_flow_kg_s": 0.9,
+        "hot_specific_heat_j_kg_k": 1010.0,
+        "cold_specific_heat_j_kg_k": 4180.0,
+        "ua_w_k": 750.0,
+        "flow_arrangement": arrangement,
     }
     lmtd = calculate_lmtd_heat_exchanger(**args)
     ntu = calculate_ntu_heat_exchanger(**args)
@@ -27,14 +27,14 @@ def test_ntu_matches_independent_lmtd_solution(arrangement):
 
 def test_ntu_respects_minimum_approach_and_maximum_duty():
     args = {
-        hot_inlet_temperature_c=400.0,
-        cold_inlet_temperature_c=100.0,
-        hot_mass_flow_kg_s=1.0,
-        cold_mass_flow_kg_s=1.0,
-        hot_specific_heat_j_kg_k=1000.0,
-        cold_specific_heat_j_kg_k=1000.0,
-        ua_w_k=5000.0,
-        minimum_approach_k=40.0,
+        "hot_inlet_temperature_c": 400.0,
+        "cold_inlet_temperature_c": 100.0,
+        "hot_mass_flow_kg_s": 1.0,
+        "cold_mass_flow_kg_s": 1.0,
+        "hot_specific_heat_j_kg_k": 1000.0,
+        "cold_specific_heat_j_kg_k": 1000.0,
+        "ua_w_k": 5000.0,
+        "minimum_approach_k": 40.0,
     }
     result = calculate_ntu_heat_exchanger(**args)
     assert result.minimum_approach_k >= 40.0 - 1e-7

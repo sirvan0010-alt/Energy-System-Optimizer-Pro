@@ -52,8 +52,8 @@ def test_node_charge_and_discharge_obey_temperature_limits_and_report_shortfall(
     spec = _spec(initial_node_temperatures_c=(20, 50, 80), node_ambient_ua_w_k=(0, 0, 0),
                  inter_node_conductance_w_k=0)
     result = simulate_stratified_water_tank(
-        charge_power_kw_th=((5, 0, 0),),
-        discharge_power_kw_th=((0, 0, 5),),
+        charge_power_kw_th=((20, 0, 0),),
+        discharge_power_kw_th=((0, 0, 20),),
         spec=spec,
     )
     row = result.hours[0]

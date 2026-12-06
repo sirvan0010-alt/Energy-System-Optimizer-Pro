@@ -9,11 +9,18 @@ from __future__ import annotations
 
 import pytest
 
-CoolProp = pytest.importorskip("CoolProp.CoolProp")
-PropsSI = CoolProp.PropsSI
-
 from eso.air_properties import air_properties_at_temperature
 from eso.water_tank_stratified import StratifiedWaterTankSpec
+
+try:
+    from CoolProp.CoolProp import PropsSI
+except ImportError:
+    PropsSI = None
+
+pytestmark = pytest.mark.skipif(
+    PropsSI is None,
+    reason="Install the optional validation extra: pip install -e '.[validation]'",
+)
 
 
 @pytest.mark.parametrize("temperature_k", (300.0, 500.0, 800.0))

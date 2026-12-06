@@ -243,3 +243,13 @@ Optimalizátor ESO je koncipován jako centrální plánovací mozek energetick�
 - Bezpečný stav je specifický pro zařízení. Vypnutí spirály, čerpadla a protimrazové ochrany nemůže mít jeden univerzální failsafe.
 
 **Provozní pravidlo:** začínat READ-ONLY a SHADOW režimem. Řídicí zápisy povolit až po ověření konkrétní instalace. Kritické ochrany musí fungovat lokálně i při výpadku internetu, gateway nebo optimalizátoru.
+
+
+## 10. Standard české dokumentace a katalog všech zdrojových modulů
+
+- Přidán `docs/STANDARD_DOKUMENTACE_CZ.md`: závazná pravidla, že identifikátory a zdrojový kód zůstávají anglicky, ale technické vysvětlení, uživatelská dokumentace a UI jsou česky.
+- Přidán `docs/PRUVODCE_MODULY_CZ.md`: mapa všech 52 Python souborů aktuálního balíčku `eso/`, jejich účel, umístění v architektuře a typické místo použití.
+- `README_CS.md` nyní odkazuje na průvodce modulů, dokumentační standard a integraci Loxone/LOGO. Čeština je výslovně hlavním vstupem pro studium a používání projektu; anglické technické podklady zůstávají jako zdroj pro vývoj.
+- Každý nový významný modul musí mít české vysvětlení účelu, vstupů a jednotek, výstupů, rovnic/algoritmu, předpokladů, omezení, ověření, příkladu a návazností.
+- Hodnoty musí být označeny jako měření, výrobní údaj, literatura, modelový odhad, testovací hodnota nebo neznámá. Neznámé údaje se nesmí automaticky nahrazovat typickými čísly.
+- Katalog modulů je úplná navigační mapa aktuálních Python souborů, nikoli tvrzení, že každý model je fyzicky validován nebo plně integrován. Překlady jednotlivých hlubokých anglických technických podkladů se budou řídit významem pro hlavní plán; žádná dokumentace nesmí skrývat omezení.

@@ -54,8 +54,8 @@ def telemetry(**overrides):
 
 def command(**overrides):
     values = {
-        "generated_at": NOW - dt.timedelta(seconds=2),
-        "valid_until": NOW + dt.timedelta(seconds=20),
+        "generated_at": NOW - _delta(seconds=2),
+        "valid_until": NOW + _delta(seconds=20),
         "target_value": 2.0,
     }
     values.update(overrides)
@@ -84,7 +84,7 @@ def test_clamps_target_to_hard_device_range():
 
 
 def test_stale_telemetry_fails_safe():
-    result = decide(state=telemetry(observed_at=NOW - dt.timedelta(seconds=31)))
+    result = decide(state=telemetry(observed_at=NOW - _delta(seconds=31)))
     assert result.action == "FAILSAFE"
     assert result.command_value == 0.0
 
@@ -112,12 +112,12 @@ def test_missing_required_temperature_fails_safe():
 
 
 def test_expired_optimizer_command_fails_safe():
-    result = decide(request=command(valid_until=NOW - dt.timedelta(seconds=1)))
+    result = decide(request=command(valid_until=NOW - _delta(seconds=1)))
     assert result.action == "FAILSAFE"
 
 
 def test_future_telemetry_fails_safe():
-    result = decide(state=telemetry(observed_at=NOW + dt.timedelta(seconds=1)))
+    result = decide(state=telemetry(observed_at=NOW + _delta(seconds=1)))
     assert result.action == "FAILSAFE"
 
 
@@ -137,7 +137,7 @@ def test_ramp_rate_requires_elapsed_time_when_previous_command_is_known():
 
 def test_manual_override_is_checked_before_stale_telemetry():
     result = decide(
-        state=telemetry(manual_override=True, observed_at=NOW - dt.timedelta(hours=1))
+        state=telemetry(manual_override=True, observed_at=NOW - _delta(hours=1))
     )
     assert result.action == "MANUAL_HOLD"
 
@@ -149,7 +149,7 @@ def test_invalid_failsafe_outside_operating_range_is_rejected():
 
 def test_naive_clock_is_rejected():
     with pytest.raises(ValueError, match="timezone-aware"):
-        supervisor.evaluate_setpoint(
+        evaluate_setpoint(
             spec(), telemetry(), command(), now=_datetime(2026, 12, 6, 12, 0)
         )
 

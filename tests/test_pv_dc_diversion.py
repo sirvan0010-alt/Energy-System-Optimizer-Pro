@@ -9,6 +9,7 @@ def _spec():
         heater_converter_efficiency=0.95,
         heater_max_input_power_kw=2.0,
         heater_max_input_current_a=10.0,
+        heater_min_input_voltage_v=100.0,
         heater_max_input_voltage_v=400.0,
         inverter_efficiency=0.97,
         inverter_max_dc_input_power_kw=5.0,
@@ -57,3 +58,9 @@ def test_dc_allocation_disables_heater_branch_above_converter_maximum_voltage():
     assert result.heater_dc_input_kw[0] == pytest.approx(0.0)
     assert result.inverter_dc_input_kw[0] == pytest.approx(4.0)
     assert result.heater_terminal_power_kw[0] == pytest.approx(0.0)
+
+
+def test_dc_allocation_disables_heater_branch_below_converter_minimum_voltage():
+    result = allocate_pv_dc_link_power([4.0], [80.0], [2.0], _spec())
+    assert result.heater_dc_input_kw[0] == pytest.approx(0.0)
+    assert result.inverter_dc_input_kw[0] == pytest.approx(4.0)

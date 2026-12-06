@@ -1,26 +1,107 @@
 name: CI
+
 on:
   push:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    name: Tests / Python ${{ matrix.python-version }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.10"
+            full-checks: false
+          - os: ubuntu-latest
+            python-version: "3.11"
+            full-checks: true
+          - os: ubuntu-latest
+            python-version: "3.12"
+            full-checks: false
+          - os: windows-latest
+            python-version: "3.11"
+            full-checks: false
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install project and development tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          python -m pip check
+
+      - name: Compile all Python modules
+        run: python -m compileall -q eso app scripts tests
+
+      - name: Run complete test suite with coverage
+        if: matrix.full-checks
+        run: python -m pytest -q --cov=eso --cov=app --cov-report=term-missing --cov-report=xml
+
+      - name: Run complete test suite
+        if: '!matrix.full-checks'
+        run: python -m pytest -q
+
+      - name: Sand spatial convergence study
+        if: matrix.full-checks
+        run: python scripts/sand_convergence_study.py
+
+      - name: Sand multi-scenario convergence matrix
+        if: matrix.full-checks
+        run: python scripts/sand_convergence_matrix.py
+
+      - name: Lint
+        if: matrix.full-checks
+        run: ruff check eso app tests scripts --output-format=github
+
+      - name: Build source and wheel distributions
+        if: matrix.full-checks
+        run: python -m build
+
+      - name: Upload coverage report
+        if: matrix.full-checks
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-coverage
+          path: coverage.xml
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-package:
+    name: Windows packaged application smoke test
+    runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install
+          cache: pip
+      - name: Install packaging tools
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-      - name: Tests
-        run: pytest
-      - name: Sand spatial convergence study
-        run: python scripts/sand_convergence_study.py
-      - name: Sand multi-scenario convergence matrix
-        run: python scripts/sand_convergence_matrix.py
-      - name: Lint
-        run: ruff check eso app tests scripts --output-format=github
+          python -m pip install PySide6==6.12.1 PyInstaller==6.22.3
+      - name: Build and verify standalone package
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name ESO-Package-Smoke packaging/pyside6_smoke.py
+          if (-not (Test-Path "dist/ESO-Package-Smoke/ESO-Package-Smoke.exe")) {
+            throw "PyInstaller did not create the expected executable."
+          }

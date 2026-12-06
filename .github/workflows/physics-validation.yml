@@ -1,0 +1,99 @@
+name: Scientific and physics validation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+  pull_request:
+    paths:
+      - "eso/air_properties.py"
+      - "eso/battery_*.py"
+      - "eso/contracts.py"
+      - "eso/energy_balance.py"
+      - "eso/heat_exchanger*.py"
+      - "eso/packed_bed_transport.py"
+      - "eso/pv*.py"
+      - "eso/sand_*.py"
+      - "eso/thermal*.py"
+      - "eso/water_tank_*.py"
+      - "eso/wind.py"
+      - "tests/test_air_properties.py"
+      - "tests/test_battery*.py"
+      - "tests/test_coolprop_reference.py"
+      - "tests/test_energy_balance.py"
+      - "tests/test_heat_exchanger*.py"
+      - "tests/test_packed_bed_transport.py"
+      - "tests/test_pv*.py"
+      - "tests/test_sand_*.py"
+      - "tests/test_thermal*.py"
+      - "tests/test_water_tank*.py"
+      - "tests/test_wind.py"
+      - "scripts/sand_convergence_*.py"
+      - "pyproject.toml"
+      - ".github/workflows/physics-validation.yml"
+  push:
+    branches:
+      - main
+      - "feat/**"
+    paths:
+      - "eso/air_properties.py"
+      - "eso/battery_*.py"
+      - "eso/contracts.py"
+      - "eso/energy_balance.py"
+      - "eso/heat_exchanger*.py"
+      - "eso/packed_bed_transport.py"
+      - "eso/pv*.py"
+      - "eso/sand_*.py"
+      - "eso/thermal*.py"
+      - "eso/water_tank_*.py"
+      - "eso/wind.py"
+      - "tests/test_coolprop_reference.py"
+      - "scripts/sand_convergence_*.py"
+      - "pyproject.toml"
+      - ".github/workflows/physics-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: physics-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reference-properties-and-physics:
+    name: Reference-property checks and physics regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,validation]"
+          python -m pip check
+      - name: Independent CoolProp property-reference checks
+        run: python -m pytest -q tests/test_coolprop_reference.py
+      - name: Thermal, electrical, PV and wind physics regressions
+        run: >
+          python -m pytest -q
+          tests/test_air_properties.py
+          tests/test_battery_aging.py
+          tests/test_battery_lifecycle.py
+          tests/test_energy_balance.py
+          tests/test_heat_exchanger.py
+          tests/test_heat_exchanger_ntu.py
+          tests/test_packed_bed_transport.py
+          tests/test_pv_physics.py
+          tests/test_pv_electrical.py
+          tests/test_water_tank_design.py
+          tests/test_water_tank_stratified.py
+          tests/test_wind.py
+          tests/test_sand_*.py
+      - name: Sand spatial convergence study
+        run: python scripts/sand_convergence_study.py
+      - name: Sand multi-scenario convergence matrix
+        run: python scripts/sand_convergence_matrix.py

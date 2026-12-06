@@ -99,7 +99,7 @@ def test_pv_string_checks_operating_and_short_circuit_current_and_string_count()
 
 
 def test_pv_string_rejects_non_integer_counts_and_invalid_temperatures():
-    with pytest.raises(ValueError, match="integers"):
+    with pytest.raises(TypeError, match="integers"):
         check_pv_string_compatibility(
             _module(), _inverter(),
             modules_per_string=16.5,

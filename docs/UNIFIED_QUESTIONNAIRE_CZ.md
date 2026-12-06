@@ -56,3 +56,15 @@ Průvodce nyní umí vytvořit projektový model, uložit jej do aktuální rela
 ### Omezení persistence
 
 Uložení do relace Streamlit není trvalé mezi různými relacemi ani zařízeními. JSON export je přenosný projektový soubor. Trvalé ukládání a opětovné načítání projektů do databáze/souborového úložiště je samostatná další etapa.
+
+
+### Písková baterie napojená na společný dotazník
+
+Společný průvodce nyní obsahuje i jednoduché vstupy pro automatický návrh pískové baterie: účel, zdroj a dostupný nabíjecí výkon, požadovanou autonomii, preferenci návrhu, materiálovou předvolbu a způsob předávání tepla. Funkce `build_sand_battery_design_input` převádí tyto odpovědi do existujícího návrháře `design_sand_battery`.
+
+Návrhář vrací tři varianty:
+- **Ekonomická** — menší kapacita a nižší autonomie.
+- **Kompromisní** — autonomie zadaná uživatelem.
+- **Energeticky výhodná** — větší kapacita; při zjednodušené geometrii vychází nižší relativní ztráta na jednotku kapacity.
+
+Poslední označení neznamená vyšší účinnost přeměny ani potvrzenou ekonomickou výhodnost. Výpočty stále používají screeningové předpoklady (např. cp, sypnou hustotu, využitelný podíl a U izolace), které musí být nahrazeny daty konkrétního materiálu a konstrukce.

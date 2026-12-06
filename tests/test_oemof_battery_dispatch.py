@@ -92,6 +92,7 @@ def test_dispatch_contract_rejects_battery_profile_length_mismatch():
 
 
 def test_battery_dispatch_uses_storage_and_returns_physical_replay():
+    pytest.importorskip("oemof")
     from eso.optimization.oemof_adapter import optimize_annual_dispatch
 
     result = optimize_annual_dispatch(

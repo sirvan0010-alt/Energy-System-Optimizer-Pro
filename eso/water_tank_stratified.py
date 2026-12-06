@@ -110,23 +110,39 @@ def _mix_temperature_inversions(
     temperatures: list[float],
     node_capacity_kwh_k: float,
 ) -> int:
-    """Mix adjacent unstable equal-mass layers without changing total energy."""
-    events = 0
-    # Repeated passes handle cascaded inversions after an adjacent pair mixes.
-    for _ in range(len(temperatures) * len(temperatures)):
-        changed = False
-        for lower in range(len(temperatures) - 1):
-            upper = lower + 1
-            if temperatures[lower] > temperatures[upper]:
-                mixed = 0.5 * (temperatures[lower] + temperatures[upper])
-                temperatures[lower] = mixed
-                temperatures[upper] = mixed
-                events += 1
-                changed = True
-        if not changed:
-            break
-    return events
+    """Pool adjacent unstable equal-mass layers, preserving their total enthalpy.
 
+    This is the pool-adjacent-violators algorithm for a nondecreasing vertical
+    temperature profile. Every merged block is assigned its exact arithmetic
+    mean, so the result is stable after a finite number of merges rather than
+    relying on repeated pairwise averaging to converge asymptotically.
+    """
+    blocks: list[list[float | int]] = []
+    merges = 0
+    for index, temperature in enumerate(temperatures):
+        blocks.append([index, index, float(temperature), 1])
+        while len(blocks) >= 2:
+            lower = blocks[-2]
+            upper = blocks[-1]
+            lower_mean = float(lower[2]) / int(lower[3])
+            upper_mean = float(upper[2]) / int(upper[3])
+            if lower_mean <= upper_mean:
+                break
+            blocks.pop()
+            blocks.pop()
+            blocks.append([
+                int(lower[0]),
+                int(upper[1]),
+                float(lower[2]) + float(upper[2]),
+                int(lower[3]) + int(upper[3]),
+            ])
+            merges += 1
+
+    for start_index, end_index, total_temperature, count in blocks:
+        mean_temperature = float(total_temperature) / int(count)
+        for index in range(int(start_index), int(end_index) + 1):
+            temperatures[index] = mean_temperature
+    return merges
 
 def simulate_stratified_water_tank(
     charge_power_kw_th: Sequence[Sequence[float]],

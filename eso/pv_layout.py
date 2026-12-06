@@ -70,7 +70,7 @@ class PVPlane:
             not isfinite(self.surface_azimuth_deg)
             or not 0 <= self.surface_azimuth_deg <= 360
         ):
-            raise ValueError("PV plane azimuth must be in [0, 360]"
+            raise ValueError("PV plane azimuth must be in [0, 360]")
         if 2 * self.edge_setback_m >= min(self.width_m, self.height_m):
             raise ValueError("Edge setbacks leave no usable plane")
 

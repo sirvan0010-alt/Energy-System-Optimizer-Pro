@@ -27,7 +27,7 @@ def _tank(n=8760):
     )
 
 
-def _input(heaters, *, dc_pv=None, price=None):
+def _input(heaters, *, dc_pv=None, price=None, pv_dc_to_ac_efficiency=None, pv_inverter_limit_kw=None):
     n = 8760
     hours = np.arange(n) % 24
     heat = np.where((hours >= 18) & (hours < 24), 0.3, 0.0)
@@ -41,6 +41,8 @@ def _input(heaters, *, dc_pv=None, price=None):
         water_tank=_tank(n),
         electric_heaters=heaters,
         pv_dc_available_kw=dc_pv,
+        pv_dc_to_ac_efficiency=pv_dc_to_ac_efficiency,
+        pv_inverter_limit_kw=pv_inverter_limit_kw,
     )
 
 
@@ -132,3 +134,49 @@ def test_heater_bank_rejects_duplicate_names():
     heater = ElectricHeaterSpec("same", "AC_GRID", 0, 1.0, 1.0)
     with pytest.raises(ValueError, match="unique"):
         _input([heater, heater]).normalized()
+
+
+
+def test_dc_pv_profile_cannot_be_double_counted_as_ac_pv():
+    from dataclasses import replace
+
+    n = 8760
+    dc_pv = np.full(n, 1.0)
+    heater = ElectricHeaterSpec("DC", "DC_PV", 0, 1.0, 0.98)
+    inputs = _input([heater], dc_pv=dc_pv)
+    with pytest.raises(ValueError, match="must be zero when pv_dc_available_kw"):
+        replace(inputs, pv_available_kw=dc_pv).normalized()
+
+
+def test_shared_dc_bus_can_supply_dc_heater_and_ac_inverter():
+    pytest.importorskip("oemof")
+    n = 8760
+    dc_pv = np.zeros(n)
+    dc_pv[10:14] = 1.5
+    heater = ElectricHeaterSpec(
+        name="small_dc_heater",
+        supply_type="DC_PV",
+        node_index=2,
+        rated_power_kw=0.1,
+        efficiency=0.98,
+    )
+    result = optimize_annual_dispatch(
+        _input(
+            [heater],
+            dc_pv=dc_pv,
+            pv_dc_to_ac_efficiency=0.95,
+            pv_inverter_limit_kw=0.8,
+        )
+    )
+
+    assert result.dc_pv_to_ac_kw is not None
+    assert result.dc_pv_to_ac_kw[10:14].sum() > 0
+    assert result.dc_pv_curtailment_kw is not None
+    dc_heater = result.electric_heater_power_kw[:, 0]
+    dc_inverter_input = result.dc_pv_to_ac_kw / 0.95
+    assert np.allclose(
+        result.dc_pv_used_kw,
+        dc_heater + dc_inverter_input + result.dc_pv_curtailment_kw,
+        atol=1e-7,
+    )
+    assert result.max_electric_balance_residual_kw < 1e-7

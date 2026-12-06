@@ -154,3 +154,27 @@ def test_empty_series_returns_initial_state():
     assert result.final_soc == battery.initial_soc
     assert result.final_temperature_c == initial
     assert result.final_available_capacity_kwh == battery.capacity_kwh
+
+
+
+def test_end_of_life_stops_future_dispatch():
+    battery, thermal, ageing, curve, initial = _inputs(calendar_fade=0.99)
+    ageing = BatteryAgeingSpec(
+        cycle_fade_fraction_per_efc=0.0,
+        calendar_fade_fraction_per_day_ref=0.99,
+        reference_temperature_c=25.0,
+        activation_energy_j_mol=0.0,
+        reference_c_rate=0.5,
+        cycle_rate_exponent=0.0,
+        minimum_capacity_fraction=0.70,
+    )
+    result = simulate_battery_lifecycle(
+        [0.5, 2.0], [0.0, 0.0], [25.0, 25.0],
+        battery, thermal, ageing, curve,
+        initial_temperature_c=initial,
+        timestep_hours=24.0,
+    )
+    assert result.steps[0].status == "END_OF_LIFE"
+    assert result.final_available_capacity_kwh == pytest.approx(7.0)
+    assert result.steps[1].charge_ac_kwh == 0.0
+    assert result.steps[1].status == "END_OF_LIFE"

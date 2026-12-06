@@ -108,13 +108,18 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
     cop = data["cop"]
     n = len(timestamps)
 
-    # Keep the optional solver dependency out of the normal application import path.\n    from oemof import solph\n\n    electricity_bus = solph.Bus(label="electricity")
+    # Keep the optional solver dependency out of the normal application import path.
+    from oemof import solph
+
+    electricity_bus = solph.Bus(label="electricity")
     nodes = [electricity_bus]
+    pv_capacity_kw = max(float(np.max(pv_available)), 1e-12)
+    pv_profile = pv_available / pv_capacity_kw
     pv = solph.components.Source(
         label="pv",
         outputs={electricity_bus: solph.Flow(
-            nominal_capacity=1.0,
-            fix=pv_available,
+            nominal_capacity=pv_capacity_kw,
+            fix=pv_profile,
             variable_costs=0.0,
         )},
     )

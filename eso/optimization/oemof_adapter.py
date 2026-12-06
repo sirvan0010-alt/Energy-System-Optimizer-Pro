@@ -130,9 +130,11 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             variable_costs=price,
         )},
     )
+    electric_capacity_kw = max(float(np.max(electric)), 1e-12)
+    electric_profile = electric / electric_capacity_kw
     electric_load = solph.components.Sink(
         label="electric_load",
-        inputs={electricity_bus: solph.Flow(nominal_capacity=1.0, fix=electric)},
+        inputs={electricity_bus: solph.Flow(nominal_capacity=electric_capacity_kw, fix=electric_profile)},
     )
     nodes.extend((pv, grid, electric_load))
     heat_bus = None
@@ -146,9 +148,11 @@ def optimize_annual_dispatch(inputs: DispatchInput, *, solver: str = "highs") ->
             outputs={heat_bus: solph.Flow()},
             conversion_factors={heat_bus: cop},
         )
+        heat_capacity_kw = max(float(np.max(heat)), 1e-12)
+        heat_profile = heat / heat_capacity_kw
         heat_load = solph.components.Sink(
             label="heat_load",
-            inputs={heat_bus: solph.Flow(nominal_capacity=1.0, fix=heat)},
+            inputs={heat_bus: solph.Flow(nominal_capacity=heat_capacity_kw, fix=heat_profile)},
         )
         nodes.extend((heat_bus, hp, heat_load))
 
